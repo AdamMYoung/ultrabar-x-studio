@@ -92,3 +92,36 @@ async def test_qml_loads_and_binds_to_the_viewmodel(qtbot, studio):
         assert root.findChild(QObject, "pluginList").property("count") == 1
     finally:
         engine.deleteLater()
+
+
+async def test_actions_page_runs_actions_and_reports_failures(qtbot, settings, secrets, platform):
+    from ultrabarx_studio.plugins.builtin.pc_actions import PcActionsPlugin
+
+    studio = build_studio(
+        settings=settings, secrets=secrets, platform=platform, plugin_classes=[PcActionsPlugin]
+    )
+    await studio.plugins.start(studio.plugin_classes)
+    engine, vm = load_engine(studio)
+    try:
+        vm.refresh_plugins()
+        ids = [a["id"] for a in vm.actions]
+        assert "pc.set_volume" in ids and "pc.toggle_mute" in ids
+        row = next(a for a in vm.actions if a["id"] == "pc.set_volume")
+        assert row["params"] == "percent"
+        root = engine.rootObjects()[0]
+        assert root.findChild(QObject, "actionPicker").property("count") == len(ids)
+        await vm.run_action("pc.set_volume", "percent=30")
+        assert vm.actionResult == "Ran pc.set_volume" and platform.calls == [("volume", 30)]
+        await vm.run_action("pc.set_volume", "percent=300")
+        assert vm.actionResult.startswith("Failed:")
+        await vm.run_action("pc.set_volume", "bad token")
+        assert "key=value" in vm.actionResult
+        vm.runAction("pc.toggle_mute", "")
+        for _ in range(100):
+            if ("mute",) in platform.calls:
+                break
+            await asyncio.sleep(0.01)
+        assert ("mute",) in platform.calls
+    finally:
+        engine.deleteLater()
+        await studio.stop()

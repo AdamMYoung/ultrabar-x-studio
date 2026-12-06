@@ -11,7 +11,7 @@ ApplicationWindow {
     color: Theme.background
 
     property int page: 0
-    readonly property var pages: ["Device", "Metrics", "Plugins"]
+    readonly property var pages: ["Device", "Metrics", "Actions", "Plugins"]
 
     RowLayout {
         anchors.fill: parent
@@ -60,6 +60,7 @@ ApplicationWindow {
 
             DevicePage {}
             MetricsPage {}
+            ActionsPage {}
             PluginsPage {}
         }
     }

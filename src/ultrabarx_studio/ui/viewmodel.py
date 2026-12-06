@@ -16,7 +16,8 @@ from ultrabarx_studio.domain.events import (
     MetricsSampled,
     ModulesChanged,
 )
-from ultrabarx_studio.domain.models import Module
+from ultrabarx_studio.domain.models import ActionRequest, Module
+from ultrabarx_studio.ui.params import parse_params
 
 _log = structlog.get_logger(__name__)
 
@@ -35,6 +36,8 @@ class StudioViewModel(QObject):
         self._modules: list[dict[str, Any]] = []
         self._metrics: list[dict[str, Any]] = []
         self._plugins: list[dict[str, Any]] = []
+        self._actions: list[dict[str, Any]] = []
+        self._action_result = ""
         self._tasks: set[asyncio.Future[None]] = set()
         bus = studio.bus
         bus.subscribe(DeviceConnected, self._on_connected)
@@ -68,6 +71,16 @@ class StudioViewModel(QObject):
         """Plugin statuses as ``{name, version, running, detail}`` rows."""
         return self._plugins
 
+    @Property("QVariantList", notify=changed)  # type: ignore[arg-type]
+    def actions(self) -> list[dict[str, Any]]:
+        """Runnable actions as ``{id, title, params}`` rows (``params`` lists parameter specs)."""
+        return self._actions
+
+    @Property(str, notify=changed)  # type: ignore[arg-type]
+    def actionResult(self) -> str:
+        """Outcome of the last action run from the Actions page."""
+        return self._action_result
+
     # --- intents QML calls ----------------------------------------------------------------
     @Slot()
     def connectDevice(self) -> None:
@@ -78,6 +91,22 @@ class StudioViewModel(QObject):
     def disconnectDevice(self) -> None:
         """Disconnect from the Core."""
         self._spawn(self.disconnect_device())
+
+    @Slot(str, str)
+    def runAction(self, action_id: str, params_text: str) -> None:
+        """Run an action with ``key=value`` parameters typed by the user."""
+        self._spawn(self.run_action(action_id, params_text))
+
+    async def run_action(self, action_id: str, params_text: str) -> None:
+        """Awaitable form of :meth:`runAction`."""
+        try:
+            request = ActionRequest(action_id, parse_params(params_text))
+            await self._studio.controls.run(request)
+        except Exception as exc:
+            self._action_result = f"Failed: {exc}"
+        else:
+            self._action_result = f"Ran {action_id}"
+        self.changed.emit()
 
     def _spawn(self, coro: Coroutine[Any, Any, None]) -> None:
         task = asyncio.ensure_future(coro)
@@ -109,6 +138,14 @@ class StudioViewModel(QObject):
         self._plugins = [
             {"name": s.name, "version": s.version, "running": s.running, "detail": s.detail}
             for s in self._studio.plugins.statuses()
+        ]
+        self._actions = [
+            {
+                "id": a.id,
+                "title": a.title,
+                "params": ", ".join(p.name for p in self._studio.action_registry.params_for(a.id)),
+            }
+            for a in self._studio.action_registry.all()
         ]
         self.changed.emit()
 

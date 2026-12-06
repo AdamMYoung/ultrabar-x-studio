@@ -16,21 +16,9 @@ from ultrabarx_studio.domain.events import (
 )
 from ultrabarx_studio.domain.models import ActionRequest
 from ultrabarx_studio.ui.main_window import MainWindow
+from ultrabarx_studio.ui.params import parse_params
 
 _log = structlog.get_logger(__name__)
-
-
-def parse_params(text: str) -> dict[str, str]:
-    """Parse ``key=value key2="two words"`` style input; raises ``ValueError`` on bad tokens."""
-    import shlex
-
-    params: dict[str, str] = {}
-    for token in shlex.split(text):
-        key, separator, value = token.partition("=")
-        if not separator or not key:
-            raise ValueError(f"Expected key=value, got {token!r}")
-        params[key] = value
-    return params
 
 
 class Presenter:

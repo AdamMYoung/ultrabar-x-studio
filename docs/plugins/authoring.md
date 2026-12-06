@@ -48,3 +48,7 @@ An action may declare an optional `params` tuple of `ParamSpec` (name, label, re
 ## API versioning policy
 
 `API_VERSION` is a single integer major. Additive changes (new optional manifest fields, new `PluginContext` methods, new capabilities) keep the major; removing or changing the meaning of anything bumps it, and plugins built for another major are refused at load. Manifest metadata (`author`, `homepage`, `min_studio_version`) is optional and informational. Lifecycle is `start(ctx)` then `stop()`.
+
+## Startup safety
+
+Each plugin's `start` is bounded by a timeout (default 10 s); a plugin that hangs or raises is marked failed and the rest still start. Users can disable plugins (`plugins/disabled` in settings); disabled plugins are never instantiated or started.

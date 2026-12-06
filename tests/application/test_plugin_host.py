@@ -181,3 +181,35 @@ async def test_statuses_report_running_failed_and_stopped(host):
     assert "plugin API" in by_id["old"].detail
     await plugin_host.stop()
     assert {s.id: s.detail for s in plugin_host.statuses()}["ok"] == "stopped"
+
+
+async def test_hanging_plugin_times_out_without_blocking_others(host):
+    import asyncio
+
+    _, services = host
+    fast = PluginHost(services, start_timeout=0.01)
+
+    async def hang(ctx):
+        await asyncio.sleep(5)
+
+    async def noop(ctx):
+        return None
+
+    await fast.start([plugin(manifest("slow"), hang), plugin(manifest("ok"), noop)])
+    assert fast.running == ["ok"]
+    assert "timed out" in fast.failed["slow"]
+
+
+async def test_disabled_plugins_are_not_started_and_flag_persists(host):
+    plugin_host, _ = host
+    started = []
+
+    async def body(ctx):
+        started.append(1)
+
+    plugin_host.set_enabled("off", False)
+    plugin_host.set_enabled("other", False)
+    plugin_host.set_enabled("other", True)
+    assert plugin_host.disabled_ids() == {"off"}
+    await plugin_host.start([plugin(manifest("off"), body)])
+    assert started == [] and plugin_host.failed["off"] == "disabled in settings"

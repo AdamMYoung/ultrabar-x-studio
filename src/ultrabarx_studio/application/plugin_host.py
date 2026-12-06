@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass
 
 import structlog
@@ -151,9 +152,10 @@ class _Device:
 class PluginHost:
     """Starts and stops plugins; a plugin that raises is disabled, never fatal."""
 
-    def __init__(self, host: HostServices) -> None:
-        """Create a host around the shared services."""
+    def __init__(self, host: HostServices, start_timeout: float = 10.0) -> None:
+        """Create a host; ``start_timeout`` bounds each plugin's ``start``."""
         self._host = host
+        self._start_timeout = start_timeout
         self._running: dict[str, Plugin] = {}
         self._failed: dict[str, str] = {}
         self._manifests: dict[str, PluginManifest] = {}
@@ -166,6 +168,17 @@ class PluginHost:
             detail = "" if running else self._failed.get(plugin_id, "stopped")
             rows.append(PluginStatus(plugin_id, manifest.name, manifest.version, running, detail))
         return rows
+
+    def disabled_ids(self) -> set[str]:
+        """Plugin ids the user disabled (``plugins/disabled`` in settings)."""
+        raw = self._host.settings.get("plugins", "disabled", [])
+        return {str(i) for i in raw} if isinstance(raw, list) else set()
+
+    def set_enabled(self, plugin_id: str, enabled: bool) -> None:
+        """Persist the enable flag; takes effect on the next start."""
+        disabled = self.disabled_ids()
+        disabled.discard(plugin_id) if enabled else disabled.add(plugin_id)
+        self._host.settings.set("plugins", "disabled", sorted(disabled))
 
     @property
     def running(self) -> list[str]:
@@ -190,10 +203,17 @@ class PluginHost:
             if manifest.id in self._running:
                 self._failed[manifest.id] = "duplicate plugin id"
                 continue
+            if manifest.id in self.disabled_ids():
+                self._failed[manifest.id] = "disabled in settings"
+                continue
             plugin = cls()
             ctx: PluginContext = _Context(manifest.id, manifest.capabilities, self._host)  # ty: ignore[invalid-assignment]
             try:
-                await plugin.start(ctx)
+                await asyncio.wait_for(plugin.start(ctx), self._start_timeout)
+            except TimeoutError:
+                _log.error("plugin_start_timeout", plugin=manifest.id)
+                self._failed[manifest.id] = f"start timed out after {self._start_timeout:g}s"
+                continue
             except Exception as exc:
                 _log.exception("plugin_start_failed", plugin=manifest.id)
                 self._failed[manifest.id] = str(exc) or type(exc).__name__

@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import asyncio
+import ipaddress
 from dataclasses import dataclass
 
+import httpx
 import structlog
 
 from ultrabarx_studio.application.control_service import ActionRegistry
@@ -29,6 +31,25 @@ from ultrabarx_studio.plugins.api import (
 )
 
 _log = structlog.get_logger(__name__)
+
+
+def is_lan_host(host: str) -> bool:
+    """True for private/loopback/link-local IPs and local-only names (no DNS lookup is done)."""
+    name = host.rstrip(".").lower()
+    try:
+        ip = ipaddress.ip_address(name.strip("[]"))
+    except ValueError:
+        return (
+            name == "localhost"
+            or "." not in name
+            or name.endswith((".local", ".lan", ".home.arpa"))
+        )
+    return ip.is_private or ip.is_loopback or ip.is_link_local
+
+
+async def _lan_only(request: httpx.Request) -> None:
+    if not is_lan_host(request.url.host):
+        raise PluginError(f"Plugin may only reach the local network, not {request.url.host!r}")
 
 
 class _ScopedSettings:
@@ -115,6 +136,10 @@ class _Context:
     @property
     def device(self) -> _Device:
         return _Device(self._host.devices, self._granted, self._id)
+
+    def lan_client(self) -> httpx.AsyncClient:
+        self._require(Capability.NETWORK_LAN)
+        return httpx.AsyncClient(timeout=5.0, event_hooks={"request": [_lan_only]})
 
     def register_metric_source(self, source: MetricSource) -> None:
         self._require(Capability.METRICS)

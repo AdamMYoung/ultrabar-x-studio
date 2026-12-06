@@ -213,3 +213,50 @@ async def test_disabled_plugins_are_not_started_and_flag_persists(host):
     assert plugin_host.disabled_ids() == {"off"}
     await plugin_host.start([plugin(manifest("off"), body)])
     assert started == [] and plugin_host.failed["off"] == "disabled in settings"
+
+
+@pytest.mark.parametrize(
+    ("host_name", "ok"),
+    [
+        ("192.168.1.5", True),
+        ("10.0.0.1", True),
+        ("127.0.0.1", True),
+        ("homeassistant.local", True),
+        ("localhost", True),
+        ("nas", True),
+        ("[::1]", True),
+        ("8.8.8.8", False),
+        ("example.com", False),
+    ],
+)
+def test_is_lan_host(host_name, ok):
+    from ultrabarx_studio.application.plugin_host import is_lan_host
+
+    assert is_lan_host(host_name) is ok
+
+
+async def test_lan_client_requires_capability_and_blocks_public_hosts(host):
+    plugin_host, _ = host
+    seen = {}
+
+    async def body(ctx):
+        client = ctx.lan_client()
+        seen["blocked"] = False
+        try:
+            await client.get("http://example.com/")
+        except PluginError:
+            seen["blocked"] = True
+        await client.aclose()
+
+    await plugin_host.start([plugin(manifest(caps={Capability.NETWORK_LAN}), body)])
+    assert seen["blocked"] is True
+
+
+async def test_lan_client_without_capability_fails_plugin(host):
+    plugin_host, _ = host
+
+    async def body(ctx):
+        ctx.lan_client()
+
+    await plugin_host.start([plugin(manifest(), body)])
+    assert "t" in plugin_host.failed

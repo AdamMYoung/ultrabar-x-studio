@@ -13,3 +13,7 @@
 Settings (`ctx.settings`) and the event bus (`ctx.bus`) are always available. Capabilities are
 enforced by the host; they are a trust boundary for *honest* plugins and an audit surface for
 users, not an OS sandbox. Only install plugins you trust.
+
+## `network:lan` enforcement (honest limits)
+
+`ctx.lan_client()` returns an HTTP client that refuses requests to anything but private, loopback or link-local IPs and local-only names (`.local`, `.lan`, single-label hosts); it does no DNS lookup, so a name that resolves to a public address through a local resolver is not caught. Plugins run in-process and are **not sandboxed**: a plugin that imports its own HTTP library bypasses this. Capabilities are a review and honesty mechanism, not a security boundary against malicious code; only install plugins you trust.

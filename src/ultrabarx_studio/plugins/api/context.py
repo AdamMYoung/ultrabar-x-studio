@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Protocol
 
+import httpx
+
 from ultrabarx_studio.domain.models import CoreCommand, DeviceInfo, Module
 from ultrabarx_studio.domain.ports import (
     ActionHandler,
@@ -84,6 +86,10 @@ class PluginContext(Protocol):
     @property
     def platform(self) -> PlatformServices:
         """OS services (``PLATFORM``)."""
+        ...
+
+    def lan_client(self) -> httpx.AsyncClient:
+        """HTTP client restricted to local-network hosts (``NETWORK_LAN``)."""
         ...
 
     def register_metric_source(self, source: MetricSource) -> None:

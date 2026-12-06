@@ -112,7 +112,9 @@ markers = ["slow: takes seconds rather than milliseconds"]
 [tool.coverage.run]
 branch = true
 source = ["ultrabarx_studio"]
-omit = ["src/ultrabarx_studio/_version.py"]
+# ui/main.py is only the qasync event-loop bootstrap (needs a real display loop); all behaviour
+# it wires up lives in ui/presenter.py and is tested.
+omit = ["src/ultrabarx_studio/_version.py", "src/ultrabarx_studio/ui/main.py"]
 
 [tool.coverage.report]
 # Global floor. domain + application are held to a higher bar by scripts/check_core_coverage.py.

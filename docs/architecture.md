@@ -16,7 +16,7 @@ plugins.api ──► domain          plugins.builtin ──► plugins.api
 | `infrastructure` | Adapters: transports, OS services, settings/secret storage | `domain` |
 | `plugins.api` | The public, versioned plugin SDK | `domain` |
 | `plugins.builtin` | Bundled plugins (same API as third parties) | `plugins.api` |
-| `ui`, `cli` | Front-ends (Qt is confined to `ui`) | `app`, `application`, `domain` |
+| `ui`, `cli` | Front-ends (Qt, including Qt Quick/QML per ADR 0006, is confined to `ui`) | `app`, `application`, `domain` |
 | `app` | Wires concrete adapters to ports (`build_studio`) | everything |
 
 ## SOLID in practice

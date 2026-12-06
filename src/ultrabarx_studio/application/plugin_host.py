@@ -19,7 +19,13 @@ from ultrabarx_studio.domain.ports import (
     SecretStore,
     SettingsStore,
 )
-from ultrabarx_studio.plugins.api import API_VERSION, Capability, Plugin, PluginContext
+from ultrabarx_studio.plugins.api import (
+    API_VERSION,
+    Capability,
+    Plugin,
+    PluginContext,
+    PluginManifest,
+)
 
 _log = structlog.get_logger(__name__)
 
@@ -47,6 +53,17 @@ class _ScopedSecrets:
 
     def delete(self, key: str) -> None:
         self._store.delete(self._ns, key)
+
+
+@dataclass(frozen=True, slots=True)
+class PluginStatus:
+    """What the UI shows for one plugin."""
+
+    id: str
+    name: str
+    version: str
+    running: bool
+    detail: str = ""
 
 
 @dataclass(slots=True)
@@ -139,6 +156,16 @@ class PluginHost:
         self._host = host
         self._running: dict[str, Plugin] = {}
         self._failed: dict[str, str] = {}
+        self._manifests: dict[str, PluginManifest] = {}
+
+    def statuses(self) -> list[PluginStatus]:
+        """Every plugin the host has seen, running or refused, sorted by id."""
+        rows = []
+        for plugin_id, manifest in sorted(self._manifests.items()):
+            running = plugin_id in self._running
+            detail = "" if running else self._failed.get(plugin_id, "stopped")
+            rows.append(PluginStatus(plugin_id, manifest.name, manifest.version, running, detail))
+        return rows
 
     @property
     def running(self) -> list[str]:
@@ -154,6 +181,7 @@ class PluginHost:
         """Start every compatible plugin."""
         for cls in plugin_classes:
             manifest = cls.manifest
+            self._manifests.setdefault(manifest.id, manifest)
             if manifest.api_version != API_VERSION:
                 self._failed[manifest.id] = (
                     f"built for plugin API {manifest.api_version}, host is {API_VERSION}"

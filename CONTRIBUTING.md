@@ -11,6 +11,17 @@ make coverage   # tests; fail under 85% overall and 95% for domain+application
 
 Commits use [Conventional Commits](https://www.conventionalcommits.org) (`feat:`, `fix:`, `docs:` …).
 
+## Run and build
+
+```bash
+make run             # desktop app from source (mock device)
+make build-linux     # local Flatpak -> dist/ultrabarx-studio.flatpak (Bazzite/Linux)
+make build-linux-run # ...then install and launch it
+make build-mac       # run on macOS; PyInstaller cannot cross-compile
+make build-windows   # run on Windows (Git Bash/MSYS)
+make build-native    # whichever applies to the OS you are on
+```
+
 ## Rules of the road
 
 - Respect the layers in [docs/architecture.md](docs/architecture.md); import-linter enforces them.

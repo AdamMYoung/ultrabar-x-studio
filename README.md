@@ -32,8 +32,7 @@ Flatpak (Bazzite) and Windows/macOS installers are attached to each
 ## Develop
 
 ```bash
-uv sync --all-extras
-uv run pre-commit install --install-hooks -t pre-commit -t pre-push
+make setup            # installs all dev tooling + git hooks (needs uv and make)
 make lint test        # fast loop
 make coverage         # what CI enforces
 ```

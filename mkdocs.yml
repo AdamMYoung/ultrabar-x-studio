@@ -16,3 +16,4 @@ nav:
       - adr/0003-transports-behind-ports.md
       - adr/0004-packaging.md
       - adr/0005-auto-update-from-github-releases.md
+      - adr/0006-qt-quick-qml-for-the-ui.md

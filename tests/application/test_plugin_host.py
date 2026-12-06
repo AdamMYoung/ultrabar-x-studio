@@ -157,3 +157,27 @@ async def test_stop_survives_failing_plugin(host):
     await plugin_host.start([cls])
     await plugin_host.stop()
     assert plugin_host.running == []
+
+
+async def test_statuses_report_running_failed_and_stopped(host):
+    plugin_host, _ = host
+
+    async def noop(ctx):
+        return None
+
+    async def boom(ctx):
+        raise RuntimeError("nope")
+
+    await plugin_host.start(
+        [
+            plugin(manifest("ok"), noop),
+            plugin(manifest("bad"), boom),
+            plugin(manifest("old", api=9), noop),
+        ]
+    )
+    by_id = {s.id: s for s in plugin_host.statuses()}
+    assert by_id["ok"].running
+    assert by_id["bad"].detail == "nope"
+    assert "plugin API" in by_id["old"].detail
+    await plugin_host.stop()
+    assert {s.id: s.detail for s in plugin_host.statuses()}["ok"] == "stopped"

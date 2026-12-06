@@ -27,6 +27,7 @@ class DeviceManager:
         self._bus = bus
         self._device: DeviceInfo | None = None
         self._pump: asyncio.Task[None] | None = None
+        self._watch: asyncio.Task[None] | None = None
 
     @property
     def device(self) -> DeviceInfo | None:
@@ -46,6 +47,7 @@ class DeviceManager:
         await self._bus.publish(DeviceConnected(device))
         await self._bus.publish(ModulesChanged(tuple(modules)))
         self._pump = asyncio.create_task(self._relay_input())
+        self._watch = asyncio.create_task(self._relay_module_changes())
         return modules
 
     async def refresh_modules(self) -> list[Module]:
@@ -60,11 +62,13 @@ class DeviceManager:
 
     async def disconnect(self) -> None:
         """Close the connection if open."""
-        if self._pump is not None:
-            self._pump.cancel()
-            with contextlib.suppress(asyncio.CancelledError):
-                await self._pump
-            self._pump = None
+        for attr in ("_pump", "_watch"):
+            task = getattr(self, attr)
+            if task is not None:
+                task.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await task
+                setattr(self, attr, None)
         if self._device is not None:
             serial = self._device.serial
             self._device = None
@@ -74,3 +78,7 @@ class DeviceManager:
     async def _relay_input(self) -> None:
         async for event in self._transport.input_events():
             await self._bus.publish(InputReceived(event))
+
+    async def _relay_module_changes(self) -> None:
+        async for _ in self._transport.module_changes():
+            await self.refresh_modules()

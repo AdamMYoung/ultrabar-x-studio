@@ -36,3 +36,7 @@ Metrics: `MetricsService` polls every plugin `MetricSource` and publishes `Metri
 ## Event bus guarantees
 
 Handlers run sequentially in registration order (exact type, then base types); `publish` returns once all have run. A handler that raises or exceeds the timeout (default 5 s) is logged and skipped. Subscribing or unsubscribing during a publish only affects later publishes.
+
+## Ports added in D02
+
+`Clock` (replaceable time source, `infrastructure.clock.SystemClock`) and `DeviceTransport.module_changes()` (modules going online/offline); `DeviceManager` re-reads and republishes the inventory on each change.

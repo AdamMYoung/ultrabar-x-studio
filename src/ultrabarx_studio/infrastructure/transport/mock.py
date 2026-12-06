@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import AsyncIterator
+from dataclasses import replace
 
 from ultrabarx_studio.domain.errors import TransportError
 from ultrabarx_studio.domain.models import (
@@ -33,6 +34,7 @@ class MockTransport:
         self.connected = False
         self.sent: list[CoreCommand] = []
         self._queue: asyncio.Queue[InputEvent | None] = asyncio.Queue()
+        self._changes: asyncio.Queue[Module | None] = asyncio.Queue()
         self._modules = [
             Module("MOD00001", ModuleKind.DOT_KEY),
             Module("MOD00002", ModuleKind.KNOB_KEY),
@@ -46,6 +48,7 @@ class MockTransport:
         """Mark disconnected and end the input stream."""
         self.connected = False
         await self._queue.put(None)
+        await self._changes.put(None)
 
     async def list_modules(self) -> list[Module]:
         """Return the fixed inventory."""
@@ -59,6 +62,21 @@ class MockTransport:
             if event is None:
                 return
             yield event
+
+    async def module_changes(self) -> AsyncIterator[Module]:
+        """Yield modules whose state changed until disconnected."""
+        while True:
+            module = await self._changes.get()
+            if module is None:
+                return
+            yield module
+
+    async def set_module_online(self, serial: str, online: bool) -> None:
+        """Test helper: flip a module's online state and announce it."""
+        self._modules = [
+            replace(m, online=online) if m.serial == serial else m for m in self._modules
+        ]
+        await self._changes.put(next(m for m in self._modules if m.serial == serial))
 
     async def send(self, command: CoreCommand) -> None:
         """Record the command."""

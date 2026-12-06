@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import AsyncIterator, Awaitable, Callable
+from datetime import datetime
 from typing import Protocol, runtime_checkable
 
 from ultrabarx_studio.domain.events import DomainEvent
@@ -44,6 +45,10 @@ class DeviceTransport(Protocol):
 
     def input_events(self) -> AsyncIterator[InputEvent]:
         """Yield gestures as modules report them."""
+        ...
+
+    def module_changes(self) -> AsyncIterator[Module]:
+        """Yield a module each time it goes online/offline or its details change."""
         ...
 
     async def send(self, command: CoreCommand) -> None:
@@ -137,4 +142,13 @@ class PlatformServices(Protocol):
 
     async def toggle_mute(self) -> None:
         """Toggle master mute."""
+        ...
+
+
+@runtime_checkable
+class Clock(Protocol):
+    """Source of the current time, replaceable in tests."""
+
+    def now(self) -> datetime:
+        """Return the current timezone-aware time."""
         ...

@@ -56,3 +56,17 @@ async def test_refresh_and_send(manager, transport):
     await manager.send(command)
     assert transport.sent == [command]
     await manager.disconnect()
+
+
+async def test_module_going_offline_republishes_inventory(manager, transport, bus):
+    seen: list[ModulesChanged] = []
+    await manager.connect(MOCK_DEVICE)
+    bus.subscribe(ModulesChanged, seen.append)
+    await transport.set_module_online("MOD00001", False)
+    for _ in range(50):
+        if seen:
+            break
+        await asyncio.sleep(0.01)
+    await manager.disconnect()
+    assert seen
+    assert next(m for m in seen[0].modules if m.serial == "MOD00001").online is False

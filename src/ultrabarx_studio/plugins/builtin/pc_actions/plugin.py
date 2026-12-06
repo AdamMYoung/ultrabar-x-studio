@@ -2,12 +2,18 @@
 
 from __future__ import annotations
 
+import asyncio
+import json
 import shlex
+from typing import Any
 
 from ultrabarx_studio.domain.errors import ActionError
 from ultrabarx_studio.domain.models import ParamSpec
 from ultrabarx_studio.domain.ports import PlatformServices
 from ultrabarx_studio.plugins.api import Capability, Plugin, PluginContext, PluginManifest
+
+MAX_DELAY = 60.0
+MAX_STEPS = 20
 
 
 class OpenUrl:
@@ -85,6 +91,56 @@ class ToggleMute:
         await self._platform.toggle_mute()
 
 
+class Delay:
+    """Wait a short time (useful inside a sequence)."""
+
+    id = "pc.delay"
+    title = "Wait"
+    params = (ParamSpec("seconds", "Seconds (0-60)"),)
+
+    async def run(self, params: dict[str, str]) -> None:
+        """Sleep for ``params['seconds']``."""
+        try:
+            seconds = float(params.get("seconds", ""))
+        except ValueError:
+            raise ActionError("Seconds must be a number.") from None
+        if not 0 <= seconds <= MAX_DELAY:
+            raise ActionError(f"Seconds must be between 0 and {MAX_DELAY}.")
+        await asyncio.sleep(seconds)
+
+
+class Sequence:
+    """Run several of this plugin's actions one after another."""
+
+    id = "pc.sequence"
+    title = "Run a sequence"
+    params = (
+        ParamSpec(
+            "steps",
+            "Steps",
+            help='JSON list, e.g. [{"action": "pc.set_volume", "params": {"percent": "20"}}]',
+        ),
+    )
+
+    def __init__(self, actions: dict[str, Any]) -> None:
+        """Choose from ``actions`` (id -> handler); a sequence cannot contain itself."""
+        self._actions = actions
+
+    async def run(self, params: dict[str, str]) -> None:
+        """Run each step; the first failing step stops the sequence."""
+        try:
+            steps = json.loads(params.get("steps", ""))
+        except ValueError:
+            raise ActionError("Steps must be valid JSON.") from None
+        if not isinstance(steps, list) or not steps or len(steps) > MAX_STEPS:
+            raise ActionError(f"Give between 1 and {MAX_STEPS} steps.")
+        for step in steps:
+            if not isinstance(step, dict) or step.get("action") not in self._actions:
+                raise ActionError(f"Unknown step: {step!r}")
+            args = {str(k): str(v) for k, v in dict(step.get("params", {})).items()}
+            await self._actions[step["action"]].run(args)
+
+
 class PcActionsPlugin(Plugin):
     """Contributes the PC actions."""
 
@@ -98,5 +154,11 @@ class PcActionsPlugin(Plugin):
 
     async def start(self, ctx: PluginContext) -> None:
         """Register every action."""
+        handlers: dict[str, Any] = {}
         for cls in (OpenUrl, LaunchProgram, SetVolume, ToggleMute):
-            ctx.register_action(cls(ctx.platform))
+            handler = cls(ctx.platform)
+            handlers[handler.id] = handler
+        handlers[Delay.id] = Delay()
+        for handler in handlers.values():
+            ctx.register_action(handler)
+        ctx.register_action(Sequence(handlers))

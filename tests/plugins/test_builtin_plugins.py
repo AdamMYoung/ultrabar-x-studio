@@ -127,3 +127,24 @@ async def test_ha_client_lists_entities_and_validates_calls():
 def test_home_assistant_client_before_start_raises():
     with pytest.raises(ActionError, match="not been started"):
         HomeAssistantPlugin().client()
+
+
+async def test_delay_and_sequence_actions(running, platform):
+    actions = {a.id: a for a in running.actions.all()}
+    await actions["pc.delay"].run({"seconds": "0"})
+    for bad in ("x", "-1", "61"):
+        with pytest.raises(ActionError):
+            await actions["pc.delay"].run({"seconds": bad})
+    steps = (
+        '[{"action": "pc.set_volume", "params": {"percent": "20"}},'
+        ' {"action": "pc.delay", "params": {"seconds": 0}}, {"action": "pc.toggle_mute"}]'
+    )
+    await actions["pc.sequence"].run({"steps": steps})
+    assert platform.calls == [("volume", 20), ("mute",)]
+    for bad_steps in ("nope", "[]", "{}", '[{"action": "pc.sequence"}]', "[1]", "[{}]"):
+        with pytest.raises(ActionError):
+            await actions["pc.sequence"].run({"steps": bad_steps})
+    with pytest.raises(ActionError):
+        await actions["pc.sequence"].run(
+            {"steps": "[" + ",".join(['{"action":"pc.delay"}'] * 21) + "]"}
+        )

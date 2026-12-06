@@ -2,14 +2,21 @@
 
 from __future__ import annotations
 
+import contextlib
+
 import psutil
 
 from ultrabarx_studio.domain.models import MetricSample
 from ultrabarx_studio.plugins.api import Capability, Plugin, PluginContext, PluginManifest
+from ultrabarx_studio.plugins.builtin.system_metrics.gpu import (
+    read_amd,
+    read_cpu_temperature,
+    read_nvidia,
+)
 
 
 class SystemMetricsSource:
-    """Reads CPU, memory and root-disk usage."""
+    """Reads CPU, memory, one drive, plus GPU and temperatures where the hardware exposes them."""
 
     id = "system"
 
@@ -21,11 +28,16 @@ class SystemMetricsSource:
 
     async def sample(self) -> list[MetricSample]:
         """Take one reading of every metric."""
-        return [
+        samples = [
             MetricSample("cpu.usage", psutil.cpu_percent(interval=None), "%"),
             MetricSample("memory.usage", psutil.virtual_memory().percent, "%"),
-            MetricSample("disk.usage", psutil.disk_usage(self._disk_path).percent, "%"),
         ]
+        with contextlib.suppress(OSError):  # drive unavailable: omitted, never raises
+            usage = psutil.disk_usage(self._disk_path).percent
+            samples.append(MetricSample("disk.usage", usage, "%"))
+        for reader in (read_cpu_temperature, read_amd, read_nvidia):
+            samples.extend(reader())
+        return samples
 
 
 class SystemMetricsPlugin(Plugin):

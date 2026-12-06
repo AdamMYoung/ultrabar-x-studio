@@ -48,3 +48,7 @@ Handlers run sequentially in registration order (exact type, then base types); `
 ## Connection state machine
 
 `DeviceManager.state` moves DISCONNECTED → CONNECTING → CONNECTED. If the input stream ends while connected, it enters RECONNECTING and retries with backoff (default 1, 2, 5, 10, 30 s, repeating the last) until it succeeds or `disconnect()` is called. Every transition publishes `ConnectionStateChanged(state, attempt)`.
+
+## System metrics sensors
+
+`system_metrics` reports `cpu.usage`, `memory.usage`, `disk.usage` (drive chosen with `SystemMetricsSource(disk_path)`), plus `cpu.temperature` and `gpuN.usage|memory|temperature` where the hardware exposes them: AMD through amdgpu sysfs, NVIDIA through the optional `nvidia-ml-py` (`pynvml`) package. A sensor that is missing or errors is simply omitted; sampling never raises. Apple and Windows GPU readers are not implemented yet.

@@ -33,7 +33,7 @@ async def running(bus, settings, secrets, platform):
 
 async def test_system_metrics(running):
     samples = await running.metrics.all()[0].sample()
-    assert {s.key for s in samples} == {"cpu.usage", "memory.usage", "disk.usage"}
+    assert {"cpu.usage", "memory.usage", "disk.usage"} <= {s.key for s in samples}
     assert await SystemMetricsSource("/").sample()
 
 

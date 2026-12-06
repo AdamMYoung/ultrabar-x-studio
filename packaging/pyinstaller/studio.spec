@@ -2,6 +2,8 @@
 from PyInstaller.utils.hooks import collect_entry_point
 
 datas, hiddenimports = collect_entry_point("ultrabarx_studio.plugins")
+# Qt Quick interface (ADR 0006): ship the QML files next to the code.
+datas += [("../../src/ultrabarx_studio/ui/qml", "ultrabarx_studio/ui/qml")]
 
 a = Analysis(
     ["../../src/ultrabarx_studio/ui/main.py"],

@@ -43,6 +43,7 @@ frida = ["frida>=16"]
 [project.scripts]
 ubx = "ultrabarx_studio.cli.main:app"
 ubx-gui = "ultrabarx_studio.ui.main:run"
+ubx-gui-qml = "ultrabarx_studio.ui.qml_app:run"
 
 # Built-in plugins use the exact same entry-point group as third-party plugins.
 [project.entry-points."ultrabarx_studio.plugins"]

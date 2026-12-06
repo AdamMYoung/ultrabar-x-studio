@@ -66,3 +66,7 @@ A scene can carry triggers (`app`, `presence`, `time`, `ha`, `key`) and a hold t
 ### Sharing scenes
 
 `domain/scene_io.py` exports a scene as `{"format": "ubx-scene", "version": 1, "scene": {...}}`. Import checks the format, refuses documents from a newer Studio, upgrades older versions through `MIGRATIONS[n]` (one function per format change) and lists any action ids no installed plugin provides in `ImportResult.missing_actions` instead of dropping them. `SceneService.export/import_text` give imported scenes a fresh id if theirs is taken.
+
+## Qt Quick (QML) UI
+
+ADR 0006 moves the UI to Qt Quick. `ui/viewmodel.py` (`StudioViewModel`) is a `QObject` that subscribes to the event bus and exposes `connected`, `status`, `modules`, `metrics` and `plugins` plus the `connectDevice`/`disconnectDevice` slots; it holds no business logic. `ui/qml/` has the shared `Theme` singleton (design tokens), `Main.qml` (navigation rail) and the Device, Metrics and Plugins pages. `ui/qml_app.py` loads them and `ubx-gui-qml` launches the result. The QWidget UI (`ubx-gui`) stays until the Actions page and the remaining pages are ported. The QML files are included in the wheel and in the PyInstaller bundle.

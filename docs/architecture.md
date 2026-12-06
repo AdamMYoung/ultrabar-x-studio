@@ -73,4 +73,6 @@ ADR 0006 moves the UI to Qt Quick. `ui/viewmodel.py` (`StudioViewModel`) is a `Q
 
 ### Shell: scene switcher and command bar
 
-The QML shell shows a scene switcher (Base plus every scene), a preview banner with Keep/Revert while `SceneService.previewing`, and a command bar (Ctrl/Cmd+K) listing pages, scenes and actions from `StudioViewModel.commands`. Ctrl+1..4 jump to pages. `SceneService.preview` now marks itself as previewing before it publishes `SceneChanged`, so listeners see the right state. The draft-mode banner waits for S05.
+The QML shell shows a scene switcher (Base plus every scene), a preview banner with Keep/Revert while `SceneService.previewing`, and a command bar (Ctrl/Cmd+K) listing pages, scenes and actions from `StudioViewModel.commands`. Ctrl+1..5 jump to pages. `SceneService.preview` now marks itself as previewing before it publishes `SceneChanged`, so listeners see the right state. The draft-mode banner waits for S05.
+
+The Scenes page lists scenes in priority order with trigger summary, hold time and per-field Overridden/Inherited state, and offers raise/lower, preview, copy, delete, capture-from-current and a trigger simulator that shows `decide`'s explanation. Editing a scene's fields, triggers and enter actions in the UI is not built yet.

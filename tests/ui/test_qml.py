@@ -135,7 +135,7 @@ async def test_scenes_commands_and_preview_banner(qtbot, studio):
     try:
         vm.refresh_plugins()
         assert [s["name"] for s in vm.scenes] == ["Base", "Developer"] and vm.scenes[0]["active"]
-        assert vm.pages == ["Device", "Metrics", "Actions", "Plugins"]
+        assert vm.pages == ["Device", "Metrics", "Actions", "Scenes", "Plugins"]
         kinds = {c["kind"] for c in vm.commands}
         assert {"page", "scene"} <= kinds
         assert "Scene: Developer" in [c["title"] for c in vm.commands]
@@ -172,3 +172,47 @@ async def test_scene_switch_error_is_reported(studio, monkeypatch):
     monkeypatch.setattr(studio.scenes, "activate", boom)
     await vm.activate_scene("x")
     assert vm.status == "Could not switch scene: nope"
+
+
+async def test_scenes_page_editing_and_simulator(qtbot, studio):
+    from ultrabarx_studio.domain.scenes import Scene, Trigger
+
+    studio.scenes.add(
+        Scene(
+            "dev", "Developer", {"face": "ring"}, triggers=(Trigger("app", "code"),), hold_minutes=5
+        )
+    )
+    studio.scenes.add(Scene("game", "Gamer", triggers=(Trigger("app", "steam"),)))
+    engine, vm = load_engine(studio)
+    try:
+        rows = vm.sceneDetails
+        assert [r["id"] for r in rows] == ["dev", "game"]
+        assert rows[0]["triggers"] == "app: code" and rows[0]["hold"] == 5
+        assert {"field": "face", "state": "Overridden"} in rows[0]["fields"]
+        assert {"field": "keys", "state": "Inherited"} in rows[0]["fields"]
+        assert rows[1]["triggers"] == "app: steam"
+        vm.simulate("app", "steam")
+        assert "Gamer matches" in vm.simulation
+        vm.moveScene("game", -1)
+        assert [r["id"] for r in vm.sceneDetails] == ["game", "dev"]
+        vm.duplicateScene("dev")
+        vm.duplicateScene("dev")
+        ids = [r["id"] for r in vm.sceneDetails]
+        assert "dev-copy" in ids and "dev-copy-2" in ids
+        vm.captureScene("  ")
+        vm.captureScene("New scene")
+        ids = [r["id"] for r in vm.sceneDetails]
+        assert "new-scene" in ids and "new-scene-2" in ids
+        vm.deleteScene("dev-copy")
+        assert "dev-copy" not in [r["id"] for r in vm.sceneDetails]
+        vm.previewScene("dev")
+        for _ in range(100):
+            if vm.previewing:
+                break
+            await asyncio.sleep(0.01)
+        assert vm.previewing
+        await studio.scenes.keep_preview()
+        root = engine.rootObjects()[0]
+        assert root.findChild(QObject, "sceneList").property("count") == len(vm.sceneDetails)
+    finally:
+        engine.deleteLater()

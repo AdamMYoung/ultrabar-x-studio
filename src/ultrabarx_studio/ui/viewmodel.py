@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Coroutine
+from dataclasses import replace
 from typing import Any
 
 import structlog
@@ -18,9 +19,10 @@ from ultrabarx_studio.domain.events import (
     SceneChanged,
 )
 from ultrabarx_studio.domain.models import ActionRequest, Module
+from ultrabarx_studio.domain.scenes import LAYER_FIELDS, Scene
 from ultrabarx_studio.ui.params import parse_params
 
-PAGES = ("Device", "Metrics", "Actions", "Plugins")
+PAGES = ("Device", "Metrics", "Actions", "Scenes", "Plugins")
 """Page names in navigation order; Main.qml reads them from here."""
 
 _log = structlog.get_logger(__name__)
@@ -42,6 +44,7 @@ class StudioViewModel(QObject):
         self._plugins: list[dict[str, Any]] = []
         self._actions: list[dict[str, Any]] = []
         self._action_result = ""
+        self._simulation = ""
         self._tasks: set[asyncio.Future[None]] = set()
         bus = studio.bus
         bus.subscribe(DeviceConnected, self._on_connected)
@@ -102,6 +105,16 @@ class StudioViewModel(QObject):
         ]
         return rows
 
+    @Property("QVariantList", notify=changed)  # type: ignore[arg-type]
+    def sceneDetails(self) -> list[dict[str, Any]]:
+        """Scenes in priority order with trigger summary and per-field Overridden/Inherited."""
+        return [_scene_row(s) for s in self._studio.scenes.scenes]
+
+    @Property(str, notify=changed)  # type: ignore[arg-type]
+    def simulation(self) -> str:
+        """Plain-language result of the last trigger simulation."""
+        return self._simulation
+
     @Property(bool, notify=changed)  # type: ignore[arg-type]
     def previewing(self) -> bool:
         """True while a scene is being previewed and will revert on its own."""
@@ -150,6 +163,53 @@ class StudioViewModel(QObject):
         except Exception as exc:
             _log.exception("scene_failed")
             self._set_status(f"Could not switch scene: {exc}")
+
+    @Slot(str)
+    def previewScene(self, scene_id: str) -> None:
+        """Try a scene for a few seconds; it reverts unless kept."""
+        self._spawn(self._studio.scenes.preview(scene_id))
+
+    @Slot(str, int)
+    def moveScene(self, scene_id: str, offset: int) -> None:
+        """Change a scene's priority (negative moves it up)."""
+        self._studio.scenes.move(scene_id, offset)
+        self.changed.emit()
+
+    @Slot(str)
+    def deleteScene(self, scene_id: str) -> None:
+        """Remove a scene (undoable in the service)."""
+        self._studio.scenes.remove(scene_id)
+        self.changed.emit()
+
+    @Slot(str)
+    def duplicateScene(self, scene_id: str) -> None:
+        """Copy a scene under a new id with ``copy`` in its name."""
+        source = self._studio.scenes.get(scene_id)
+        taken = {s.id for s in self._studio.scenes.scenes}
+        new_id, n = f"{source.id}-copy", 2
+        while new_id in taken:
+            new_id, n = f"{source.id}-copy-{n}", n + 1
+        self._studio.scenes.add(replace(source, id=new_id, name=f"{source.name} copy"))
+        self.changed.emit()
+
+    @Slot(str)
+    def captureScene(self, name: str) -> None:
+        """New scene from what is on the device right now (blank name gets a default)."""
+        name = name.strip() or "New scene"
+        taken = {s.id for s in self._studio.scenes.scenes}
+        base, new_id, n = name.lower().replace(" ", "-"), "", 1
+        new_id = base
+        while new_id in taken:
+            n += 1
+            new_id = f"{base}-{n}"
+        self._studio.scenes.capture_current(new_id, name)
+        self.changed.emit()
+
+    @Slot(str, str)
+    def simulate(self, kind: str, value: str) -> None:
+        """Explain which scene would win if ``kind`` were ``value``."""
+        self._simulation = self._studio.triggers.simulate({kind: value}).reason
+        self.changed.emit()
 
     @Slot(str, str)
     def runAction(self, action_id: str, params_text: str) -> None:
@@ -239,4 +299,18 @@ def _module_row(module: Module) -> dict[str, Any]:
         "name": module.kind.value.replace("_", " ").title(),
         "serial": module.serial,
         "online": module.online,
+    }
+
+
+def _scene_row(scene: Scene) -> dict[str, Any]:
+    triggers = ", ".join(f"{t.kind}: {t.value}" for t in scene.triggers if t.enabled)
+    return {
+        "id": scene.id,
+        "name": scene.name,
+        "triggers": triggers or "manual only",
+        "hold": scene.hold_minutes,
+        "fields": [
+            {"field": f, "state": "Overridden" if f in scene.overrides else "Inherited"}
+            for f in LAYER_FIELDS
+        ],
     }

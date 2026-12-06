@@ -116,6 +116,7 @@ ApplicationWindow {
             DevicePage {}
             MetricsPage {}
             ActionsPage {}
+            ScenesPage {}
             PluginsPage {}
         }
         }

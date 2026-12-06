@@ -3,11 +3,15 @@
 from __future__ import annotations
 
 import asyncio
+from typing import Any
 
 from ultrabarx_studio.domain.errors import ActionError
 from ultrabarx_studio.domain.models import ParamSpec
 from ultrabarx_studio.plugins.api import Capability, Plugin, PluginContext, PluginManifest
-from ultrabarx_studio.plugins.builtin.home_assistant.client import HomeAssistantClient
+from ultrabarx_studio.plugins.builtin.home_assistant.client import (
+    Entity,
+    HomeAssistantClient,
+)
 from ultrabarx_studio.plugins.builtin.home_assistant.stream import StateStream
 
 _TOKEN_KEY = "token"  # noqa: S105 - secret *name*, not a secret
@@ -28,9 +32,32 @@ class CallService:
         self._plugin = plugin
 
     async def run(self, params: dict[str, str]) -> None:
-        """Call ``params['service']`` on ``params['entity_id']``."""
-        client = self._plugin.client()
-        await client.call_service(params.get("entity_id", ""), params.get("service", "toggle"))
+        """Call ``params['service']`` on ``params['entity_id']`` if the entity is allowed."""
+        entity_id = params.get("entity_id", "")
+        self._plugin.require_allowed(entity_id)
+        await self._plugin.client().call_service(entity_id, params.get("service", "toggle"))
+
+
+class SetLevel:
+    """Set a light's brightness or a cover's position."""
+
+    id = "home_assistant.set_level"
+    title = "Home Assistant: set brightness or position"
+    params = (ParamSpec("entity_id", "Entity"), ParamSpec("percent", "Level (0-100)"))
+
+    def __init__(self, plugin: HomeAssistantPlugin) -> None:
+        """Bind to the plugin that owns the client."""
+        self._plugin = plugin
+
+    async def run(self, params: dict[str, str]) -> None:
+        """Set the level on an allowed entity."""
+        entity_id = params.get("entity_id", "")
+        self._plugin.require_allowed(entity_id)
+        try:
+            percent = int(params.get("percent", ""))
+        except ValueError:
+            raise ActionError("Level must be a whole number.") from None
+        await self._plugin.client().set_level(entity_id, percent)
 
 
 class HomeAssistantPlugin(Plugin):
@@ -54,7 +81,36 @@ class HomeAssistantPlugin(Plugin):
         """Register the action and, if already configured, begin streaming live states."""
         self._ctx = ctx
         ctx.register_action(CallService(self))
+        ctx.register_action(SetLevel(self))
         self._start_stream()
+
+    def allowed(self) -> set[str]:
+        """Entity ids the user allowed Studio to control (empty means none)."""
+        raw = self._settings().get("allowed", [])
+        return {str(i) for i in raw} if isinstance(raw, list) else set()
+
+    def set_allowed(self, entity_ids: set[str] | list[str]) -> None:
+        """Replace the allow-list."""
+        self._settings().set("allowed", sorted(set(entity_ids)))
+
+    def require_allowed(self, entity_id: str) -> None:
+        """Raise ``ActionError`` unless ``entity_id`` is on the allow-list."""
+        if entity_id not in self.allowed():
+            raise ActionError(f"{entity_id or 'That entity'} is not in the allowed list.")
+
+    async def search_entities(self, query: str = "") -> list[Entity]:
+        """List entities whose id or name contains ``query`` (case-insensitive)."""
+        needle = query.strip().lower()
+        return [
+            e
+            for e in await self.client().entities()
+            if not needle or needle in e.entity_id.lower() or needle in e.name.lower()
+        ]
+
+    def _settings(self) -> Any:
+        if self._ctx is None:
+            raise ActionError("Home Assistant plugin has not been started.")
+        return self._ctx.settings
 
     def configure(self, url: str, token: str, *, verify_tls: bool = True) -> None:
         """Save connection details (token goes to the secret store) and (re)connect."""

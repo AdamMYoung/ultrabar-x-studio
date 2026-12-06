@@ -66,6 +66,7 @@ async def test_pc_actions_validate_input(running, aid, params):
 
 
 async def test_home_assistant_requires_configuration(running):
+    running.actions.get("home_assistant.call_service")._plugin.set_allowed(["light.a"])
     with pytest.raises(ActionError, match="not configured"):
         await running.actions.get("home_assistant.call_service").run({"entity_id": "light.a"})
 
@@ -81,6 +82,7 @@ async def test_home_assistant_action_calls_service_when_configured(running, sett
 
     action = running.actions.get("home_assistant.call_service")
     plugin = action._plugin
+    plugin.set_allowed(["light.desk"])
     plugin._client = HomeAssistantClient(
         "http://ha.local:8123", "tok", httpx.AsyncClient(transport=httpx.MockTransport(handler))
     )
@@ -148,3 +150,97 @@ async def test_delay_and_sequence_actions(running, platform):
         await actions["pc.sequence"].run(
             {"steps": "[" + ",".join(['{"action":"pc.delay"}'] * 21) + "]"}
         )
+
+
+def _ha(running, handler):
+    plugin = running.actions.get("home_assistant.call_service")._plugin
+    plugin._client = HomeAssistantClient(
+        "http://ha", "t", httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    )
+    return plugin
+
+
+async def test_non_allowed_entities_are_rejected_before_any_request(running):
+    requests = []
+    plugin = _ha(running, lambda r: requests.append(r) or httpx.Response(200, json=[]))
+    for action, params in [
+        ("home_assistant.call_service", {"entity_id": "light.a"}),
+        ("home_assistant.set_level", {"entity_id": "light.a", "percent": "5"}),
+        ("home_assistant.call_service", {}),
+    ]:
+        with pytest.raises(ActionError, match="allowed"):
+            await running.actions.get(action).run(params)
+    assert requests == []
+    plugin.set_allowed({"light.a"})
+    assert plugin.allowed() == {"light.a"}
+    plugin._ctx.settings.set("allowed", "garbage")
+    assert plugin.allowed() == set()
+
+
+async def test_search_entities_filters_by_id_or_name(running):
+    rows = [
+        {"entity_id": "light.desk", "state": "on", "attributes": {"friendly_name": "Desk Lamp"}},
+        {"entity_id": "switch.fan", "state": "off", "attributes": {}},
+    ]
+    plugin = _ha(running, lambda r: httpx.Response(200, json=rows))
+    assert len(await plugin.search_entities()) == 2
+    assert [e.entity_id for e in await plugin.search_entities("lamp")] == ["light.desk"]
+    assert [e.entity_id for e in await plugin.search_entities("FAN")] == ["switch.fan"]
+
+
+async def test_set_level_is_capability_aware(running):
+    posts = []
+    states = {
+        "light.dim": {
+            "entity_id": "light.dim",
+            "state": "on",
+            "attributes": {"supported_color_modes": ["brightness"]},
+        },
+        "light.plain": {
+            "entity_id": "light.plain",
+            "state": "on",
+            "attributes": {"supported_color_modes": ["onoff"]},
+        },
+        "cover.pos": {
+            "entity_id": "cover.pos",
+            "state": "open",
+            "attributes": {"supported_features": 15},
+        },
+        "cover.basic": {
+            "entity_id": "cover.basic",
+            "state": "open",
+            "attributes": {"supported_features": 3},
+        },
+        "sensor.x": {"entity_id": "sensor.x", "state": "1", "attributes": {}},
+    }
+
+    def handler(request):
+        if request.method == "POST":
+            posts.append((request.url.path, request.content.decode()))
+            return httpx.Response(200, json=[])
+        return httpx.Response(200, json=states[request.url.path.rsplit("/", 1)[1]])
+
+    plugin = _ha(running, handler)
+    plugin.set_allowed(list(states))
+    run = lambda e, p: running.actions.get("home_assistant.set_level").run(  # noqa: E731
+        {"entity_id": e, "percent": p}
+    )
+    await run("light.dim", "40")
+    await run("cover.pos", "70")
+    assert posts[0][0] == "/api/services/light/turn_on" and '"brightness_pct":40' in posts[0][
+        1
+    ].replace(" ", "")
+    assert posts[1][0] == "/api/services/cover/set_cover_position" and '"position":70' in posts[1][
+        1
+    ].replace(" ", "")
+    for entity, level in [
+        ("light.plain", "5"),
+        ("cover.basic", "5"),
+        ("sensor.x", "5"),
+        ("light.dim", "x"),
+        ("light.dim", "101"),
+    ]:
+        with pytest.raises(ActionError):
+            await run(entity, level)
+    with pytest.raises(ActionError):
+        await plugin.client().entity("BAD")

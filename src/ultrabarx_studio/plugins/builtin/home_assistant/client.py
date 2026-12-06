@@ -11,10 +11,11 @@ from ultrabarx_studio.domain.errors import ActionError
 
 _ENTITY = re.compile(r"[a-z0-9_]+\.[a-z0-9_]+")
 _SERVICE = re.compile(r"[a-z0-9_]+")
+COVER_SET_POSITION = 4  # Home Assistant CoverEntityFeature.SET_POSITION
 CONTROLLABLE_DOMAINS = {
     "light": {"turn_on", "turn_off", "toggle"},
     "switch": {"turn_on", "turn_off", "toggle"},
-    "cover": {"open_cover", "close_cover", "toggle"},
+    "cover": {"open_cover", "close_cover", "toggle", "set_cover_position"},
     "scene": {"turn_on"},
     "script": {"turn_on"},
 }
@@ -58,7 +59,39 @@ class HomeAssistantClient:
             for row in response.json()
         ]
 
-    async def call_service(self, entity_id: str, service: str) -> None:
+    async def entity(self, entity_id: str) -> Entity:
+        """Read one entity's current state and attributes."""
+        if not _ENTITY.fullmatch(entity_id):
+            raise ActionError("Invalid entity name.")
+        response = await self._http.get(
+            f"{self._base}/api/states/{entity_id}", headers=self._headers
+        )
+        response.raise_for_status()
+        row = response.json()
+        attrs = row.get("attributes", {})
+        return Entity(row["entity_id"], row["state"], attrs.get("friendly_name", entity_id), attrs)
+
+    async def set_level(self, entity_id: str, percent: int) -> None:
+        """Set a light's brightness or a cover's position (0-100), if the entity supports it."""
+        if not 0 <= percent <= 100:
+            raise ActionError("Level must be between 0 and 100.")
+        entity = await self.entity(entity_id)
+        if entity.domain == "light":
+            modes = entity.attributes.get("supported_color_modes") or []
+            if not set(modes) - {"onoff"}:
+                raise ActionError(f"{entity_id} cannot be dimmed.")
+            await self.call_service(entity_id, "turn_on", {"brightness_pct": percent})
+        elif entity.domain == "cover":
+            features = entity.attributes.get("supported_features") or 0
+            if not isinstance(features, int) or not features & COVER_SET_POSITION:
+                raise ActionError(f"{entity_id} does not support setting a position.")
+            await self.call_service(entity_id, "set_cover_position", {"position": percent})
+        else:
+            raise ActionError(f"{entity.domain} entities have no level.")
+
+    async def call_service(
+        self, entity_id: str, service: str, data: dict[str, object] | None = None
+    ) -> None:
         """Call ``service`` on ``entity_id`` if its domain supports that service."""
         if not _ENTITY.fullmatch(entity_id) or not _SERVICE.fullmatch(service):
             raise ActionError("Invalid entity or service name.")
@@ -68,7 +101,7 @@ class HomeAssistantClient:
         response = await self._http.post(
             f"{self._base}/api/services/{domain}/{service}",
             headers=self._headers,
-            json={"entity_id": entity_id},
+            json={"entity_id": entity_id, **(data or {})},
         )
         response.raise_for_status()
 

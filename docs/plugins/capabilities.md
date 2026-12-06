@@ -25,3 +25,7 @@ Besides opening websites and programs and controlling volume, `pc.delay` waits u
 ## Home Assistant connection
 
 `HomeAssistantPlugin.configure(url, token, verify_tls=True)` stores the URL and `verify_tls` flag in the plugin's settings and the long-lived token in the secret store, then (re)starts a WebSocket stream (`stream.py`) that loads all states and follows `state_changed` events. The stream reconnects with backoff (1, 2, 5, 15, 30 s); a rejected token stops it and is reported in `status()["error"]` instead of retrying. `verify_tls=False` exists for self-signed LAN installs and must be chosen explicitly.
+
+### Home Assistant allow-list and levels
+
+Only entities on the plugin's allow-list (`allowed` setting, managed with `set_allowed`) can be controlled; an empty list allows nothing, and a non-listed entity is rejected before any request is sent. `search_entities(query)` lists entities for pickers. `home_assistant.set_level` sets a light's brightness or a cover's position, after checking from the entity's attributes that it supports that.

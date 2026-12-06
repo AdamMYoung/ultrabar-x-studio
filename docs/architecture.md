@@ -62,3 +62,7 @@ Handlers run sequentially in registration order (exact type, then base types); `
 ### Triggers
 
 A scene can carry triggers (`app`, `presence`, `time`, `ha`, `key`) and a hold time. `domain/triggers.decide` is the pure rule: the highest scene in the priority list whose enabled trigger matches the current context wins; the active scene's hold time stops anything else switching it away early; with no match the current scene stays. The decision carries a plain-language reason that the UI trigger simulator shows. `TriggerEngine` (`Studio.triggers`) keeps the context (`set_fact`), applies decisions through `SceneService`, and polls a `FocusSource` for the focused app. Focus adapters: X11 (`xprop`) and Windows (Win32 + psutil) first; Wayland and macOS fall back to `UnsupportedFocus`, so app-focus triggers simply never fire there until a compositor-specific plugin exists. Nothing feeds the `presence`, `time`, `ha` or `key` facts yet; those producers are future work.
+
+### Sharing scenes
+
+`domain/scene_io.py` exports a scene as `{"format": "ubx-scene", "version": 1, "scene": {...}}`. Import checks the format, refuses documents from a newer Studio, upgrades older versions through `MIGRATIONS[n]` (one function per format change) and lists any action ids no installed plugin provides in `ImportResult.missing_actions` instead of dropping them. `SceneService.export/import_text` give imported scenes a fresh id if theirs is taken.

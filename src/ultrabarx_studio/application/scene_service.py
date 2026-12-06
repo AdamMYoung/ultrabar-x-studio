@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
-from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from collections.abc import Awaitable, Callable, Iterable
+from dataclasses import dataclass, replace
 
 import structlog
 
@@ -13,6 +13,7 @@ from ultrabarx_studio.domain.errors import ActionError
 from ultrabarx_studio.domain.events import SceneChanged
 from ultrabarx_studio.domain.models import ActionRequest
 from ultrabarx_studio.domain.ports import EventBus, SettingsStore
+from ultrabarx_studio.domain.scene_io import ImportResult, export_scene, import_scene
 from ultrabarx_studio.domain.scenes import Layer, Scene, capture, resolve
 
 _log = structlog.get_logger(__name__)
@@ -153,6 +154,25 @@ class SceneService:
         scene = capture(self._base, self.effective(), scene_id, name)
         self.add(scene)
         return scene
+
+    def export(self, scene_id: str) -> str:
+        """The scene as shareable JSON."""
+        return export_scene(self.get(scene_id))
+
+    def import_text(self, text: str, known_actions: Iterable[str] | None = None) -> ImportResult:
+        """Add a scene from exported JSON, giving it a new id if that one is taken.
+
+        Raises ``SceneFormatError`` for unreadable input; unknown actions are listed in the
+        result (the scene is still added, so nothing is silently lost).
+        """
+        result = import_scene(text, known_actions)
+        scene = result.scene
+        existing = {s.id for s in self._scenes}
+        new_id, n = scene.id, 2
+        while new_id in existing:
+            new_id, n = f"{scene.id}-{n}", n + 1
+        self.add(replace(scene, id=new_id))
+        return ImportResult(self.get(new_id), result.missing_actions)
 
     def update(self, scene: Scene) -> None:
         """Replace the scene with the same id."""

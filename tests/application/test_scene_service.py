@@ -144,3 +144,18 @@ async def test_state_persists_and_bad_data_is_ignored(bus, settings, ran):
     settings.set("scenes", "active", "ghost")
     settings.set("scenes", "list", [])
     assert SceneService(bus, settings, run).active_id is None
+
+
+async def test_export_and_import_assign_new_ids_and_report_missing(service):
+    text = service.export("dev")
+    first = service.import_text(text, known_actions=["pc.toggle_mute"])
+    second = service.import_text(text)
+    assert (first.scene.id, second.scene.id) == ("dev-2", "dev-3")
+    assert first.missing_actions == () and second.missing_actions == ()
+    missing = service.import_text(text, known_actions=[])
+    assert missing.missing_actions == ("pc.toggle_mute",)
+    assert service.undo() and "dev-4" not in [s.id for s in service.scenes]
+    from ultrabarx_studio.domain.scene_io import SceneFormatError
+
+    with pytest.raises(SceneFormatError):
+        service.import_text("nope")

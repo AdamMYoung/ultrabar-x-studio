@@ -105,6 +105,18 @@ class InputEvent:
 
 
 @dataclass(frozen=True, slots=True)
+class ParamSpec:
+    """Describes one parameter of an action so a UI can render a form and Studio can validate it."""
+
+    name: str
+    label: str = ""
+    required: bool = True
+    secret: bool = False
+    choices: tuple[str, ...] = ()
+    help: str = ""
+
+
+@dataclass(frozen=True, slots=True)
 class ActionRequest:
     """A request to run a registered action with parameters."""
 

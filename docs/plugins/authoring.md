@@ -40,3 +40,7 @@ class MyPlugin(Plugin):
 - Test with `ultrabarx_studio.plugins.api.testing.check_plugin_conformance(MyPlugin)` in your CI.
 
 The built-in plugins under `src/ultrabarx_studio/plugins/builtin/` are worked examples.
+
+## Action parameters
+
+An action may declare an optional `params` tuple of `ParamSpec` (name, label, required, secret, choices, help). Studio validates requests against it before binding or running, and UIs render forms from it.

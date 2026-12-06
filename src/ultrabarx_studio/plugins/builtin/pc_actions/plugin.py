@@ -5,6 +5,7 @@ from __future__ import annotations
 import shlex
 
 from ultrabarx_studio.domain.errors import ActionError
+from ultrabarx_studio.domain.models import ParamSpec
 from ultrabarx_studio.domain.ports import PlatformServices
 from ultrabarx_studio.plugins.api import Capability, Plugin, PluginContext, PluginManifest
 
@@ -14,6 +15,7 @@ class OpenUrl:
 
     id = "pc.open_url"
     title = "Open website"
+    params = (ParamSpec("url", "Web address", help="http or https only"),)
 
     def __init__(self, platform: PlatformServices) -> None:
         """Bind to the OS services."""
@@ -32,6 +34,7 @@ class LaunchProgram:
 
     id = "pc.launch_program"
     title = "Open program"
+    params = (ParamSpec("command", "Command", help="Program and arguments"),)
 
     def __init__(self, platform: PlatformServices) -> None:
         """Bind to the OS services."""
@@ -50,6 +53,7 @@ class SetVolume:
 
     id = "pc.set_volume"
     title = "Set volume"
+    params = (ParamSpec("percent", "Volume (0-100)"),)
 
     def __init__(self, platform: PlatformServices) -> None:
         """Bind to the OS services."""

@@ -6,7 +6,7 @@ import structlog
 
 from ultrabarx_studio.domain.errors import ActionError
 from ultrabarx_studio.domain.events import InputReceived
-from ultrabarx_studio.domain.models import ActionRequest, InputEvent
+from ultrabarx_studio.domain.models import ActionRequest, InputEvent, ParamSpec
 from ultrabarx_studio.domain.ports import ActionHandler, EventBus, SettingsStore
 
 _log = structlog.get_logger(__name__)
@@ -38,6 +38,19 @@ class ActionRegistry:
         except KeyError:
             raise ActionError(f"Unknown action: {action_id}") from None
 
+    def params_for(self, action_id: str) -> tuple[ParamSpec, ...]:
+        """Parameter specs an action declares through an optional ``params`` attribute."""
+        return tuple(getattr(self.get(action_id), "params", ()))
+
+    def validate(self, request: ActionRequest) -> None:
+        """Raise ``ActionError`` if required params are missing or a choice is invalid."""
+        for spec in self.params_for(request.action_id):
+            value = request.params.get(spec.name, "")
+            if spec.required and not value:
+                raise ActionError(f"Missing parameter: {spec.name}")
+            if value and spec.choices and value not in spec.choices:
+                raise ActionError(f"Invalid value for {spec.name}: {value}")
+
     def all(self) -> list[ActionHandler]:
         """Every registered action, sorted by id."""
         return [self._handlers[k] for k in sorted(self._handlers)]
@@ -55,6 +68,7 @@ class ControlService:
     def bind(self, event: InputEvent, request: ActionRequest) -> None:
         """Bind a gesture to an action (replacing any previous binding)."""
         self._registry.get(request.action_id)
+        self._registry.validate(request)
         self._settings.set(
             _NAMESPACE, binding_key(event), {"action": request.action_id, "params": request.params}
         )
@@ -68,7 +82,9 @@ class ControlService:
 
     async def run(self, request: ActionRequest) -> None:
         """Run an action directly (also used by the UI's *Test* button)."""
-        await self._registry.get(request.action_id).run(request.params)
+        handler = self._registry.get(request.action_id)
+        self._registry.validate(request)
+        await handler.run(request.params)
 
     async def _on_input(self, received: InputReceived) -> None:
         request = self.binding_for(received.event)

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from ultrabarx_studio.domain.errors import ActionError
+from ultrabarx_studio.domain.models import ParamSpec
 from ultrabarx_studio.plugins.api import Capability, Plugin, PluginContext, PluginManifest
 from ultrabarx_studio.plugins.builtin.home_assistant.client import HomeAssistantClient
 
@@ -14,6 +15,10 @@ class CallService:
 
     id = "home_assistant.call_service"
     title = "Home Assistant: control entity"
+    params = (
+        ParamSpec("entity_id", "Entity"),
+        ParamSpec("service", "Service", required=False, choices=("toggle", "turn_on", "turn_off")),
+    )
 
     def __init__(self, plugin: HomeAssistantPlugin) -> None:
         """Bind to the plugin that owns the client."""

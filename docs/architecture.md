@@ -40,3 +40,7 @@ Handlers run sequentially in registration order (exact type, then base types); `
 ## Ports added in D02
 
 `Clock` (replaceable time source, `infrastructure.clock.SystemClock`) and `DeviceTransport.module_changes()` (modules going online/offline); `DeviceManager` re-reads and republishes the inventory on each change.
+
+## Settings and secrets storage
+
+`settings.json` is versioned (`{"version": 2, "data": {...}}`); older flat files migrate on load and are rewritten on the next save. Secrets use the OS keychain; when no usable keyring exists (e.g. headless Linux) Studio falls back to a `0600` `secrets.json` in the config dir and logs a warning that it is unencrypted.

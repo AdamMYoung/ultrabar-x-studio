@@ -18,7 +18,7 @@ from ultrabarx_studio.domain.ports import (
 )
 from ultrabarx_studio.infrastructure.paths import config_dir
 from ultrabarx_studio.infrastructure.platform import detect_platform
-from ultrabarx_studio.infrastructure.storage.secrets import KeyringSecretStore
+from ultrabarx_studio.infrastructure.storage.secrets import default_secret_store
 from ultrabarx_studio.infrastructure.storage.settings import JsonSettingsStore
 from ultrabarx_studio.infrastructure.transport.mock import MockDiscovery, MockTransport
 from ultrabarx_studio.plugins.api import Plugin
@@ -61,7 +61,7 @@ def build_studio(
     """Wire the application. Every argument overrides one default adapter (used by tests)."""
     bus = InProcessEventBus()
     settings = settings or JsonSettingsStore(config_dir() / "settings.json")
-    secrets = secrets or KeyringSecretStore()
+    secrets = secrets or default_secret_store(config_dir() / "secrets.json")
     # Until the ADB/CoreBridge adapters land (tickets L03-L05) the mock device is the default.
     devices = DeviceManager(discovery or MockDiscovery(), transport or MockTransport(), bus)
     action_registry = ActionRegistry()

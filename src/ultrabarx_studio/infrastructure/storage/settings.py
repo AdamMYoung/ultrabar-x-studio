@@ -7,6 +7,10 @@ import os
 import tempfile
 from pathlib import Path
 
+#: Current on-disk layout: ``{"version": 2, "data": {namespace: {key: value}}}``.
+#: Version 1 (legacy) stored the namespaces at the top level.
+SCHEMA_VERSION = 2
+
 
 class JsonSettingsStore:
     """Namespaced settings persisted to one JSON file."""
@@ -19,9 +23,16 @@ class JsonSettingsStore:
             try:
                 loaded = json.loads(path.read_text(encoding="utf-8"))
                 if isinstance(loaded, dict):
-                    self._data = loaded
+                    self._data = self._migrate(loaded)
             except (OSError, ValueError):
                 self._data = {}
+
+    @staticmethod
+    def _migrate(loaded: dict[str, object]) -> dict[str, dict[str, object]]:
+        """Upgrade any older layout to the current in-memory shape."""
+        if loaded.get("version") == SCHEMA_VERSION and isinstance(loaded.get("data"), dict):
+            return loaded["data"]  # type: ignore[return-value]
+        return {k: v for k, v in loaded.items() if isinstance(v, dict)}
 
     def get(self, namespace: str, key: str, default: object = None) -> object:
         """Read a value."""
@@ -34,7 +45,12 @@ class JsonSettingsStore:
         fd, tmp = tempfile.mkstemp(dir=self._path.parent, suffix=".tmp")
         try:
             with os.fdopen(fd, "w", encoding="utf-8") as handle:
-                json.dump(self._data, handle, indent=2, sort_keys=True)
+                json.dump(
+                    {"version": SCHEMA_VERSION, "data": self._data},
+                    handle,
+                    indent=2,
+                    sort_keys=True,
+                )
             Path(tmp).replace(self._path)
         except BaseException:
             Path(tmp).unlink(missing_ok=True)

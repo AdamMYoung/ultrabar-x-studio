@@ -1,0 +1,131 @@
+"""Scenes: named setups stored as overrides on top of a Base layer."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field, replace
+from typing import Any
+
+from ultrabarx_studio.domain.models import ActionRequest
+
+LAYER_FIELDS = ("slots", "face", "keys", "knob_target", "knob_press")
+"""Every setting a scene may override; also the order they appear in the UI."""
+
+
+def _request_to_json(request: ActionRequest | None) -> dict[str, Any] | None:
+    return (
+        None if request is None else {"action": request.action_id, "params": dict(request.params)}
+    )
+
+
+def _request_from_json(data: dict[str, Any] | None) -> ActionRequest | None:
+    if data is None:
+        return None
+    return ActionRequest(
+        str(data["action"]), {str(k): str(v) for k, v in data.get("params", {}).items()}
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class Layer:
+    """A complete setup. The Base is a Layer; a scene resolves to one."""
+
+    slots: tuple[str, ...] = ()
+    """Widget id per CoreBar slot, left to right."""
+    face: str = "clock"
+    """VivoCube face id."""
+    keys: dict[str, tuple[ActionRequest | None, ...]] = field(default_factory=dict)
+    """Module serial -> action bound to each key."""
+    knob_target: str = "none"
+    """What turning the knob controls (an id such as ``volume``)."""
+    knob_press: ActionRequest | None = None
+
+    def to_json(self) -> dict[str, Any]:
+        """Plain-JSON form."""
+        return {
+            "slots": list(self.slots),
+            "face": self.face,
+            "keys": {k: [_request_to_json(r) for r in v] for k, v in self.keys.items()},
+            "knob_target": self.knob_target,
+            "knob_press": _request_to_json(self.knob_press),
+        }
+
+    @classmethod
+    def from_json(cls, data: dict[str, Any]) -> Layer:
+        """Inverse of :meth:`to_json`; missing fields take defaults."""
+        return cls(**_decode(data))
+
+
+def _decode(data: dict[str, Any]) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    if "slots" in data:
+        out["slots"] = tuple(str(s) for s in data["slots"])
+    if "face" in data:
+        out["face"] = str(data["face"])
+    if "keys" in data:
+        out["keys"] = {
+            str(k): tuple(_request_from_json(r) for r in v) for k, v in data["keys"].items()
+        }
+    if "knob_target" in data:
+        out["knob_target"] = str(data["knob_target"])
+    if "knob_press" in data:
+        out["knob_press"] = _request_from_json(data["knob_press"])
+    return out
+
+
+@dataclass(frozen=True, slots=True)
+class Scene:
+    """A named set of overrides; anything not overridden follows the Base."""
+
+    id: str
+    name: str
+    overrides: dict[str, Any] = field(default_factory=dict)
+    """Only the fields (from :data:`LAYER_FIELDS`) this scene changes."""
+
+    def overrides_field(self, name: str) -> bool:
+        """True if this scene sets ``name`` itself instead of inheriting it."""
+        return name in self.overrides
+
+    def with_override(self, name: str, value: Any) -> Scene:
+        """Return a copy that overrides ``name``."""
+        _check_field(name)
+        return replace(self, overrides={**self.overrides, name: value})
+
+    def without_override(self, name: str) -> Scene:
+        """Return a copy that inherits ``name`` from the Base again."""
+        _check_field(name)
+        return replace(self, overrides={k: v for k, v in self.overrides.items() if k != name})
+
+    def renamed(self, name: str) -> Scene:
+        """Return a copy with a new name."""
+        return replace(self, name=name)
+
+    def to_json(self) -> dict[str, Any]:
+        """Plain-JSON form (only the overridden fields are written)."""
+        full = replace(Layer(), **self.overrides).to_json()
+        return {"id": self.id, "name": self.name, "overrides": {k: full[k] for k in self.overrides}}
+
+    @classmethod
+    def from_json(cls, data: dict[str, Any]) -> Scene:
+        """Inverse of :meth:`to_json`; unknown fields are rejected."""
+        raw = data.get("overrides", {})
+        for name in raw:
+            _check_field(name)
+        return cls(str(data["id"]), str(data["name"]), _decode(raw))
+
+
+def _check_field(name: str) -> None:
+    if name not in LAYER_FIELDS:
+        raise ValueError(f"Unknown scene setting: {name!r}")
+
+
+def resolve(base: Layer, scene: Scene | None) -> Layer:
+    """The effective layer: Base with the scene's overrides applied (``None`` means Base)."""
+    return base if scene is None else replace(base, **scene.overrides)
+
+
+def capture(base: Layer, current: Layer, scene_id: str, name: str) -> Scene:
+    """Make a scene holding only the fields where ``current`` differs from ``base``."""
+    changed = {
+        f: getattr(current, f) for f in LAYER_FIELDS if getattr(current, f) != getattr(base, f)
+    }
+    return Scene(scene_id, name, changed)

@@ -52,3 +52,7 @@ Handlers run sequentially in registration order (exact type, then base types); `
 ## System metrics sensors
 
 `system_metrics` reports `cpu.usage`, `memory.usage`, `disk.usage` (drive chosen with `SystemMetricsSource(disk_path)`), plus `cpu.temperature` and `gpuN.usage|memory|temperature` where the hardware exposes them: AMD through amdgpu sysfs, NVIDIA through the optional `nvidia-ml-py` (`pynvml`) package. A sensor that is missing or errors is simply omitted; sampling never raises. Apple and Windows GPU readers are not implemented yet.
+
+## Scenes
+
+`domain/scenes.py` models a **Base** `Layer` (widget slots, VivoCube face, key bindings, knob target and press) and `Scene`s that store only the fields they override. `resolve(base, scene)` returns the effective layer, so editing the Base reaches every scene that does not override that field. `capture` builds a scene from the difference between the Base and the current setup, and both models round-trip through plain JSON. Triggers, activation and storage come in S02 to S05.

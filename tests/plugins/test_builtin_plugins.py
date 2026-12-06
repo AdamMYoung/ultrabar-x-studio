@@ -244,3 +244,51 @@ async def test_set_level_is_capability_aware(running):
             await run(entity, level)
     with pytest.raises(ActionError):
         await plugin.client().entity("BAD")
+
+
+async def test_knob_turn_adjusts_brightness_end_to_end(running, bus, settings):
+    from ultrabarx_studio.application.control_service import ControlService
+    from ultrabarx_studio.domain.events import InputReceived
+    from ultrabarx_studio.domain.models import ActionRequest, InputEvent, InputKind
+
+    posts = []
+    state = {
+        "entity_id": "light.desk",
+        "state": "on",
+        "attributes": {"supported_color_modes": ["brightness"], "brightness": 128},
+    }
+
+    def handler(request):
+        if request.method == "POST":
+            posts.append(request.content.decode().replace(" ", ""))
+            return httpx.Response(200, json=[])
+        return httpx.Response(200, json=state)
+
+    plugin = _ha(running, handler)
+    plugin.set_allowed(["light.desk"])
+    controls = ControlService(running.actions, settings, bus)
+    up = InputEvent("KNOB1", "knob", InputKind.TURN_CW)
+    down = InputEvent("KNOB1", "knob", InputKind.TURN_CCW)
+    controls.bind(
+        up, ActionRequest("home_assistant.adjust_level", {"entity_id": "light.desk", "step": "10"})
+    )
+    controls.bind(
+        down,
+        ActionRequest("home_assistant.adjust_level", {"entity_id": "light.desk", "step": "-10"}),
+    )
+    await bus.publish(InputReceived(up))
+    await bus.publish(InputReceived(down))
+    assert '"brightness_pct":60' in posts[0] and '"brightness_pct":40' in posts[1]
+
+    state["attributes"] = {"current_position": 95, "supported_features": 15}
+    state["entity_id"] = "cover.blind"
+    plugin.set_allowed(["cover.blind", "sensor.x"])
+    await running.actions.get("home_assistant.adjust_level").run(
+        {"entity_id": "cover.blind", "step": "50"}
+    )
+    assert '"position":100' in posts[2]
+    for entity, step in [("sensor.x", "5"), ("cover.blind", "x"), ("cover.blind", "500")]:
+        with pytest.raises(ActionError):
+            await running.actions.get("home_assistant.adjust_level").run(
+                {"entity_id": entity, "step": step}
+            )

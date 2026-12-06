@@ -29,3 +29,5 @@ Besides opening websites and programs and controlling volume, `pc.delay` waits u
 ### Home Assistant allow-list and levels
 
 Only entities on the plugin's allow-list (`allowed` setting, managed with `set_allowed`) can be controlled; an empty list allows nothing, and a non-listed entity is rejected before any request is sent. `search_entities(query)` lists entities for pickers. `home_assistant.set_level` sets a light's brightness or a cover's position, after checking from the entity's attributes that it supports that.
+
+`home_assistant.adjust_level` changes brightness or position by a signed step. Bind one binding per knob direction (for example `TURN_CW` with `step=10` and `TURN_CCW` with `step=-10`) for relative control; the result is clamped to 0-100.

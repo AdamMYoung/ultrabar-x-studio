@@ -60,6 +60,33 @@ class SetLevel:
         await self._plugin.client().set_level(entity_id, percent)
 
 
+class AdjustLevel:
+    """Nudge brightness or position up or down (bind to a knob turn)."""
+
+    id = "home_assistant.adjust_level"
+    title = "Home Assistant: change brightness or position"
+    params = (
+        ParamSpec("entity_id", "Entity"),
+        ParamSpec("step", "Change in percent (-100 to 100)", help="Use a negative number to lower"),
+    )
+
+    def __init__(self, plugin: HomeAssistantPlugin) -> None:
+        """Bind to the plugin that owns the client."""
+        self._plugin = plugin
+
+    async def run(self, params: dict[str, str]) -> None:
+        """Change the level of an allowed entity by ``step``."""
+        entity_id = params.get("entity_id", "")
+        self._plugin.require_allowed(entity_id)
+        try:
+            step = int(params.get("step", ""))
+        except ValueError:
+            raise ActionError("Step must be a whole number.") from None
+        if not -100 <= step <= 100:
+            raise ActionError("Step must be between -100 and 100.")
+        await self._plugin.client().adjust_level(entity_id, step)
+
+
 class HomeAssistantPlugin(Plugin):
     """Connects to Home Assistant using settings ``url`` and secret ``token``."""
 
@@ -82,6 +109,7 @@ class HomeAssistantPlugin(Plugin):
         self._ctx = ctx
         ctx.register_action(CallService(self))
         ctx.register_action(SetLevel(self))
+        ctx.register_action(AdjustLevel(self))
         self._start_stream()
 
     def allowed(self) -> set[str]:

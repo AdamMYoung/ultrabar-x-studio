@@ -89,6 +89,19 @@ class HomeAssistantClient:
         else:
             raise ActionError(f"{entity.domain} entities have no level.")
 
+    async def adjust_level(self, entity_id: str, step: int) -> None:
+        """Change a light's brightness or a cover's position by ``step`` percentage points."""
+        entity = await self.entity(entity_id)
+        if entity.domain == "light":
+            raw = entity.attributes.get("brightness")
+            current = round(raw / 255 * 100) if isinstance(raw, int | float) else 0
+        elif entity.domain == "cover":
+            raw = entity.attributes.get("current_position")
+            current = int(raw) if isinstance(raw, int | float) else 0
+        else:
+            raise ActionError(f"{entity.domain} entities have no level.")
+        await self.set_level(entity_id, max(0, min(100, current + step)))
+
     async def call_service(
         self, entity_id: str, service: str, data: dict[str, object] | None = None
     ) -> None:

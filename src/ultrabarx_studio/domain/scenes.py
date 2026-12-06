@@ -72,6 +72,36 @@ def _decode(data: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+TRIGGER_KINDS = ("app", "presence", "time", "ha", "key")
+"""Ways a scene can start by itself (``manual`` needs no trigger)."""
+
+
+@dataclass(frozen=True, slots=True)
+class Trigger:
+    """One reason a scene should activate, e.g. ``app`` = ``code`` (the focused program)."""
+
+    kind: str
+    value: str
+    enabled: bool = True
+
+    def matches(self, context: dict[str, str]) -> bool:
+        """True when enabled and the current ``context`` has the same value for this kind."""
+        current = context.get(self.kind)
+        return self.enabled and current is not None and current.lower() == self.value.lower()
+
+    def to_json(self) -> dict[str, Any]:
+        """Plain-JSON form."""
+        return {"kind": self.kind, "value": self.value, "enabled": self.enabled}
+
+    @classmethod
+    def from_json(cls, data: dict[str, Any]) -> Trigger:
+        """Inverse of :meth:`to_json`; an unknown kind is rejected."""
+        kind = str(data["kind"])
+        if kind not in TRIGGER_KINDS:
+            raise ValueError(f"Unknown trigger kind: {kind!r}")
+        return cls(kind, str(data["value"]), bool(data.get("enabled", True)))
+
+
 @dataclass(frozen=True, slots=True)
 class Scene:
     """A named set of overrides; anything not overridden follows the Base."""
@@ -82,6 +112,10 @@ class Scene:
     """Only the fields (from :data:`LAYER_FIELDS`) this scene changes."""
     enter: tuple[ActionRequest, ...] = ()
     """Actions to run each time the scene becomes active."""
+    triggers: tuple[Trigger, ...] = ()
+    """Any enabled trigger that matches can start the scene."""
+    hold_minutes: int = 0
+    """Minimum time the scene stays active before a trigger may switch away from it."""
 
     def overrides_field(self, name: str) -> bool:
         """True if this scene sets ``name`` itself instead of inheriting it."""
@@ -109,6 +143,8 @@ class Scene:
             "name": self.name,
             "overrides": {k: full[k] for k in self.overrides},
             "enter": [_request_to_json(r) for r in self.enter],
+            "triggers": [x.to_json() for x in self.triggers],
+            "hold_minutes": self.hold_minutes,
         }
 
     @classmethod
@@ -120,7 +156,15 @@ class Scene:
         enter = tuple(
             r for r in (_request_from_json(x) for x in data.get("enter", [])) if r is not None
         )
-        return cls(str(data["id"]), str(data["name"]), _decode(raw), enter)
+        triggers = tuple(Trigger.from_json(x) for x in data.get("triggers", []))
+        return cls(
+            str(data["id"]),
+            str(data["name"]),
+            _decode(raw),
+            enter,
+            triggers,
+            int(data.get("hold_minutes", 0)),
+        )
 
 
 def _check_field(name: str) -> None:

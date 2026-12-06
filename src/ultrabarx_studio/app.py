@@ -10,13 +10,17 @@ from ultrabarx_studio.application.event_bus import InProcessEventBus
 from ultrabarx_studio.application.metrics_service import MetricRegistry, MetricsService
 from ultrabarx_studio.application.plugin_host import HostServices, PluginHost
 from ultrabarx_studio.application.scene_service import SceneService
+from ultrabarx_studio.application.trigger_engine import TriggerEngine
 from ultrabarx_studio.domain.ports import (
     DeviceDiscovery,
     DeviceTransport,
+    FocusSource,
     PlatformServices,
     SecretStore,
     SettingsStore,
 )
+from ultrabarx_studio.infrastructure.clock import SystemClock
+from ultrabarx_studio.infrastructure.focus import detect_focus_source
 from ultrabarx_studio.infrastructure.paths import config_dir
 from ultrabarx_studio.infrastructure.platform import detect_platform
 from ultrabarx_studio.infrastructure.storage.secrets import default_secret_store
@@ -34,6 +38,8 @@ class Studio:
     devices: DeviceManager
     controls: ControlService
     scenes: SceneService
+    triggers: TriggerEngine
+    focus: FocusSource
     metrics: MetricsService
     plugins: PluginHost
     action_registry: ActionRegistry
@@ -43,9 +49,11 @@ class Studio:
         """Start plugins, then metric polling."""
         await self.plugins.start(self.plugin_classes)
         self.metrics.start()
+        self.triggers.watch_focus(self.focus)
 
     async def stop(self) -> None:
         """Stop everything in reverse order."""
+        await self.triggers.stop()
         await self.scenes.stop()
         await self.metrics.stop()
         await self.devices.disconnect()
@@ -59,6 +67,7 @@ def build_studio(
     settings: SettingsStore | None = None,
     secrets: SecretStore | None = None,
     platform: PlatformServices | None = None,
+    focus: FocusSource | None = None,
     plugin_classes: list[type[Plugin]] | None = None,
 ) -> Studio:
     """Wire the application. Every argument overrides one default adapter (used by tests)."""
@@ -72,6 +81,7 @@ def build_studio(
     controls = ControlService(action_registry, settings, bus)
     metrics = MetricsService(metric_registry, bus)
     scenes = SceneService(bus, settings, controls.run)
+    triggers = TriggerEngine(bus, scenes, SystemClock())
     host = HostServices(
         bus=bus,
         settings=settings,
@@ -86,6 +96,8 @@ def build_studio(
         devices=devices,
         controls=controls,
         scenes=scenes,
+        triggers=triggers,
+        focus=focus or detect_focus_source(),
         metrics=metrics,
         plugins=PluginHost(host),
         action_registry=action_registry,

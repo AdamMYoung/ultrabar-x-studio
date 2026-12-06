@@ -152,3 +152,12 @@ class Clock(Protocol):
     def now(self) -> datetime:
         """Return the current timezone-aware time."""
         ...
+
+
+@runtime_checkable
+class FocusSource(Protocol):
+    """Tells which application window currently has focus."""
+
+    async def current(self) -> str | None:
+        """Program name of the focused window (lowercase), or ``None`` if unknown."""
+        ...

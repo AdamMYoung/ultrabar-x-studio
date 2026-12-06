@@ -63,3 +63,11 @@ class ConnectionStateChanged(DomainEvent):
 
     state: ConnectionState
     attempt: int = 0
+
+
+@dataclass(frozen=True, slots=True)
+class SceneChanged(DomainEvent):
+    """The active scene changed (``scene_id`` is ``None`` for the Base)."""
+
+    scene_id: str | None
+    reason: str = "manual"

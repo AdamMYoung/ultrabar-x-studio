@@ -56,3 +56,5 @@ Handlers run sequentially in registration order (exact type, then base types); `
 ## Scenes
 
 `domain/scenes.py` models a **Base** `Layer` (widget slots, VivoCube face, key bindings, knob target and press) and `Scene`s that store only the fields they override. `resolve(base, scene)` returns the effective layer, so editing the Base reaches every scene that does not override that field. `capture` builds a scene from the difference between the Base and the current setup, and both models round-trip through plain JSON. Triggers, activation and storage come in S02 to S05.
+
+`application/scene_service.py` (`SceneService`, exposed as `Studio.scenes`) activates scenes (publishing `SceneChanged` and running each scene's enter actions through `ControlService`), previews a scene for N seconds with automatic revert (or Keep / Revert now), captures the current bar as a scene, reorders priority and keeps 20 undo steps. State is saved in the settings store under `scenes`.

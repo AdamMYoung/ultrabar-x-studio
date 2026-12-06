@@ -9,6 +9,7 @@ from ultrabarx_studio.application.device_manager import DeviceManager
 from ultrabarx_studio.application.event_bus import InProcessEventBus
 from ultrabarx_studio.application.metrics_service import MetricRegistry, MetricsService
 from ultrabarx_studio.application.plugin_host import HostServices, PluginHost
+from ultrabarx_studio.application.scene_service import SceneService
 from ultrabarx_studio.domain.ports import (
     DeviceDiscovery,
     DeviceTransport,
@@ -32,6 +33,7 @@ class Studio:
     bus: InProcessEventBus
     devices: DeviceManager
     controls: ControlService
+    scenes: SceneService
     metrics: MetricsService
     plugins: PluginHost
     action_registry: ActionRegistry
@@ -44,6 +46,7 @@ class Studio:
 
     async def stop(self) -> None:
         """Stop everything in reverse order."""
+        await self.scenes.stop()
         await self.metrics.stop()
         await self.devices.disconnect()
         await self.plugins.stop()
@@ -68,6 +71,7 @@ def build_studio(
     metric_registry = MetricRegistry()
     controls = ControlService(action_registry, settings, bus)
     metrics = MetricsService(metric_registry, bus)
+    scenes = SceneService(bus, settings, controls.run)
     host = HostServices(
         bus=bus,
         settings=settings,
@@ -81,6 +85,7 @@ def build_studio(
         bus=bus,
         devices=devices,
         controls=controls,
+        scenes=scenes,
         metrics=metrics,
         plugins=PluginHost(host),
         action_registry=action_registry,

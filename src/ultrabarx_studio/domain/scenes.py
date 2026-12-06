@@ -80,6 +80,8 @@ class Scene:
     name: str
     overrides: dict[str, Any] = field(default_factory=dict)
     """Only the fields (from :data:`LAYER_FIELDS`) this scene changes."""
+    enter: tuple[ActionRequest, ...] = ()
+    """Actions to run each time the scene becomes active."""
 
     def overrides_field(self, name: str) -> bool:
         """True if this scene sets ``name`` itself instead of inheriting it."""
@@ -102,7 +104,12 @@ class Scene:
     def to_json(self) -> dict[str, Any]:
         """Plain-JSON form (only the overridden fields are written)."""
         full = replace(Layer(), **self.overrides).to_json()
-        return {"id": self.id, "name": self.name, "overrides": {k: full[k] for k in self.overrides}}
+        return {
+            "id": self.id,
+            "name": self.name,
+            "overrides": {k: full[k] for k in self.overrides},
+            "enter": [_request_to_json(r) for r in self.enter],
+        }
 
     @classmethod
     def from_json(cls, data: dict[str, Any]) -> Scene:
@@ -110,7 +117,10 @@ class Scene:
         raw = data.get("overrides", {})
         for name in raw:
             _check_field(name)
-        return cls(str(data["id"]), str(data["name"]), _decode(raw))
+        enter = tuple(
+            r for r in (_request_from_json(x) for x in data.get("enter", [])) if r is not None
+        )
+        return cls(str(data["id"]), str(data["name"]), _decode(raw), enter)
 
 
 def _check_field(name: str) -> None:

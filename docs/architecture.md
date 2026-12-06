@@ -70,3 +70,7 @@ A scene can carry triggers (`app`, `presence`, `time`, `ha`, `key`) and a hold t
 ## Qt Quick (QML) UI
 
 ADR 0006 moves the UI to Qt Quick. `ui/viewmodel.py` (`StudioViewModel`) is a `QObject` that subscribes to the event bus and exposes `connected`, `status`, `modules`, `metrics` and `plugins` plus the `connectDevice`/`disconnectDevice` slots; it holds no business logic. `ui/qml/` has the shared `Theme` singleton (design tokens), `Main.qml` (navigation rail) and the Device, Metrics and Plugins pages. `ui/qml_app.py` loads them and `ubx-gui-qml` launches the result. It also exposes the `actions` list, `actionResult` and the `runAction(id, "key=value ...")` slot for the Actions page. The QWidget UI (`ubx-gui`) stays until the remaining pages are ported. The QML files are included in the wheel and in the PyInstaller bundle.
+
+### Shell: scene switcher and command bar
+
+The QML shell shows a scene switcher (Base plus every scene), a preview banner with Keep/Revert while `SceneService.previewing`, and a command bar (Ctrl/Cmd+K) listing pages, scenes and actions from `StudioViewModel.commands`. Ctrl+1..4 jump to pages. `SceneService.preview` now marks itself as previewing before it publishes `SceneChanged`, so listeners see the right state. The draft-mode banner waits for S05.

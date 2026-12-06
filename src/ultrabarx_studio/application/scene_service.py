@@ -108,8 +108,8 @@ class SceneService:
         if self._preview_task is None:
             self._before_preview = self._active
         await self._cancel_preview(keep_origin=True)
-        await self._switch(scene_id, "preview")
         self._preview_task = asyncio.create_task(self._revert_later())
+        await self._switch(scene_id, "preview")  # listeners already see ``previewing``
 
     async def keep_preview(self) -> None:
         """Make the previewed scene permanent."""

@@ -15,9 +15,13 @@ from ultrabarx_studio.domain.events import (
     DeviceDisconnected,
     MetricsSampled,
     ModulesChanged,
+    SceneChanged,
 )
 from ultrabarx_studio.domain.models import ActionRequest, Module
 from ultrabarx_studio.ui.params import parse_params
+
+PAGES = ("Device", "Metrics", "Actions", "Plugins")
+"""Page names in navigation order; Main.qml reads them from here."""
 
 _log = structlog.get_logger(__name__)
 
@@ -44,8 +48,14 @@ class StudioViewModel(QObject):
         bus.subscribe(DeviceDisconnected, self._on_disconnected)
         bus.subscribe(ModulesChanged, self._on_modules)
         bus.subscribe(MetricsSampled, self._on_metrics)
+        bus.subscribe(SceneChanged, self._on_scene)
 
     # --- properties QML reads ---------------------------------------------------------
+    @Property("QVariantList", constant=True)  # type: ignore[arg-type]
+    def pages(self) -> list[str]:
+        """Page names in navigation order."""
+        return list(PAGES)
+
     @Property(bool, notify=changed)  # type: ignore[arg-type]
     def connected(self) -> bool:
         """True while a Core is connected."""
@@ -81,6 +91,32 @@ class StudioViewModel(QObject):
         """Outcome of the last action run from the Actions page."""
         return self._action_result
 
+    @Property("QVariantList", notify=changed)  # type: ignore[arg-type]
+    def scenes(self) -> list[dict[str, Any]]:
+        """Scenes as ``{id, name, active}`` rows; the Base is first with an empty id."""
+        active = self._studio.scenes.active_id
+        rows = [{"id": "", "name": "Base", "active": active is None}]
+        rows += [
+            {"id": s.id, "name": s.name, "active": s.id == active}
+            for s in self._studio.scenes.scenes
+        ]
+        return rows
+
+    @Property(bool, notify=changed)  # type: ignore[arg-type]
+    def previewing(self) -> bool:
+        """True while a scene is being previewed and will revert on its own."""
+        return self._studio.scenes.previewing
+
+    @Property("QVariantList", notify=changed)  # type: ignore[arg-type]
+    def commands(self) -> list[dict[str, str]]:
+        """Command bar entries: pages, scenes and actions as ``{kind, id, title}``."""
+        rows = [{"kind": "page", "id": str(i), "title": f"Go to {n}"} for i, n in enumerate(PAGES)]
+        rows += [
+            {"kind": "scene", "id": s["id"], "title": f"Scene: {s['name']}"} for s in self.scenes
+        ]
+        rows += [{"kind": "action", "id": a["id"], "title": a["title"]} for a in self._actions]
+        return rows
+
     # --- intents QML calls ----------------------------------------------------------------
     @Slot()
     def connectDevice(self) -> None:
@@ -91,6 +127,29 @@ class StudioViewModel(QObject):
     def disconnectDevice(self) -> None:
         """Disconnect from the Core."""
         self._spawn(self.disconnect_device())
+
+    @Slot(str)
+    def activateScene(self, scene_id: str) -> None:
+        """Make a scene active (empty id means the Base)."""
+        self._spawn(self.activate_scene(scene_id))
+
+    @Slot()
+    def keepPreview(self) -> None:
+        """Keep the previewed scene."""
+        self._spawn(self._studio.scenes.keep_preview())
+
+    @Slot()
+    def revertPreview(self) -> None:
+        """Go back to the scene that was active before the preview."""
+        self._spawn(self._studio.scenes.revert_preview())
+
+    async def activate_scene(self, scene_id: str) -> None:
+        """Awaitable form of :meth:`activateScene`."""
+        try:
+            await self._studio.scenes.activate(scene_id or None)
+        except Exception as exc:
+            _log.exception("scene_failed")
+            self._set_status(f"Could not switch scene: {exc}")
 
     @Slot(str, str)
     def runAction(self, action_id: str, params_text: str) -> None:
@@ -152,6 +211,9 @@ class StudioViewModel(QObject):
     # --- event handlers -----------------------------------------------------------------------
     def _set_status(self, text: str) -> None:
         self._status = text
+        self.changed.emit()
+
+    def _on_scene(self, _: SceneChanged) -> None:
         self.changed.emit()
 
     def _on_connected(self, event: DeviceConnected) -> None:

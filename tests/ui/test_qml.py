@@ -125,3 +125,50 @@ async def test_actions_page_runs_actions_and_reports_failures(qtbot, settings, s
     finally:
         engine.deleteLater()
         await studio.stop()
+
+
+async def test_scenes_commands_and_preview_banner(qtbot, studio):
+    from ultrabarx_studio.domain.scenes import Scene
+
+    studio.scenes.add(Scene("dev", "Developer"))
+    engine, vm = load_engine(studio)
+    try:
+        vm.refresh_plugins()
+        assert [s["name"] for s in vm.scenes] == ["Base", "Developer"] and vm.scenes[0]["active"]
+        assert vm.pages == ["Device", "Metrics", "Actions", "Plugins"]
+        kinds = {c["kind"] for c in vm.commands}
+        assert {"page", "scene"} <= kinds
+        assert "Scene: Developer" in [c["title"] for c in vm.commands]
+        root = engine.rootObjects()[0]
+        banner = root.findChild(QObject, "previewBanner")
+        assert banner.property("shown") is False
+        await studio.scenes.preview("dev")
+        assert vm.previewing and banner.property("shown") is True
+        vm.keepPreview()
+        for _ in range(100):
+            if not vm.previewing:
+                break
+            await asyncio.sleep(0.01)
+        assert not vm.previewing and studio.scenes.active_id == "dev"
+        vm.activateScene("")
+        for _ in range(100):
+            if studio.scenes.active_id is None:
+                break
+            await asyncio.sleep(0.01)
+        assert studio.scenes.active_id is None
+        assert root.findChild(QObject, "sceneSwitcher").property("count") == 2
+        vm.revertPreview()
+        await asyncio.sleep(0.05)
+    finally:
+        engine.deleteLater()
+
+
+async def test_scene_switch_error_is_reported(studio, monkeypatch):
+    vm = StudioViewModel(studio)
+
+    async def boom(*_):
+        raise RuntimeError("nope")
+
+    monkeypatch.setattr(studio.scenes, "activate", boom)
+    await vm.activate_scene("x")
+    assert vm.status == "Could not switch scene: nope"

@@ -52,3 +52,7 @@ An action may declare an optional `params` tuple of `ParamSpec` (name, label, re
 ## Startup safety
 
 Each plugin's `start` is bounded by a timeout (default 10 s); a plugin that hangs or raises is marked failed and the rest still start. Users can disable plugins (`plugins/disabled` in settings); disabled plugins are never instantiated or started.
+
+## Testing your plugin
+
+`ultrabarx_studio.plugins.api.testing` provides `check_plugin_conformance(MyPlugin)`, `FakeContext(capabilities)` (enforces capabilities, records registered actions and metric sources, in-memory settings/secrets/bus) and `await run_plugin(MyPlugin)`, which starts and stops a plugin with exactly its declared capabilities.

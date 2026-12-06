@@ -21,3 +21,7 @@ users, not an OS sandbox. Only install plugins you trust.
 ## PC actions
 
 Besides opening websites and programs and controlling volume, `pc.delay` waits up to 60 s and `pc.sequence` runs up to 20 of the PC actions in order from a JSON `steps` list (it cannot contain itself). Programs are always started without a shell.
+
+## Home Assistant connection
+
+`HomeAssistantPlugin.configure(url, token, verify_tls=True)` stores the URL and `verify_tls` flag in the plugin's settings and the long-lived token in the secret store, then (re)starts a WebSocket stream (`stream.py`) that loads all states and follows `state_changed` events. The stream reconnects with backoff (1, 2, 5, 15, 30 s); a rejected token stops it and is reported in `status()["error"]` instead of retrying. `verify_tls=False` exists for self-signed LAN installs and must be chosen explicitly.

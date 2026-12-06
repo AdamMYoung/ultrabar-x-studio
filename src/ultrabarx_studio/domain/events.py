@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import StrEnum
 
 from ultrabarx_studio.domain.models import DeviceInfo, InputEvent, MetricSample, Module
 
@@ -45,3 +46,20 @@ class InputReceived(DomainEvent):
     """A module control was used."""
 
     event: InputEvent
+
+
+class ConnectionState(StrEnum):
+    """Lifecycle of the link to a Core."""
+
+    DISCONNECTED = "disconnected"
+    CONNECTING = "connecting"
+    CONNECTED = "connected"
+    RECONNECTING = "reconnecting"
+
+
+@dataclass(frozen=True, slots=True)
+class ConnectionStateChanged(DomainEvent):
+    """The connection state machine moved to ``state``."""
+
+    state: ConnectionState
+    attempt: int = 0

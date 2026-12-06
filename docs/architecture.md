@@ -44,3 +44,7 @@ Handlers run sequentially in registration order (exact type, then base types); `
 ## Settings and secrets storage
 
 `settings.json` is versioned (`{"version": 2, "data": {...}}`); older flat files migrate on load and are rewritten on the next save. Secrets use the OS keychain; when no usable keyring exists (e.g. headless Linux) Studio falls back to a `0600` `secrets.json` in the config dir and logs a warning that it is unencrypted.
+
+## Connection state machine
+
+`DeviceManager.state` moves DISCONNECTED → CONNECTING → CONNECTED. If the input stream ends while connected, it enters RECONNECTING and retries with backoff (default 1, 2, 5, 10, 30 s, repeating the last) until it succeeds or `disconnect()` is called. Every transition publishes `ConnectionStateChanged(state, attempt)`.

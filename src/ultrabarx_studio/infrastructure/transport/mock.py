@@ -32,6 +32,7 @@ class MockTransport:
     def __init__(self) -> None:
         """Create a disconnected mock."""
         self.connected = False
+        self.fail_next_connects = 0
         self.sent: list[CoreCommand] = []
         self._queue: asyncio.Queue[InputEvent | None] = asyncio.Queue()
         self._changes: asyncio.Queue[Module | None] = asyncio.Queue()
@@ -41,7 +42,10 @@ class MockTransport:
         ]
 
     async def connect(self, device: DeviceInfo) -> None:
-        """Mark connected."""
+        """Mark connected (fails ``fail_next_connects`` times first, for retry tests)."""
+        if self.fail_next_connects > 0:
+            self.fail_next_connects -= 1
+            raise TransportError("Connection refused")
         self.connected = True
 
     async def disconnect(self) -> None:
@@ -70,6 +74,11 @@ class MockTransport:
             if module is None:
                 return
             yield module
+
+    async def drop(self) -> None:
+        """Test helper: simulate the link dropping unexpectedly."""
+        self.connected = False
+        await self._queue.put(None)
 
     async def set_module_online(self, serial: str, online: bool) -> None:
         """Test helper: flip a module's online state and announce it."""

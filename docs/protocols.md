@@ -7,3 +7,7 @@ copied from proprietary source.* Ticket `L01` fills this page in. Known facts so
 - It answers a UDP discovery broadcast on port 5319 with a small JSON announcement.
 - An authenticated TLS service listens on TCP 7431 and requires pairing.
 - Attached modules appear on a CAN bus and have fixed product ids.
+
+## Module capabilities
+
+`domain.models.MODULE_CAPABILITIES` records what each module kind offers (buttons, knob, screen, presence sensor). The product-id to kind table (`PRODUCT_IDS`) stays empty until the protocol spike (L01) can read ids from a real Core; unknown ids map to `UNKNOWN`.

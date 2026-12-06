@@ -20,6 +20,36 @@ class ModuleKind(StrEnum):
 
 
 @dataclass(frozen=True, slots=True)
+class ModuleCapabilities:
+    """What a kind of module physically offers."""
+
+    buttons: int = 0
+    has_knob: bool = False
+    has_screen: bool = False
+    has_presence_sensor: bool = False
+
+
+#: Capabilities per module kind. Button counts follow the public product pages.
+MODULE_CAPABILITIES: dict[ModuleKind, ModuleCapabilities] = {
+    ModuleKind.EXTERNAL_SCREEN: ModuleCapabilities(has_screen=True),
+    ModuleKind.DOT_KEY: ModuleCapabilities(buttons=3),
+    ModuleKind.KNOB_KEY: ModuleCapabilities(buttons=1, has_knob=True),
+    ModuleKind.VIVO_CUBE: ModuleCapabilities(has_screen=True),
+    ModuleKind.SENSE_CUBE: ModuleCapabilities(has_presence_sensor=True),
+    ModuleKind.PC_BOOT_CARD: ModuleCapabilities(),
+    ModuleKind.UNKNOWN: ModuleCapabilities(),
+}
+
+#: Product id -> kind. Filled in from protocol findings (ticket L01); unknown ids map to UNKNOWN.
+PRODUCT_IDS: dict[int, ModuleKind] = {}
+
+
+def kind_for_product_id(product_id: int, table: dict[int, ModuleKind] | None = None) -> ModuleKind:
+    """Map a CAN product id to a module kind, ``UNKNOWN`` when not recognised."""
+    return (PRODUCT_IDS if table is None else table).get(product_id, ModuleKind.UNKNOWN)
+
+
+@dataclass(frozen=True, slots=True)
 class Module:
     """A hardware module reported by the Core."""
 
@@ -27,6 +57,12 @@ class Module:
     kind: ModuleKind
     online: bool = True
     firmware: str | None = None
+    product_id: int | None = None
+
+    @property
+    def capabilities(self) -> ModuleCapabilities:
+        """Physical capabilities implied by this module's kind."""
+        return MODULE_CAPABILITIES[self.kind]
 
 
 @dataclass(frozen=True, slots=True)

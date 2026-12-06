@@ -1,0 +1,203 @@
+[build-system]
+requires = ["hatchling", "hatch-vcs"]
+build-backend = "hatchling.build"
+
+[project]
+name = "ultrabarx-studio"
+dynamic = ["version"]
+description = "Open source manager and controller for the Sanyron UltraBarX."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+requires-python = ">=3.12"
+authors = [{ name = "UltraBar X Studio contributors" }]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: X11 Applications :: Qt",
+  "Intended Audience :: End Users/Desktop",
+  "License :: OSI Approved :: Apache Software License",
+  "Operating System :: POSIX :: Linux",
+  "Operating System :: MacOS",
+  "Operating System :: Microsoft :: Windows",
+  "Programming Language :: Python :: 3",
+  "Typing :: Typed",
+]
+dependencies = [
+  "httpx>=0.28",
+  "keyring>=25",
+  "platformdirs>=4.3",
+  "psutil>=6.1",
+  "pydantic>=2.9",
+  "structlog>=24.4",
+  "typer>=0.15",
+]
+
+[project.optional-dependencies]
+gui = ["PySide6>=6.8", "qasync>=0.27"]
+# Only if a spike proves the Core widget channel needs it (see tickets/90-post-mvp).
+frida = ["frida>=16"]
+
+[project.scripts]
+ubx = "ultrabarx_studio.cli.main:app"
+ubx-gui = "ultrabarx_studio.ui.main:run"
+
+# Built-in plugins use the exact same entry-point group as third-party plugins.
+[project.entry-points."ultrabarx_studio.plugins"]
+system_metrics = "ultrabarx_studio.plugins.builtin.system_metrics:SystemMetricsPlugin"
+home_assistant = "ultrabarx_studio.plugins.builtin.home_assistant:HomeAssistantPlugin"
+pc_actions = "ultrabarx_studio.plugins.builtin.pc_actions:PcActionsPlugin"
+
+[project.urls]
+Homepage = "https://github.com/AdamMYoung/ultrabar-x-studio"
+Documentation = "https://github.com/AdamMYoung/ultrabar-x-studio/tree/main/docs"
+
+[dependency-groups]
+dev = [
+  "import-linter>=2.1",
+  "mkdocs-material>=9.5",
+  "pre-commit>=4.0",
+  "pytest>=8.3",
+  "pytest-asyncio>=0.25",
+  "pytest-cov>=6.0",
+  "pytest-qt>=4.4",
+  "respx>=0.22",
+  "ruff>=0.9",
+  # Exact pin: ty is pre-1.0 style tooling with no semver promise.
+  "ty==0.0.1a21",
+  "PySide6>=6.8",
+  "qasync>=0.27",
+]
+
+[tool.hatch.version]
+source = "vcs"
+
+[tool.hatch.build.hooks.vcs]
+version-file = "src/ultrabarx_studio/_version.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ultrabarx_studio"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+extend-exclude = ["src/ultrabarx_studio/_version.py"]
+
+[tool.ruff.lint]
+# Explicit list so a ruff upgrade never silently changes what CI enforces.
+select = ["E", "F", "I", "B", "UP", "SIM", "C4", "RUF", "D", "ANN", "S", "PT", "ASYNC"]
+ignore = ["E501", "PT018", "ASYNC109", "D203", "D213", "RUF001", "RUF002", "RUF003", "ANN401"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D", "ANN", "S101", "S105", "S106"]
+"src/**/__init__.py" = ["D104"]
+
+[tool.ty.environment]
+python-version = "3.12"
+
+[tool.ty.src]
+exclude = ["src/ultrabarx_studio/_version.py"]
+
+[tool.pytest.ini_options]
+addopts = "-q"
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+qt_api = "pyside6"
+markers = ["slow: takes seconds rather than milliseconds"]
+
+[tool.coverage.run]
+branch = true
+source = ["ultrabarx_studio"]
+omit = ["src/ultrabarx_studio/_version.py"]
+
+[tool.coverage.report]
+# Global floor. domain + application are held to a higher bar by scripts/check_core_coverage.py.
+fail_under = 85
+show_missing = true
+skip_covered = true
+exclude_also = [
+  "if TYPE_CHECKING:",
+  "raise NotImplementedError",
+  "@(abc\\.)?abstractmethod",
+  "@overload",
+  "\\.\\.\\.$",
+]
+
+[tool.coverage.xml]
+output = "coverage/coverage.xml"
+
+[tool.coverage.html]
+directory = "coverage/html"
+
+[tool.importlinter]
+root_package = "ultrabarx_studio"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "domain is pure (depends on nothing else in the project)"
+type = "forbidden"
+source_modules = ["ultrabarx_studio.domain"]
+forbidden_modules = [
+  "ultrabarx_studio.application", "ultrabarx_studio.infrastructure",
+  "ultrabarx_studio.plugins", "ultrabarx_studio.ui", "ultrabarx_studio.cli",
+  "ultrabarx_studio.app",
+]
+
+[[tool.importlinter.contracts]]
+name = "application depends on domain and the plugin API only"
+type = "forbidden"
+source_modules = ["ultrabarx_studio.application"]
+forbidden_modules = [
+  "ultrabarx_studio.infrastructure", "ultrabarx_studio.ui", "ultrabarx_studio.cli",
+  "ultrabarx_studio.app", "ultrabarx_studio.plugins.builtin", "ultrabarx_studio.plugins.loader",
+]
+
+[[tool.importlinter.contracts]]
+name = "plugin SDK is standalone (domain only)"
+type = "forbidden"
+source_modules = ["ultrabarx_studio.plugins.api"]
+forbidden_modules = [
+  "ultrabarx_studio.application", "ultrabarx_studio.infrastructure",
+  "ultrabarx_studio.ui", "ultrabarx_studio.cli", "ultrabarx_studio.app",
+  "ultrabarx_studio.plugins.builtin", "ultrabarx_studio.plugins.loader",
+]
+
+[[tool.importlinter.contracts]]
+name = "built-in plugins use the public SDK like any third party"
+type = "forbidden"
+source_modules = ["ultrabarx_studio.plugins.builtin"]
+forbidden_modules = [
+  "ultrabarx_studio.application", "ultrabarx_studio.infrastructure",
+  "ultrabarx_studio.ui", "ultrabarx_studio.cli", "ultrabarx_studio.app",
+  "ultrabarx_studio.plugins.loader",
+]
+
+[[tool.importlinter.contracts]]
+name = "infrastructure implements ports; no upward imports"
+type = "forbidden"
+source_modules = ["ultrabarx_studio.infrastructure"]
+forbidden_modules = [
+  "ultrabarx_studio.application", "ultrabarx_studio.ui",
+  "ultrabarx_studio.cli", "ultrabarx_studio.app",
+]
+
+[[tool.importlinter.contracts]]
+name = "front-ends go through the composition root, never infrastructure"
+type = "forbidden"
+source_modules = ["ultrabarx_studio.ui", "ultrabarx_studio.cli"]
+forbidden_modules = ["ultrabarx_studio.infrastructure"]
+# They reach adapters only *through* app.py, which is the point.
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Qt is confined to the ui package"
+type = "forbidden"
+source_modules = [
+  "ultrabarx_studio.domain", "ultrabarx_studio.application", "ultrabarx_studio.infrastructure",
+  "ultrabarx_studio.plugins", "ultrabarx_studio.cli", "ultrabarx_studio.app",
+]
+forbidden_modules = ["PySide6", "qasync"]

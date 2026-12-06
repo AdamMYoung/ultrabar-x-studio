@@ -1,0 +1,22 @@
+# Flatpak manifest (Bazzite's primary distribution path). See ticket K01 to finish:
+# pinned Python deps via flatpak-pip-generator, bundled Android platform-tools, icon + metainfo.
+app-id: io.github.AdamMYoung.UltraBarXStudio
+runtime: org.kde.Platform
+runtime-version: "6.8"
+sdk: org.kde.Sdk
+command: ubx-gui
+finish-args:
+  - --share=network       # Wi-Fi ADB, CoreBridge, Home Assistant
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --socket=pulseaudio   # volume actions
+  - --talk-name=org.freedesktop.secrets   # keyring
+modules:
+  - name: ultrabarx-studio
+    buildsystem: simple
+    build-commands:
+      - pip3 install --no-deps --prefix=/app .
+    sources:
+      - type: dir
+        path: ../..

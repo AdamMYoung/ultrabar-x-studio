@@ -1,0 +1,9 @@
+# Device protocols
+
+*Written in our own words from observed behaviour and public interoperability facts; never
+copied from proprietary source.* Ticket `L01` fills this page in. Known facts so far:
+
+- The Core is an Android-based device reachable over Wi-Fi ADB on TCP 5555.
+- It answers a UDP discovery broadcast on port 5319 with a small JSON announcement.
+- An authenticated TLS service listens on TCP 7431 and requires pairing.
+- Attached modules appear on a CAN bus and have fixed product ids.

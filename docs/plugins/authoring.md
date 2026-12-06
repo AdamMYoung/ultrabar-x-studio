@@ -1,0 +1,42 @@
+# Authoring a plugin
+
+A plugin is a normal Python package that advertises one class in the
+`ultrabarx_studio.plugins` entry-point group.
+
+```toml
+[project.entry-points."ultrabarx_studio.plugins"]
+my_plugin = "my_package:MyPlugin"
+```
+
+```python
+from ultrabarx_studio.plugins.api import Capability, Plugin, PluginContext, PluginManifest
+
+
+class Hello:
+    id = "my.hello"
+    title = "Say hello"
+
+    async def run(self, params: dict[str, str]) -> None:
+        print("hello", params)
+
+
+class MyPlugin(Plugin):
+    manifest = PluginManifest(
+        id="my_plugin",
+        name="My plugin",
+        version="1.0.0",
+        capabilities=frozenset({Capability.ACTIONS}),
+    )
+
+    async def start(self, ctx: PluginContext) -> None:
+        ctx.register_action(Hello())
+```
+
+## Rules
+
+- Import only from `ultrabarx_studio.plugins.api` and `ultrabarx_studio.domain`.
+- Declare every [capability](capabilities.md) you use; undeclared use fails *your* plugin, never the host.
+- Release resources in `stop()`.
+- Test with `ultrabarx_studio.plugins.api.testing.check_plugin_conformance(MyPlugin)` in your CI.
+
+The built-in plugins under `src/ultrabarx_studio/plugins/builtin/` are worked examples.

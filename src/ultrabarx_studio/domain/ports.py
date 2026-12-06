@@ -1,0 +1,140 @@
+"""Ports: the small interfaces the application depends on (Dependency Inversion)."""
+
+from __future__ import annotations
+
+from collections.abc import AsyncIterator, Awaitable, Callable
+from typing import Protocol, runtime_checkable
+
+from ultrabarx_studio.domain.events import DomainEvent
+from ultrabarx_studio.domain.models import (
+    CoreCommand,
+    DeviceInfo,
+    InputEvent,
+    MetricSample,
+    Module,
+)
+
+type EventHandler[E: DomainEvent] = Callable[[E], Awaitable[None] | None]
+
+
+@runtime_checkable
+class DeviceDiscovery(Protocol):
+    """Finds Cores on the local network."""
+
+    async def discover(self, timeout: float = 3.0) -> list[DeviceInfo]:
+        """Return every Core that answered within ``timeout`` seconds."""
+        ...
+
+
+@runtime_checkable
+class DeviceTransport(Protocol):
+    """A live link to one Core."""
+
+    async def connect(self, device: DeviceInfo) -> None:
+        """Open the link; raise ``TransportError`` or ``PairingRequiredError``."""
+        ...
+
+    async def disconnect(self) -> None:
+        """Close the link. Safe to call when already closed."""
+        ...
+
+    async def list_modules(self) -> list[Module]:
+        """Read the current module inventory."""
+        ...
+
+    def input_events(self) -> AsyncIterator[InputEvent]:
+        """Yield gestures as modules report them."""
+        ...
+
+    async def send(self, command: CoreCommand) -> None:
+        """Run a command on the Core."""
+        ...
+
+
+@runtime_checkable
+class MetricSource(Protocol):
+    """Produces metric samples; implemented by plugins."""
+
+    id: str
+
+    async def sample(self) -> list[MetricSample]:
+        """Take one reading of every metric this source owns."""
+        ...
+
+
+@runtime_checkable
+class ActionHandler(Protocol):
+    """Runs a named action; implemented by plugins."""
+
+    id: str
+    title: str
+
+    async def run(self, params: dict[str, str]) -> None:
+        """Run the action with already-validated parameters."""
+        ...
+
+
+@runtime_checkable
+class EventBus(Protocol):
+    """Typed publish/subscribe."""
+
+    def subscribe[E: DomainEvent](
+        self, event_type: type[E], handler: EventHandler[E]
+    ) -> Callable[[], None]:
+        """Register ``handler``; the returned callable unsubscribes it."""
+        ...
+
+    async def publish(self, event: DomainEvent) -> None:
+        """Deliver ``event`` to subscribers of its type (and base types)."""
+        ...
+
+
+@runtime_checkable
+class SettingsStore(Protocol):
+    """Namespaced, persisted JSON-like settings."""
+
+    def get(self, namespace: str, key: str, default: object = None) -> object:
+        """Read a value."""
+        ...
+
+    def set(self, namespace: str, key: str, value: object) -> None:
+        """Write a value and persist it."""
+        ...
+
+
+@runtime_checkable
+class SecretStore(Protocol):
+    """Namespaced secret storage backed by the OS keychain."""
+
+    def get(self, namespace: str, key: str) -> str | None:
+        """Read a secret."""
+        ...
+
+    def set(self, namespace: str, key: str, value: str) -> None:
+        """Store a secret."""
+        ...
+
+    def delete(self, namespace: str, key: str) -> None:
+        """Remove a secret if present."""
+        ...
+
+
+@runtime_checkable
+class PlatformServices(Protocol):
+    """Operating-system capabilities, one adapter per OS."""
+
+    async def open_url(self, url: str) -> None:
+        """Open a URL in the default browser."""
+        ...
+
+    async def launch_program(self, command: str, args: list[str]) -> None:
+        """Start a program detached from Studio."""
+        ...
+
+    async def set_volume(self, percent: int) -> None:
+        """Set master volume, 0-100."""
+        ...
+
+    async def toggle_mute(self) -> None:
+        """Toggle master mute."""
+        ...

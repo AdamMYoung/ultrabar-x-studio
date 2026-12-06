@@ -1,0 +1,80 @@
+"""Routes module input gestures to registered actions."""
+
+from __future__ import annotations
+
+import structlog
+
+from ultrabarx_studio.domain.errors import ActionError
+from ultrabarx_studio.domain.events import InputReceived
+from ultrabarx_studio.domain.models import ActionRequest, InputEvent
+from ultrabarx_studio.domain.ports import ActionHandler, EventBus, SettingsStore
+
+_log = structlog.get_logger(__name__)
+_NAMESPACE = "bindings"
+
+
+def binding_key(event: InputEvent) -> str:
+    """Stable settings key for one gesture on one control."""
+    return f"{event.module_serial}/{event.control}/{event.kind.value}"
+
+
+class ActionRegistry:
+    """Holds every action contributed by plugins."""
+
+    def __init__(self) -> None:
+        """Create an empty registry."""
+        self._handlers: dict[str, ActionHandler] = {}
+
+    def register(self, handler: ActionHandler) -> None:
+        """Add ``handler``; ids must be unique."""
+        if handler.id in self._handlers:
+            raise ActionError(f"Action already registered: {handler.id}")
+        self._handlers[handler.id] = handler
+
+    def get(self, action_id: str) -> ActionHandler:
+        """Look up an action or raise ``ActionError``."""
+        try:
+            return self._handlers[action_id]
+        except KeyError:
+            raise ActionError(f"Unknown action: {action_id}") from None
+
+    def all(self) -> list[ActionHandler]:
+        """Every registered action, sorted by id."""
+        return [self._handlers[k] for k in sorted(self._handlers)]
+
+
+class ControlService:
+    """Persists gesture→action bindings and runs them when input arrives."""
+
+    def __init__(self, registry: ActionRegistry, settings: SettingsStore, bus: EventBus) -> None:
+        """Subscribe to input events on ``bus``."""
+        self._registry = registry
+        self._settings = settings
+        bus.subscribe(InputReceived, self._on_input)
+
+    def bind(self, event: InputEvent, request: ActionRequest) -> None:
+        """Bind a gesture to an action (replacing any previous binding)."""
+        self._registry.get(request.action_id)
+        self._settings.set(
+            _NAMESPACE, binding_key(event), {"action": request.action_id, "params": request.params}
+        )
+
+    def binding_for(self, event: InputEvent) -> ActionRequest | None:
+        """Return the binding for a gesture, if any."""
+        raw = self._settings.get(_NAMESPACE, binding_key(event))
+        if not isinstance(raw, dict):
+            return None
+        return ActionRequest(str(raw["action"]), dict(raw.get("params", {})))
+
+    async def run(self, request: ActionRequest) -> None:
+        """Run an action directly (also used by the UI's *Test* button)."""
+        await self._registry.get(request.action_id).run(request.params)
+
+    async def _on_input(self, received: InputReceived) -> None:
+        request = self.binding_for(received.event)
+        if request is None:
+            return
+        try:
+            await self.run(request)
+        except Exception:
+            _log.exception("action_failed", action=request.action_id)

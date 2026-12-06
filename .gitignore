@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+dist/
+build/
+*.egg-info/
+src/ultrabarx_studio/_version.py
+
+# Tooling
+.ruff_cache/
+.pytest_cache/
+.coverage
+coverage/
+site/
+.import_linter_cache/
+.secrets.baseline.tmp
+
+# Local planning & agent material (intentionally untracked)
+tickets/
+.claude/skills/
+.claude/settings.local.json
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/

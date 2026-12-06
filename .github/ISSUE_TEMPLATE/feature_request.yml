@@ -1,0 +1,8 @@
+name: Feature request / new plugin idea
+description: Suggest an improvement
+body:
+  - type: textarea
+    attributes: { label: Problem to solve }
+    validations: { required: true }
+  - type: textarea
+    attributes: { label: Proposed solution (could it be a plugin?) }

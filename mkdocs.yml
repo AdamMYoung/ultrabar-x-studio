@@ -1,0 +1,18 @@
+site_name: UltraBar X Studio
+repo_url: https://github.com/AdamMYoung/ultrabar-x-studio
+theme: { name: material }
+nav:
+  - Home: index.md
+  - Architecture: architecture.md
+  - Plugins:
+      - Authoring a plugin: plugins/authoring.md
+      - Capabilities: plugins/capabilities.md
+  - Protocols: protocols.md
+  - Packaging & releases: packaging.md
+  - Updates: updates.md
+  - ADRs:
+      - adr/0001-qt-for-the-ui.md
+      - adr/0002-plugin-model.md
+      - adr/0003-transports-behind-ports.md
+      - adr/0004-packaging.md
+      - adr/0005-auto-update-from-github-releases.md

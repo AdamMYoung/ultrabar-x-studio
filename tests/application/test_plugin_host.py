@@ -1,0 +1,159 @@
+import pytest
+
+from ultrabarx_studio.application.control_service import ActionRegistry
+from ultrabarx_studio.application.device_manager import DeviceManager
+from ultrabarx_studio.application.metrics_service import MetricRegistry
+from ultrabarx_studio.application.plugin_host import HostServices, PluginHost, _Device
+from ultrabarx_studio.domain.errors import PluginError
+from ultrabarx_studio.domain.models import CoreCommand, CoreCommandKind
+from ultrabarx_studio.infrastructure.transport.mock import MOCK_DEVICE, MockDiscovery, MockTransport
+from ultrabarx_studio.plugins.api import Capability, Plugin, PluginManifest
+
+
+def manifest(pid="t", caps=(), api=1):
+    return PluginManifest(pid, "T", "1.0", api_version=api, capabilities=frozenset(caps))
+
+
+@pytest.fixture
+def host(bus, settings, secrets, platform):
+    devices = DeviceManager(MockDiscovery(), MockTransport(), bus)
+    services = HostServices(
+        bus, settings, secrets, platform, devices, ActionRegistry(), MetricRegistry()
+    )
+    return PluginHost(services), services
+
+
+def plugin(m, body):
+    class P(Plugin):
+        manifest = m
+
+        async def start(self, ctx):
+            await body(ctx)
+
+    return P
+
+
+async def test_granted_capabilities_work(host):
+    plugin_host, services = host
+    seen = {}
+
+    async def body(ctx):
+        ctx.settings.set("k", 1)
+        seen["k"] = ctx.settings.get("k")
+        ctx.secrets.set("s", "v")
+        seen["s"] = ctx.secrets.get("s")
+        ctx.secrets.delete("s")
+        seen["deleted"] = ctx.secrets.get("s")
+        seen["platform"] = ctx.platform is not None
+        assert ctx.bus is services.bus
+        assert ctx.device.device is None
+        await services.devices.connect(MOCK_DEVICE)
+        assert len(await ctx.device.modules()) == 2
+        await ctx.device.send(CoreCommand(CoreCommandKind.WAKE_SCREEN))
+
+    caps = {
+        Capability.SECRETS,
+        Capability.PLATFORM,
+        Capability.DEVICE_READ,
+        Capability.DEVICE_CONTROL,
+    }
+    await plugin_host.start([plugin(manifest(caps=caps), body)])
+    assert plugin_host.running == ["t"] and plugin_host.failed == {}
+    assert seen == {"k": 1, "s": "v", "deleted": None, "platform": True}
+    await plugin_host.stop()
+    assert plugin_host.running == []
+    await services.devices.disconnect()
+
+
+@pytest.mark.parametrize(
+    "attempt",
+    [
+        lambda c: c.secrets,
+        lambda c: c.platform,
+        lambda c: c.device.device,
+        lambda c: c.register_action(object()),
+        lambda c: c.register_metric_source(object()),
+    ],
+)
+async def test_undeclared_capabilities_fail_the_plugin_not_the_host(host, attempt):
+    plugin_host, _ = host
+
+    async def body(ctx):
+        attempt(ctx)
+
+    await plugin_host.start([plugin(manifest(), body)])
+    assert plugin_host.running == [] and "t" in plugin_host.failed
+
+
+async def test_device_control_requires_capability(host):
+    plugin_host, _ = host
+
+    async def body(ctx):
+        await ctx.device.send(CoreCommand(CoreCommandKind.WAKE_SCREEN))
+
+    await plugin_host.start([plugin(manifest(caps={Capability.DEVICE_READ}), body)])
+    assert "t" in plugin_host.failed
+    no_caps = _Device(host[1].devices, frozenset(), "x")
+    with pytest.raises(PluginError):
+        await no_caps.modules()
+
+
+async def test_incompatible_api_and_duplicate_ids_are_refused(host):
+    plugin_host, _ = host
+
+    async def noop(ctx):
+        return None
+
+    await plugin_host.start(
+        [
+            plugin(manifest("old", api=99), noop),
+            plugin(manifest("dup"), noop),
+            plugin(manifest("dup"), noop),
+        ]
+    )
+    assert plugin_host.running == ["dup"]
+    assert (
+        "plugin API" in plugin_host.failed["old"]
+        and plugin_host.failed["dup"] == "duplicate plugin id"
+    )
+
+
+async def test_registrations_reach_registries(host):
+    plugin_host, services = host
+
+    class A:
+        id, title = "a.x", "A"
+
+        async def run(self, params):
+            return None
+
+    class S:
+        id = "s"
+
+        async def sample(self):
+            return []
+
+    async def body(ctx):
+        ctx.register_action(A())
+        ctx.register_metric_source(S())
+
+    await plugin_host.start([plugin(manifest(caps={Capability.ACTIONS, Capability.METRICS}), body)])
+    assert [a.id for a in services.actions.all()] == ["a.x"]
+    assert [s.id for s in services.metrics.all()] == ["s"]
+
+
+async def test_stop_survives_failing_plugin(host):
+    plugin_host, _ = host
+
+    async def noop(ctx):
+        return None
+
+    cls = plugin(manifest(), noop)
+
+    async def bad_stop(self):
+        raise RuntimeError
+
+    cls.stop = bad_stop
+    await plugin_host.start([cls])
+    await plugin_host.stop()
+    assert plugin_host.running == []

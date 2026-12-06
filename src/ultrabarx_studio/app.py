@@ -1,0 +1,88 @@
+"""Composition root: the only module that knows which concrete classes implement which ports."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from ultrabarx_studio.application.control_service import ActionRegistry, ControlService
+from ultrabarx_studio.application.device_manager import DeviceManager
+from ultrabarx_studio.application.event_bus import InProcessEventBus
+from ultrabarx_studio.application.metrics_service import MetricRegistry, MetricsService
+from ultrabarx_studio.application.plugin_host import HostServices, PluginHost
+from ultrabarx_studio.domain.ports import (
+    DeviceDiscovery,
+    DeviceTransport,
+    PlatformServices,
+    SecretStore,
+    SettingsStore,
+)
+from ultrabarx_studio.infrastructure.paths import config_dir
+from ultrabarx_studio.infrastructure.platform import detect_platform
+from ultrabarx_studio.infrastructure.storage.secrets import KeyringSecretStore
+from ultrabarx_studio.infrastructure.storage.settings import JsonSettingsStore
+from ultrabarx_studio.infrastructure.transport.mock import MockDiscovery, MockTransport
+from ultrabarx_studio.plugins.api import Plugin
+from ultrabarx_studio.plugins.loader import discover_plugins
+
+
+@dataclass(slots=True)
+class Studio:
+    """The assembled application; front-ends talk to this and nothing deeper."""
+
+    bus: InProcessEventBus
+    devices: DeviceManager
+    controls: ControlService
+    metrics: MetricsService
+    plugins: PluginHost
+    action_registry: ActionRegistry
+    plugin_classes: list[type[Plugin]]
+
+    async def start(self) -> None:
+        """Start plugins, then metric polling."""
+        await self.plugins.start(self.plugin_classes)
+        self.metrics.start()
+
+    async def stop(self) -> None:
+        """Stop everything in reverse order."""
+        await self.metrics.stop()
+        await self.devices.disconnect()
+        await self.plugins.stop()
+
+
+def build_studio(
+    *,
+    discovery: DeviceDiscovery | None = None,
+    transport: DeviceTransport | None = None,
+    settings: SettingsStore | None = None,
+    secrets: SecretStore | None = None,
+    platform: PlatformServices | None = None,
+    plugin_classes: list[type[Plugin]] | None = None,
+) -> Studio:
+    """Wire the application. Every argument overrides one default adapter (used by tests)."""
+    bus = InProcessEventBus()
+    settings = settings or JsonSettingsStore(config_dir() / "settings.json")
+    secrets = secrets or KeyringSecretStore()
+    # Until the ADB/CoreBridge adapters land (tickets L03-L05) the mock device is the default.
+    devices = DeviceManager(discovery or MockDiscovery(), transport or MockTransport(), bus)
+    action_registry = ActionRegistry()
+    metric_registry = MetricRegistry()
+    controls = ControlService(action_registry, settings, bus)
+    metrics = MetricsService(metric_registry, bus)
+    host = HostServices(
+        bus=bus,
+        settings=settings,
+        secrets=secrets,
+        platform=platform or detect_platform(),
+        devices=devices,
+        actions=action_registry,
+        metrics=metric_registry,
+    )
+    return Studio(
+        bus=bus,
+        devices=devices,
+        controls=controls,
+        metrics=metrics,
+        plugins=PluginHost(host),
+        action_registry=action_registry,
+        plugin_classes=discover_plugins() if plugin_classes is None else plugin_classes,
+    )

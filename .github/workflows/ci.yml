@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ONE job named `check` holds lint + type + layers + tests + coverage. deploy.yml reuses it
+  # by name; splitting it would silently stop the release gate covering part of the suite.
+  check:
+    name: check (${{ matrix.os }}, py${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ["3.13"]
+        include:
+          - { os: ubuntu-latest, python: "3.12" }
+          - { os: ubuntu-latest, python: "3.14" }
+    env:
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 } # hatch-vcs needs tags
+      - uses: astral-sh/setup-uv@v5
+        with: { enable-cache: true, python-version: "${{ matrix.python }}" }
+      - name: Qt runtime libraries (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libxkbcommon0 libdbus-1-3 libgl1
+      - run: uv sync --all-extras --frozen
+      - name: Lint, types, layer contracts
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.13'
+        run: make lint RUFF_FIX=
+      - name: Tests with coverage gate
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.13'
+        run: make coverage
+      - name: Tests
+        if: matrix.os != 'ubuntu-latest' || matrix.python != '3.13'
+        run: uv run pytest
+      - uses: actions/upload-artifact@v4
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.13'
+        with:
+          name: coverage
+          path: coverage/
+
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: astral-sh/setup-uv@v5
+        with: { enable-cache: true }
+      - run: uv sync --all-extras --frozen
+      - run: make docs
+
+  pre-commit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --all-extras --frozen
+      - run: uv run pre-commit run --all-files --show-diff-on-failure
+        env: { SKIP: ty,import-linter,ruff-check,ruff-format,coverage }

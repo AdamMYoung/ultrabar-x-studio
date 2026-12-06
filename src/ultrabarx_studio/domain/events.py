@@ -1,0 +1,47 @@
+"""Domain events published on the event bus."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from ultrabarx_studio.domain.models import DeviceInfo, InputEvent, MetricSample, Module
+
+
+@dataclass(frozen=True, slots=True)
+class DomainEvent:
+    """Base class for everything published on the bus."""
+
+
+@dataclass(frozen=True, slots=True)
+class DeviceConnected(DomainEvent):
+    """A Core connection was established."""
+
+    device: DeviceInfo
+
+
+@dataclass(frozen=True, slots=True)
+class DeviceDisconnected(DomainEvent):
+    """A Core connection ended."""
+
+    serial: str
+
+
+@dataclass(frozen=True, slots=True)
+class ModulesChanged(DomainEvent):
+    """The module inventory changed."""
+
+    modules: tuple[Module, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class MetricsSampled(DomainEvent):
+    """New metric readings are available."""
+
+    samples: tuple[MetricSample, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class InputReceived(DomainEvent):
+    """A module control was used."""
+
+    event: InputEvent

@@ -1,0 +1,91 @@
+"""Value objects describing the device, its modules, metrics and actions."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from enum import StrEnum
+
+
+class ModuleKind(StrEnum):
+    """Kinds of hardware module that can attach to a Core."""
+
+    EXTERNAL_SCREEN = "external_screen"
+    DOT_KEY = "dot_key"
+    KNOB_KEY = "knob_key"
+    VIVO_CUBE = "vivo_cube"
+    SENSE_CUBE = "sense_cube"
+    PC_BOOT_CARD = "pc_boot_card"
+    UNKNOWN = "unknown"
+
+
+@dataclass(frozen=True, slots=True)
+class Module:
+    """A hardware module reported by the Core."""
+
+    serial: str
+    kind: ModuleKind
+    online: bool = True
+    firmware: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class DeviceInfo:
+    """Identity of a discovered Core."""
+
+    serial: str
+    address: str
+    name: str = "CoreBAR"
+    version: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class MetricSample:
+    """One reading of a metric, e.g. ``cpu.usage`` = 42.0 percent."""
+
+    key: str
+    value: float
+    unit: str = ""
+    taken_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+
+
+class InputKind(StrEnum):
+    """Physical gestures a module can emit."""
+
+    PRESS = "press"
+    LONG_PRESS = "long_press"
+    DOUBLE_PRESS = "double_press"
+    TURN_CW = "turn_cw"
+    TURN_CCW = "turn_ccw"
+
+
+@dataclass(frozen=True, slots=True)
+class InputEvent:
+    """A gesture performed on a module control."""
+
+    module_serial: str
+    control: str
+    kind: InputKind
+
+
+@dataclass(frozen=True, slots=True)
+class ActionRequest:
+    """A request to run a registered action with parameters."""
+
+    action_id: str
+    params: dict[str, str] = field(default_factory=dict)
+
+
+class CoreCommandKind(StrEnum):
+    """Commands the Core itself understands."""
+
+    WAKE_SCREEN = "wake_screen"
+    LAUNCH_APP = "launch_app"
+
+
+@dataclass(frozen=True, slots=True)
+class CoreCommand:
+    """A command sent to the Core through a transport."""
+
+    kind: CoreCommandKind
+    argument: str | None = None

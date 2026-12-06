@@ -1,0 +1,54 @@
+# Install: uv run pre-commit install --install-hooks -t pre-commit -t pre-push -t commit-msg
+default_install_hook_types: [pre-commit, pre-push, commit-msg]
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+      - id: check-toml
+      - id: check-yaml
+      - id: check-merge-conflict
+      - id: check-added-large-files
+  - repo: https://github.com/Yelp/detect-secrets
+    rev: v1.5.0
+    hooks:
+      - id: detect-secrets
+        args: [--baseline, .secrets.baseline]
+  - repo: https://github.com/compilerla/conventional-pre-commit
+    rev: v4.0.0
+    hooks:
+      - id: conventional-pre-commit
+        stages: [commit-msg]
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check
+        entry: uv run ruff check --fix
+        language: system
+        types: [python]
+      - id: ruff-format
+        name: ruff format
+        entry: uv run ruff format
+        language: system
+        types: [python]
+      - id: ty
+        name: ty check
+        entry: uv run ty check src
+        language: system
+        pass_filenames: false
+        types: [python]
+      - id: import-linter
+        name: layer contracts
+        entry: uv run lint-imports
+        language: system
+        pass_filenames: false
+        types: [python]
+      # Tests + the coverage floors run on push, not on every commit, to keep commits fast.
+      - id: coverage
+        name: tests + coverage gate
+        entry: make coverage
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]

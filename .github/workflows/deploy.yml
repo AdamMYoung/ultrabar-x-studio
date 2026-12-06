@@ -1,0 +1,87 @@
+name: Deploy
+
+# Fires when a GitHub release is published. The tag (e.g. v0.2.0) becomes the version via hatch-vcs.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  # Re-run the full quality gate; every publish job below needs it.
+  check:
+    uses: ./.github/workflows/ci.yml
+
+  build-dist:
+    needs: [check]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: astral-sh/setup-uv@v5
+      - run: uv build
+      - uses: actions/upload-artifact@v4
+        with: { name: dist, path: dist/ }
+
+  publish-pypi:
+    needs: [build-dist]
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write # PyPI trusted publishing, no stored token
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: dist, path: dist/ }
+      - uses: pypa/gh-action-pypi-publish@release/v1
+
+  flatpak:
+    needs: [check]
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-47
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        with:
+          bundle: ultrabarx-studio.flatpak
+          manifest-path: packaging/flatpak/io.github.AdamMYoung.UltraBarXStudio.yml
+          cache-key: flatpak-${{ github.sha }}
+      - uses: actions/upload-artifact@v4
+        with: { name: flatpak, path: ultrabarx-studio.flatpak }
+
+  installers:
+    needs: [check]
+    strategy:
+      matrix:
+        include:
+          - { os: windows-latest, name: windows }
+          - { os: macos-latest, name: macos }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: astral-sh/setup-uv@v5
+        with: { python-version: "3.13" }
+      - run: uv sync --all-extras --frozen
+      - run: uv run --with pyinstaller pyinstaller packaging/pyinstaller/studio.spec --noconfirm
+      - uses: actions/upload-artifact@v4
+        with: { name: "${{ matrix.name }}", path: dist/UltraBarXStudio* }
+
+  attach-to-release:
+    needs: [build-dist, flatpak, installers, publish-pypi]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # upload release assets
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: artifacts }
+      - name: Checksums
+        working-directory: artifacts
+        run: find . -type f ! -name SHA256SUMS -exec sha256sum {} \; > SHA256SUMS
+      - name: Upload to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" $(find artifacts -type f) --repo "${{ github.repository }}" --clobber

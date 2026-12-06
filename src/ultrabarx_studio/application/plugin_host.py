@@ -1,0 +1,182 @@
+"""Loads plugins, hands each a capability-checked context and isolates their failures."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import structlog
+
+from ultrabarx_studio.application.control_service import ActionRegistry
+from ultrabarx_studio.application.device_manager import DeviceManager
+from ultrabarx_studio.application.metrics_service import MetricRegistry
+from ultrabarx_studio.domain.errors import PluginError
+from ultrabarx_studio.domain.models import CoreCommand, DeviceInfo, Module
+from ultrabarx_studio.domain.ports import (
+    ActionHandler,
+    EventBus,
+    MetricSource,
+    PlatformServices,
+    SecretStore,
+    SettingsStore,
+)
+from ultrabarx_studio.plugins.api import API_VERSION, Capability, Plugin, PluginContext
+
+_log = structlog.get_logger(__name__)
+
+
+class _ScopedSettings:
+    def __init__(self, store: SettingsStore, namespace: str) -> None:
+        self._store, self._ns = store, namespace
+
+    def get(self, key: str, default: object = None) -> object:
+        return self._store.get(self._ns, key, default)
+
+    def set(self, key: str, value: object) -> None:
+        self._store.set(self._ns, key, value)
+
+
+class _ScopedSecrets:
+    def __init__(self, store: SecretStore, namespace: str) -> None:
+        self._store, self._ns = store, namespace
+
+    def get(self, key: str) -> str | None:
+        return self._store.get(self._ns, key)
+
+    def set(self, key: str, value: str) -> None:
+        self._store.set(self._ns, key, value)
+
+    def delete(self, key: str) -> None:
+        self._store.delete(self._ns, key)
+
+
+@dataclass(slots=True)
+class HostServices:
+    """Everything the host can offer plugins; the composition root builds this once."""
+
+    bus: EventBus
+    settings: SettingsStore
+    secrets: SecretStore
+    platform: PlatformServices
+    devices: DeviceManager
+    actions: ActionRegistry
+    metrics: MetricRegistry
+
+
+class _Context:
+    """The concrete :class:`PluginContext`; every gated member checks the manifest."""
+
+    def __init__(self, plugin_id: str, granted: frozenset[Capability], host: HostServices) -> None:
+        self._id, self._granted, self._host = plugin_id, granted, host
+        self._settings = _ScopedSettings(host.settings, f"plugin.{plugin_id}")
+        self._secrets = _ScopedSecrets(host.secrets, f"plugin.{plugin_id}")
+
+    def _require(self, capability: Capability) -> None:
+        if capability not in self._granted:
+            raise PluginError(
+                f"Plugin {self._id!r} did not declare capability {capability.value!r}"
+            )
+
+    @property
+    def settings(self) -> _ScopedSettings:
+        return self._settings
+
+    @property
+    def secrets(self) -> _ScopedSecrets:
+        self._require(Capability.SECRETS)
+        return self._secrets
+
+    @property
+    def bus(self) -> EventBus:
+        return self._host.bus
+
+    @property
+    def platform(self) -> PlatformServices:
+        self._require(Capability.PLATFORM)
+        return self._host.platform
+
+    @property
+    def device(self) -> _Device:
+        return _Device(self._host.devices, self._granted, self._id)
+
+    def register_metric_source(self, source: MetricSource) -> None:
+        self._require(Capability.METRICS)
+        self._host.metrics.register(source)
+
+    def register_action(self, action: ActionHandler) -> None:
+        self._require(Capability.ACTIONS)
+        self._host.actions.register(action)
+
+
+class _Device:
+    def __init__(self, devices: DeviceManager, granted: frozenset[Capability], pid: str) -> None:
+        self._devices, self._granted, self._id = devices, granted, pid
+
+    def _require(self, capability: Capability) -> None:
+        if capability not in self._granted:
+            raise PluginError(
+                f"Plugin {self._id!r} did not declare capability {capability.value!r}"
+            )
+
+    @property
+    def device(self) -> DeviceInfo | None:
+        self._require(Capability.DEVICE_READ)
+        return self._devices.device
+
+    async def modules(self) -> list[Module]:
+        self._require(Capability.DEVICE_READ)
+        return await self._devices.refresh_modules()
+
+    async def send(self, command: CoreCommand) -> None:
+        self._require(Capability.DEVICE_CONTROL)
+        await self._devices.send(command)
+
+
+class PluginHost:
+    """Starts and stops plugins; a plugin that raises is disabled, never fatal."""
+
+    def __init__(self, host: HostServices) -> None:
+        """Create a host around the shared services."""
+        self._host = host
+        self._running: dict[str, Plugin] = {}
+        self._failed: dict[str, str] = {}
+
+    @property
+    def running(self) -> list[str]:
+        """Ids of plugins that started successfully."""
+        return sorted(self._running)
+
+    @property
+    def failed(self) -> dict[str, str]:
+        """Plugin id → reason for plugins that were refused or crashed."""
+        return dict(self._failed)
+
+    async def start(self, plugin_classes: list[type[Plugin]]) -> None:
+        """Start every compatible plugin."""
+        for cls in plugin_classes:
+            manifest = cls.manifest
+            if manifest.api_version != API_VERSION:
+                self._failed[manifest.id] = (
+                    f"built for plugin API {manifest.api_version}, host is {API_VERSION}"
+                )
+                continue
+            if manifest.id in self._running:
+                self._failed[manifest.id] = "duplicate plugin id"
+                continue
+            plugin = cls()
+            ctx: PluginContext = _Context(manifest.id, manifest.capabilities, self._host)  # ty: ignore[invalid-assignment]
+            try:
+                await plugin.start(ctx)
+            except Exception as exc:
+                _log.exception("plugin_start_failed", plugin=manifest.id)
+                self._failed[manifest.id] = str(exc) or type(exc).__name__
+                continue
+            self._running[manifest.id] = plugin
+
+    async def stop(self) -> None:
+        """Stop every running plugin."""
+        for plugin_id, plugin in list(self._running.items()):
+            try:
+                await plugin.stop()
+            except Exception:
+                _log.exception("plugin_stop_failed", plugin=plugin_id)
+            del self._running[plugin_id]

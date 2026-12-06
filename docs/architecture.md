@@ -1,0 +1,34 @@
+# Architecture
+
+Layers, enforced in CI by [import-linter](https://import-linter.readthedocs.io) (`make lint`):
+
+```
+ui, cli ──► app.py (composition root) ──► infrastructure ──► domain
+                     │                                         ▲
+                     └────────► application ───────────────────┘
+plugins.api ──► domain          plugins.builtin ──► plugins.api
+```
+
+| Package | Responsibility | May import |
+| --- | --- | --- |
+| `domain` | Models, events, errors and **ports** (`typing.Protocol`s) | nothing in the project |
+| `application` | Use-cases: `DeviceManager`, `ControlService`, `MetricsService`, `PluginHost`, `InProcessEventBus` | `domain`, `plugins.api` |
+| `infrastructure` | Adapters: transports, OS services, settings/secret storage | `domain` |
+| `plugins.api` | The public, versioned plugin SDK | `domain` |
+| `plugins.builtin` | Bundled plugins (same API as third parties) | `plugins.api` |
+| `ui`, `cli` | Front-ends (Qt is confined to `ui`) | `app`, `application`, `domain` |
+| `app` | Wires concrete adapters to ports (`build_studio`) | everything |
+
+## SOLID in practice
+
+- **S** each service has one job (`ControlService` routes input; it does not talk to hardware).
+- **O** new device kinds, OS adapters and plugins are *added*; nothing existing is edited.
+- **L** every `DeviceTransport` (mock, ADB, CoreBridge) must pass the same contract tests.
+- **I** small ports (`MetricSource`, `ActionHandler`, `SecretStore`…) rather than one fat interface.
+- **D** services depend on ports; only `app.py` names concrete classes.
+
+## Data flow
+
+`DeviceTransport.input_events` → `DeviceManager` → `InputReceived` on the bus →
+`ControlService` looks up the gesture binding → `ActionRegistry` → plugin action.
+Metrics: `MetricsService` polls every plugin `MetricSource` and publishes `MetricsSampled`.

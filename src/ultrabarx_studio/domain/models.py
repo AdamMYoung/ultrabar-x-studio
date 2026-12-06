@@ -137,3 +137,24 @@ class CoreCommand:
 
     kind: CoreCommandKind
     argument: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class ReleaseAsset:
+    """One downloadable file of a release."""
+
+    name: str
+    url: str
+    size: int = 0
+    sha256: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class ReleaseInfo:
+    """A published Studio release."""
+
+    version: str
+    notes: str = ""
+    assets: tuple[ReleaseAsset, ...] = ()
+    prerelease: bool = False
+    url: str = ""

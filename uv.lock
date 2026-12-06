@@ -1689,6 +1689,7 @@ source = { editable = "." }
 dependencies = [
     { name = "httpx" },
     { name = "keyring" },
+    { name = "packaging" },
     { name = "platformdirs" },
     { name = "psutil" },
     { name = "pydantic" },
@@ -1734,6 +1735,7 @@ requires-dist = [
     { name = "httpx", specifier = ">=0.28" },
     { name = "keyring", specifier = ">=25" },
     { name = "nvidia-ml-py", marker = "extra == 'gpu'", specifier = ">=12" },
+    { name = "packaging", specifier = ">=24" },
     { name = "platformdirs", specifier = ">=4.3" },
     { name = "psutil", specifier = ">=6.1" },
     { name = "pycaw", marker = "sys_platform == 'win32' and extra == 'windows'", specifier = ">=20240210" },

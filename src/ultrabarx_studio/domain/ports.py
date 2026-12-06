@@ -13,6 +13,7 @@ from ultrabarx_studio.domain.models import (
     InputEvent,
     MetricSample,
     Module,
+    ReleaseInfo,
 )
 
 type EventHandler[E: DomainEvent] = Callable[[E], Awaitable[None] | None]
@@ -160,4 +161,22 @@ class FocusSource(Protocol):
 
     async def current(self) -> str | None:
         """Program name of the focused window (lowercase), or ``None`` if unknown."""
+        ...
+
+
+@runtime_checkable
+class UpdateSource(Protocol):
+    """Lists published releases, newest information first not guaranteed."""
+
+    async def releases(self) -> list[ReleaseInfo]:
+        """Fetch published releases; raises on network failure."""
+        ...
+
+
+@runtime_checkable
+class UpdateInstaller(Protocol):
+    """Installs a downloaded release (Windows/macOS handoff, see ticket A06)."""
+
+    async def install(self, release: ReleaseInfo) -> None:
+        """Download, verify and hand off to the installer."""
         ...

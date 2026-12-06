@@ -5,7 +5,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import StrEnum
 
-from ultrabarx_studio.domain.models import DeviceInfo, InputEvent, MetricSample, Module
+from ultrabarx_studio.domain.models import (
+    DeviceInfo,
+    InputEvent,
+    MetricSample,
+    Module,
+    ReleaseInfo,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -71,3 +77,11 @@ class SceneChanged(DomainEvent):
 
     scene_id: str | None
     reason: str = "manual"
+
+
+@dataclass(frozen=True, slots=True)
+class UpdateAvailable(DomainEvent):
+    """A newer Studio release than the running one exists."""
+
+    release: ReleaseInfo
+    current: str

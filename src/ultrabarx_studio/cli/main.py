@@ -3,13 +3,34 @@
 from __future__ import annotations
 
 import asyncio
+from pathlib import Path
+from typing import Annotated
 
 import typer
 
 from ultrabarx_studio import __version__
 from ultrabarx_studio.app import build_studio
+from ultrabarx_studio.plugins.scaffold import create_plugin_project
 
 app = typer.Typer(help="Manage and control the Sanyron UltraBarX.", no_args_is_help=True)
+
+
+plugin_app = typer.Typer(help="Plugin development tools.", no_args_is_help=True)
+app.add_typer(plugin_app, name="plugin")
+
+
+@plugin_app.command("new")
+def plugin_new(
+    name: Annotated[str, typer.Argument(help="Project name, e.g. my-plugin.")],
+    directory: Annotated[Path, typer.Option("--dir", help="Where to create the project.")] = Path(),
+) -> None:
+    """Create a new plugin project with tests and CI."""
+    try:
+        root = create_plugin_project(name, directory)
+    except (ValueError, FileExistsError) as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(1) from exc
+    typer.echo(f"Created {root}")
 
 
 @app.command()

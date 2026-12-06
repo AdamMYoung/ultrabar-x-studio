@@ -56,3 +56,7 @@ Each plugin's `start` is bounded by a timeout (default 10 s); a plugin that hang
 ## Testing your plugin
 
 `ultrabarx_studio.plugins.api.testing` provides `check_plugin_conformance(MyPlugin)`, `FakeContext(capabilities)` (enforces capabilities, records registered actions and metric sources, in-memory settings/secrets/bus) and `await run_plugin(MyPlugin)`, which starts and stops a plugin with exactly its declared capabilities.
+
+## Scaffold a plugin
+
+`ubx plugin new my-plugin --dir ~/code` creates a project with `pyproject.toml` (entry point included), a sample action plugin, tests using `run_plugin`, and a CI workflow. Run `pytest` inside it.

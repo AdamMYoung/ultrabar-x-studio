@@ -44,3 +44,7 @@ The built-in plugins under `src/ultrabarx_studio/plugins/builtin/` are worked ex
 ## Action parameters
 
 An action may declare an optional `params` tuple of `ParamSpec` (name, label, required, secret, choices, help). Studio validates requests against it before binding or running, and UIs render forms from it.
+
+## API versioning policy
+
+`API_VERSION` is a single integer major. Additive changes (new optional manifest fields, new `PluginContext` methods, new capabilities) keep the major; removing or changing the meaning of anything bumps it, and plugins built for another major are refused at load. Manifest metadata (`author`, `homepage`, `min_studio_version`) is optional and informational. Lifecycle is `start(ctx)` then `stop()`.

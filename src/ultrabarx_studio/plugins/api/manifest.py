@@ -31,3 +31,7 @@ class PluginManifest:
     api_version: int = API_VERSION
     description: str = ""
     capabilities: frozenset[Capability] = field(default_factory=frozenset)
+    author: str = ""
+    homepage: str = ""
+    min_studio_version: str = ""
+    """Informational for now: the oldest Studio release the plugin is tested with."""

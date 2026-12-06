@@ -32,3 +32,7 @@ plugins.api ──► domain          plugins.builtin ──► plugins.api
 `DeviceTransport.input_events` → `DeviceManager` → `InputReceived` on the bus →
 `ControlService` looks up the gesture binding → `ActionRegistry` → plugin action.
 Metrics: `MetricsService` polls every plugin `MetricSource` and publishes `MetricsSampled`.
+
+## Event bus guarantees
+
+Handlers run sequentially in registration order (exact type, then base types); `publish` returns once all have run. A handler that raises or exceeds the timeout (default 5 s) is logged and skipped. Subscribing or unsubscribing during a publish only affects later publishes.

@@ -39,3 +39,35 @@ async def test_failing_handler_does_not_block_others(bus):
     bus.subscribe(DeviceDisconnected, lambda e: seen.append(e.serial))
     await bus.publish(DeviceDisconnected("A"))
     assert seen == ["A"]
+
+
+async def test_slow_handler_times_out_and_others_still_run():
+    import asyncio
+
+    from ultrabarx_studio.application.event_bus import InProcessEventBus
+
+    bus = InProcessEventBus(handler_timeout=0.01)
+    seen = []
+
+    async def slow(_):
+        await asyncio.sleep(1)
+
+    bus.subscribe(DeviceDisconnected, slow)
+    bus.subscribe(DeviceDisconnected, lambda e: seen.append(e.serial))
+    await bus.publish(DeviceDisconnected("A"))
+    assert seen == ["A"]
+
+
+async def test_handlers_run_in_registration_order_and_unsubscribe_during_publish(bus):
+    order = []
+    offs = []
+
+    def first(_):
+        order.append(1)
+        offs[0]()
+
+    offs.append(bus.subscribe(DeviceDisconnected, first))
+    bus.subscribe(DeviceDisconnected, lambda e: order.append(2))
+    await bus.publish(DeviceDisconnected("A"))
+    await bus.publish(DeviceDisconnected("A"))
+    assert order == [1, 2, 2]

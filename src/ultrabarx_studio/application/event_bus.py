@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import inspect
 from collections import defaultdict
 from collections.abc import Callable
@@ -16,10 +17,17 @@ _log = structlog.get_logger(__name__)
 
 
 class InProcessEventBus:
-    """Delivers events to handlers registered for the event's type or a base type."""
+    """Delivers events to handlers registered for the event's type or a base type.
 
-    def __init__(self) -> None:
-        """Create an empty bus."""
+    Guarantees: handlers run sequentially in registration order (exact type first, then base
+    types); ``publish`` returns after all handlers finish; a handler that raises or exceeds
+    ``handler_timeout`` seconds is logged and skipped; subscribing or unsubscribing during a
+    publish affects only later publishes.
+    """
+
+    def __init__(self, handler_timeout: float = 5.0) -> None:
+        """Create an empty bus; async handlers are cancelled after ``handler_timeout`` seconds."""
+        self._timeout = handler_timeout
         self._handlers: dict[type[DomainEvent], list[EventHandler[Any]]] = defaultdict(list)
 
     def subscribe[E: DomainEvent](
@@ -41,6 +49,8 @@ class InProcessEventBus:
                 try:
                     result = handler(event)
                     if inspect.isawaitable(result):
-                        await result
+                        await asyncio.wait_for(result, self._timeout)
+                except TimeoutError:
+                    _log.error("event_handler_timeout", event_type=type(event).__name__)
                 except Exception:
                     _log.exception("event_handler_failed", event_type=type(event).__name__)

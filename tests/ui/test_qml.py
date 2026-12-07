@@ -18,7 +18,7 @@ from ultrabarx_studio.domain.models import (
     ReleaseInfo,
     Resource,
 )
-from ultrabarx_studio.domain.scenes import Scene
+from ultrabarx_studio.domain.scenes import Layer, Scene
 from ultrabarx_studio.infrastructure.transport.mock import MockTransport
 from ultrabarx_studio.plugins.builtin.home_assistant import HomeAssistantPlugin
 from ultrabarx_studio.plugins.builtin.pc_actions import PcActionsPlugin
@@ -46,7 +46,7 @@ async def test_viewmodel_follows_connection_and_events(studio):
     assert vm.connected and vm.status.startswith("Connected to")
     assert len(vm.modules) == 2 and {"name", "serial", "online"} <= set(vm.modules[0])
     await studio.bus.publish(MetricsSampled((MetricSample("cpu.usage", 12.34, "%"),)))
-    assert vm.metrics == [{"key": "cpu.usage", "value": "12.3%"}]
+    assert [(m["key"], m["value"]) for m in vm.metrics] == [("cpu.usage", "12.3%")]
     vm.refresh_plugins()
     assert vm.plugins[0]["name"] == "System metrics" and vm.plugins[0]["running"]
     await vm.disconnect_device()
@@ -562,6 +562,51 @@ async def test_plugin_permissions_enable_disable_and_dependents(qtbot, settings,
         assert vm.plugins[0]["enabled"] is False and vm.plugins[0]["running"] is True
         vm.setPluginEnabled(row["id"], True)
         assert vm.plugins[0]["enabled"] is True
+    finally:
+        engine.deleteLater()
+        await studio.stop()
+
+
+async def test_monitor_shows_source_slot_history_and_cpu_alert(qtbot, settings, secrets, platform):
+    class Source:
+        id = "fake"
+        value = 50.0
+
+        async def sample(self):
+            return [
+                MetricSample("cpu.usage", self.value, "%"),
+                MetricSample("net.speed", 20.0, " MB/s"),
+            ]
+
+    source = Source()
+
+    class Fake(SystemMetricsPlugin):
+        async def start(self, ctx):
+            ctx.register_metric_source(source)
+
+    studio = build_studio(
+        settings=settings, secrets=secrets, platform=platform, plugin_classes=[Fake]
+    )
+    await studio.plugins.start(studio.plugin_classes)
+    studio.scenes.set_base(Layer(slots=("net.speed", "cpu.usage")))
+    engine, vm = load_engine(studio)
+    try:
+        await studio.metrics.sample_once()
+        source.value = 95.0
+        await studio.metrics.sample_once()
+        cpu, net = vm.metrics
+        assert (cpu["source"], cpu["slot"], net["slot"]) == ("System metrics", 2, 1)
+        assert cpu["history"] == [0.5, 0.95] and net["history"] == [1.0, 1.0]
+        assert cpu["alert"] is True and net["alert"] is False
+        vm.setCpuThreshold(99)
+        assert vm.metrics[0]["alert"] is False
+        assert settings.get("monitor", "cpu_threshold") == 99
+        vm.setCpuThreshold(500)
+        assert vm.cpuThreshold == 100
+        settings.set("monitor", "cpu_threshold", "junk")
+        assert vm.cpuThreshold == 90
+        root = engine.rootObjects()[0]
+        assert root.findChild(QObject, "metricList").property("count") == 2
     finally:
         engine.deleteLater()
         await studio.stop()

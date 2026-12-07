@@ -281,3 +281,26 @@ async def test_actions_remember_their_plugin_and_status_describes_it(host):
     assert status.capabilities == ("actions",) and status.enabled
     plugin_host.set_enabled("long_plugin_id", False)
     assert plugin_host.statuses()[0].enabled is False
+
+
+async def test_metric_history_is_bounded_and_remembers_origin(host, bus):
+    from ultrabarx_studio.application.metrics_service import HISTORY, MetricsService
+    from ultrabarx_studio.domain.models import MetricSample
+
+    plugin_host, services = host
+
+    class Source:
+        id = "s"
+
+        async def sample(self):
+            return [MetricSample("x", 1.0, "%")]
+
+    async def body(ctx):
+        ctx.register_metric_source(Source())
+
+    await plugin_host.start([plugin(manifest("p", {Capability.METRICS}), body)])
+    metrics = MetricsService(services.metrics, bus)
+    for _ in range(HISTORY + 5):
+        await metrics.sample_once()
+    assert len(metrics.history("x")) == HISTORY and metrics.origin("x") == "p"
+    assert metrics.history("none") == [] and metrics.origin("none") == ""

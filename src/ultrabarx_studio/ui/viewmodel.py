@@ -29,6 +29,7 @@ from ultrabarx_studio.domain.models import (
     InputKind,
     InstallChannel,
     IntegrationStatus,
+    MetricSample,
     Module,
     controls_for,
 )
@@ -71,6 +72,7 @@ class StudioViewModel(QObject):
         self._status = self.tr("Not connected")
         self._modules: list[dict[str, Any]] = []
         self._metrics: list[dict[str, Any]] = []
+        self._samples: tuple[MetricSample, ...] = ()
         self._plugins: list[dict[str, Any]] = []
         self._actions: list[dict[str, Any]] = []
         self._action_result = ""
@@ -115,7 +117,7 @@ class StudioViewModel(QObject):
 
     @Property("QVariantList", notify=changed)  # type: ignore[arg-type]
     def metrics(self) -> list[dict[str, Any]]:
-        """Latest readings as ``{key, value}`` rows."""
+        """Latest readings with source plugin, bar slot, history (0..1) and alert flag."""
         return self._metrics
 
     @Property("QVariantList", notify=changed)  # type: ignore[arg-type]
@@ -299,6 +301,19 @@ class StudioViewModel(QObject):
     def setHighContrast(self, enabled: bool) -> None:
         """Switch the high-contrast palette on or off."""
         self._studio.settings.set("ui", "high_contrast", enabled)
+        self.changed.emit()
+
+    @Property(int, notify=changed)  # type: ignore[arg-type]
+    def cpuThreshold(self) -> int:
+        """CPU usage percentage at which the CPU tile is highlighted."""
+        raw = self._studio.settings.get("monitor", "cpu_threshold", 90)
+        return max(1, min(100, raw)) if isinstance(raw, int) else 90
+
+    @Slot(int)
+    def setCpuThreshold(self, percent: int) -> None:
+        """Save the CPU alert level (1-100)."""
+        self._studio.settings.set("monitor", "cpu_threshold", max(1, min(100, percent)))
+        self._metrics = self._metric_rows()
         self.changed.emit()
 
     # --- intents QML calls ----------------------------------------------------------------
@@ -702,8 +717,30 @@ class StudioViewModel(QObject):
         self.changed.emit()
 
     def _on_metrics(self, event: MetricsSampled) -> None:
-        self._metrics = [{"key": s.key, "value": f"{s.value:.1f}{s.unit}"} for s in event.samples]
+        self._samples = event.samples
+        self._metrics = self._metric_rows()
         self.changed.emit()
+
+    def _metric_rows(self) -> list[dict[str, Any]]:
+        names = {s.id: s.name for s in self._studio.plugins.statuses()}
+        slots = self._studio.scenes.effective().slots
+        threshold = self.cpuThreshold
+        rows = []
+        for sample in self._samples:
+            history = self._studio.metrics.history(sample.key)
+            top = 100.0 if sample.unit == "%" else max([*history, 1.0])
+            origin = self._studio.metrics.origin(sample.key)
+            rows.append(
+                {
+                    "key": sample.key,
+                    "value": f"{sample.value:.1f}{sample.unit}",
+                    "source": names.get(origin, origin),
+                    "slot": slots.index(sample.key) + 1 if sample.key in slots else 0,
+                    "history": [max(0.0, min(1.0, v / top)) for v in history],
+                    "alert": sample.key == "cpu.usage" and sample.value >= threshold,
+                }
+            )
+        return rows
 
 
 def _module_row(module: Module) -> dict[str, Any]:

@@ -149,7 +149,7 @@ class _Context:
 
     def register_metric_source(self, source: MetricSource) -> None:
         self._require(Capability.METRICS)
-        self._host.metrics.register(source)
+        self._host.metrics.register(source, self._id)
 
     def register_action(self, action: ActionHandler) -> None:
         self._require(Capability.ACTIONS)

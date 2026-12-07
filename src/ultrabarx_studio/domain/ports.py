@@ -180,3 +180,21 @@ class UpdateInstaller(Protocol):
     async def install(self, release: ReleaseInfo) -> None:
         """Download, verify and hand off to the installer."""
         ...
+
+
+@runtime_checkable
+class Autostart(Protocol):
+    """Whether Studio starts when the user logs in."""
+
+    @property
+    def supported(self) -> bool:
+        """False where Studio cannot set this itself."""
+        ...
+
+    def is_enabled(self) -> bool:
+        """True when a login entry exists."""
+        ...
+
+    def set_enabled(self, enabled: bool) -> None:
+        """Add or remove the login entry; raises ``OSError`` if that fails."""
+        ...

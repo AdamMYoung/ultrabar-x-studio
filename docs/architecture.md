@@ -76,3 +76,11 @@ ADR 0006 moves the UI to Qt Quick. `ui/viewmodel.py` (`StudioViewModel`) is a `Q
 The QML shell shows a scene switcher (Base plus every scene), a preview banner with Keep/Revert while `SceneService.previewing`, and a command bar (Ctrl/Cmd+K) listing pages, scenes and actions from `StudioViewModel.commands`. Ctrl+1..5 jump to pages. `SceneService.preview` now marks itself as previewing before it publishes `SceneChanged`, so listeners see the right state. The draft-mode banner waits for S05.
 
 The Scenes page lists scenes in priority order with trigger summary, hold time and per-field Overridden/Inherited state, and offers raise/lower, preview, copy, delete, capture-from-current and a trigger simulator that shows `decide`'s explanation. Editing a scene's fields, triggers and enter actions in the UI is not built yet.
+
+## Tray and background mode
+
+`ui/tray.py` (`TrayController`, used by `ubx-gui-qml`) shows connection and update status in the tray tooltip and offers Open, Start at login and Quit. While a system tray exists, closing the window only hides it (setting `ui.close_to_tray`, default on); without a tray, closing quits. Desktops without a tray (stock GNOME without an extension) therefore behave like a normal window.
+
+Start at login is the `Autostart` port (`Studio.autostart`): an XDG autostart `.desktop` file on Linux, a LaunchAgent plist on macOS and a current-user `Run` registry value on Windows. The entry starts Studio with `--background` (hidden in the tray). The widget-UI builds ignore that flag.
+
+**Flatpak:** a sandboxed app cannot write the host's autostart folder. The supported route is the XDG desktop portal `org.freedesktop.portal.Background.RequestBackground` with `autostart: true` and the command to run; the desktop may ask the user to allow it. Studio does not call the portal yet, so the menu item is disabled in Flatpak builds.

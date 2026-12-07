@@ -8,10 +8,12 @@ from pathlib import Path
 
 import qasync
 from PySide6.QtCore import QUrl
-from PySide6.QtGui import QGuiApplication
+from PySide6.QtGui import QWindow
 from PySide6.QtQml import QQmlApplicationEngine
+from PySide6.QtWidgets import QApplication
 
 from ultrabarx_studio.app import Studio, build_studio
+from ultrabarx_studio.ui.tray import TrayController
 from ultrabarx_studio.ui.viewmodel import StudioViewModel
 
 QML_DIR = Path(__file__).parent / "qml"
@@ -30,13 +32,19 @@ def load_engine(studio: Studio) -> tuple[QQmlApplicationEngine, StudioViewModel]
 
 def run() -> None:  # pragma: no cover - needs a real display and event loop
     """Launch Studio with the Qt Quick UI."""
-    app = QGuiApplication(sys.argv)
+    app = QApplication(sys.argv)  # the tray menu needs the widgets application
     loop = qasync.QEventLoop(app)
     asyncio.set_event_loop(loop)
     studio = build_studio()
     engine, viewmodel = load_engine(studio)
     if not engine.rootObjects():
         sys.exit("Could not load the Qt Quick interface.")
+    window = engine.rootObjects()[0]
+    assert isinstance(window, QWindow)  # noqa: S101 - Main.qml's root is an ApplicationWindow
+    tray = TrayController(studio, window, app.quit)
+    app.setQuitOnLastWindowClosed(not tray.available)
+    if tray.available and "--background" in sys.argv:
+        window.hide()
 
     async def start() -> None:
         await studio.start()
@@ -47,3 +55,7 @@ def run() -> None:  # pragma: no cover - needs a real display and event loop
         loop.run_until_complete(start())
         app.aboutToQuit.connect(lambda: asyncio.ensure_future(studio.stop()))
         loop.run_forever()
+
+
+if __name__ == "__main__":  # pragma: no cover - used by start-at-login
+    run()

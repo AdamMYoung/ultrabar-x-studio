@@ -15,6 +15,7 @@ from ultrabarx_studio.application.trigger_engine import TriggerEngine
 from ultrabarx_studio.application.update_service import UpdateService
 from ultrabarx_studio.domain.models import InstallChannel
 from ultrabarx_studio.domain.ports import (
+    Autostart,
     DeviceDiscovery,
     DeviceTransport,
     FocusSource,
@@ -23,6 +24,7 @@ from ultrabarx_studio.domain.ports import (
     SettingsStore,
     UpdateSource,
 )
+from ultrabarx_studio.infrastructure.autostart import detect_autostart
 from ultrabarx_studio.infrastructure.clock import SystemClock
 from ultrabarx_studio.infrastructure.focus import detect_focus_source
 from ultrabarx_studio.infrastructure.paths import config_dir
@@ -45,6 +47,8 @@ class Studio:
     scenes: SceneService
     triggers: TriggerEngine
     focus: FocusSource
+    autostart: Autostart
+    settings: SettingsStore
     updates: UpdateService
     """Not started by :meth:`start`: only a front-end that can show the opt-out starts it."""
     metrics: MetricsService
@@ -79,6 +83,7 @@ def build_studio(
     plugin_classes: list[type[Plugin]] | None = None,
     update_source: UpdateSource | None = None,
     channel: InstallChannel | None = None,
+    autostart: Autostart | None = None,
 ) -> Studio:
     """Wire the application. Every argument overrides one default adapter (used by tests)."""
     bus = InProcessEventBus()
@@ -101,6 +106,7 @@ def build_studio(
         actions=action_registry,
         metrics=metric_registry,
     )
+    channel = channel or detect_channel()
     return Studio(
         bus=bus,
         devices=devices,
@@ -108,12 +114,14 @@ def build_studio(
         scenes=scenes,
         triggers=triggers,
         focus=focus or detect_focus_source(),
+        autostart=autostart or detect_autostart(sandboxed=channel is InstallChannel.FLATPAK),
+        settings=settings,
         updates=UpdateService(
             update_source or GitHubReleaseSource(__version__),
             settings,
             bus,
             __version__,
-            channel or detect_channel(),
+            channel,
         ),
         metrics=metrics,
         plugins=PluginHost(host),

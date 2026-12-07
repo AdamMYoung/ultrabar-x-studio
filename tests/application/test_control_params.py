@@ -63,3 +63,25 @@ def test_bind_validates_params(setup):
         controls.bind(event, ActionRequest("t.spec"))
     controls.bind(event, ActionRequest("t.spec", {"name": "x"}))
     assert controls.binding_for(event) is not None
+
+
+async def test_suggestions_are_optional_and_never_raise():
+    from ultrabarx_studio.application.control_service import ActionRegistry
+
+    class Plain:
+        id, title = "a.plain", "Plain"
+
+    class Suggests:
+        id, title = "a.suggests", "Suggests"
+
+        async def suggest(self, param):
+            if param == "boom":
+                raise RuntimeError
+            return [1, 2]
+
+    registry = ActionRegistry()
+    registry.register(Plain())
+    registry.register(Suggests())
+    assert await registry.suggestions("a.plain", "x") == []
+    assert await registry.suggestions("a.suggests", "x") == ["1", "2"]
+    assert await registry.suggestions("a.suggests", "boom") == []

@@ -136,6 +136,7 @@ ApplicationWindow {
             DevicePage {}
             MetricsPage {}
             ActionsPage {}
+            BindingsPage {}
             ScenesPage {}
             PluginsPage {}
             UpdatesPage {}

@@ -182,3 +182,19 @@ class InstallChannel(StrEnum):
             InstallChannel.PYPI: "Run: uv tool upgrade ultrabarx-studio",
             InstallChannel.DEV: "",
         }[self]
+
+
+_BUTTON_GESTURES = (InputKind.PRESS, InputKind.LONG_PRESS, InputKind.DOUBLE_PRESS)
+_KNOB_GESTURES = (InputKind.TURN_CW, InputKind.TURN_CCW, InputKind.PRESS)
+
+
+def controls_for(kind: ModuleKind) -> dict[str, tuple[InputKind, ...]]:
+    """Controls a module kind offers (``key1``.., ``knob``) and the gestures each can make.
+
+    The names are provisional until the real device's events are decoded (tickets L01/L06).
+    """
+    capabilities = MODULE_CAPABILITIES[kind]
+    controls = {f"key{n}": _BUTTON_GESTURES for n in range(1, capabilities.buttons + 1)}
+    if capabilities.has_knob:
+        controls["knob"] = _KNOB_GESTURES
+    return controls

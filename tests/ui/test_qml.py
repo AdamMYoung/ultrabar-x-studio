@@ -8,7 +8,16 @@ from PySide6.QtCore import QObject
 
 from ultrabarx_studio.app import build_studio
 from ultrabarx_studio.domain.events import MetricsSampled
-from ultrabarx_studio.domain.models import InstallChannel, MetricSample, ReleaseInfo
+from ultrabarx_studio.domain.models import (
+    InputEvent,
+    InputKind,
+    InstallChannel,
+    MetricSample,
+    ReleaseInfo,
+)
+from ultrabarx_studio.domain.scenes import Scene
+from ultrabarx_studio.plugins.builtin.home_assistant import HomeAssistantPlugin
+from ultrabarx_studio.plugins.builtin.pc_actions import PcActionsPlugin
 from ultrabarx_studio.plugins.builtin.system_metrics import SystemMetricsPlugin
 from ultrabarx_studio.ui.qml_app import load_engine, load_translator
 from ultrabarx_studio.ui.viewmodel import StudioViewModel
@@ -95,8 +104,6 @@ async def test_qml_loads_and_binds_to_the_viewmodel(qtbot, studio):
 
 
 async def test_actions_page_runs_actions_and_reports_failures(qtbot, settings, secrets, platform):
-    from ultrabarx_studio.plugins.builtin.pc_actions import PcActionsPlugin
-
     studio = build_studio(
         settings=settings, secrets=secrets, platform=platform, plugin_classes=[PcActionsPlugin]
     )
@@ -135,7 +142,15 @@ async def test_scenes_commands_and_preview_banner(qtbot, studio):
     try:
         vm.refresh_plugins()
         assert [s["name"] for s in vm.scenes] == ["Base", "Developer"] and vm.scenes[0]["active"]
-        assert vm.pages == ["Device", "Metrics", "Actions", "Scenes", "Plugins", "Updates"]
+        assert vm.pages == [
+            "Device",
+            "Metrics",
+            "Actions",
+            "Bindings",
+            "Scenes",
+            "Plugins",
+            "Updates",
+        ]
         kinds = {c["kind"] for c in vm.commands}
         assert {"page", "scene"} <= kinds
         assert "Scene: Developer" in [c["title"] for c in vm.commands]
@@ -305,3 +320,87 @@ def test_translator_is_optional(tmp_path):
     from PySide6.QtCore import QLocale
 
     assert load_translator(QLocale("de_DE"), tmp_path) is None
+
+
+async def test_bindings_editor_round_trips_through_the_control_service(
+    qtbot, settings, secrets, platform
+):
+    studio = build_studio(
+        settings=settings,
+        secrets=secrets,
+        platform=platform,
+        plugin_classes=[PcActionsPlugin, HomeAssistantPlugin],
+    )
+    await studio.plugins.start(studio.plugin_classes)
+    engine, vm = load_engine(studio)
+    try:
+        assert vm.bindableControls == []
+        vm.refresh_plugins()
+        await vm.connect_device()
+        rows = vm.bindableControls
+        assert {r["control"] for r in rows} == {"key1", "key2", "key3", "knob"}
+        row = next(r for r in rows if r["control"] == "key1" and r["gesture"] == "press")
+        target = (row["serial"], row["control"], row["gesture"])
+        event = InputEvent(row["serial"], "key1", InputKind.PRESS)
+
+        vm.saveBinding(*target, "pc.set_volume", "percent=300")
+        vm.saveBinding(*target, "pc.set_volume", "bad")
+        assert vm.bindingStatus.startswith("Could not save")
+        vm.saveBinding(*target, "pc.set_volume", "percent=40")
+        assert vm.bindingStatus == "Saved."
+        assert studio.controls.binding_for(event).params == {"percent": "40"}
+        saved = next(r for r in vm.bindableControls if r["label"] == row["label"])
+        assert (saved["action"], saved["params"]) == ("pc.set_volume", "percent=40")
+        vm.removeBinding(*target)
+        assert studio.controls.binding_for(event) is None and vm.bindingStatus == "Removed."
+
+        await vm.test_binding("pc.set_volume", "percent=10")
+        assert vm.bindingStatus == "Test ran." and ("volume", 10) in platform.calls
+        vm.testBinding("pc.set_volume", "")
+        for _ in range(100):
+            if vm.bindingStatus.startswith("Test failed"):
+                break
+            await asyncio.sleep(0.01)
+        assert vm.bindingStatus.startswith("Test failed")
+
+        studio.settings.set("plugin.home_assistant", "allowed", ["light.b", "light.a"])
+        await vm.load_suggestions("home_assistant.call_service")
+        assert vm.suggestions["entity_id"] == ["light.a", "light.b"]
+        assert vm.suggestions["service"] == ["toggle", "turn_on", "turn_off"]
+        vm.loadSuggestions("")
+        await asyncio.sleep(0.05)
+        assert vm.suggestions == {}
+        root = engine.rootObjects()[0]
+        assert root.findChild(QObject, "controlList").property("count") == len(rows)
+        await vm.disconnect_device()
+        assert vm.bindableControls == []
+    finally:
+        engine.deleteLater()
+        await studio.stop()
+
+
+async def test_background_updates_do_not_reset_dropdown_selections(
+    qtbot, settings, secrets, platform
+):
+    studio = build_studio(
+        settings=settings, secrets=secrets, platform=platform, plugin_classes=[PcActionsPlugin]
+    )
+    await studio.plugins.start(studio.plugin_classes)
+    studio.scenes.add(Scene("dev", "Developer"))
+    engine, vm = load_engine(studio)
+    try:
+        vm.refresh_plugins()
+        await vm.connect_device()
+        root = engine.rootObjects()[0]
+        boxes = [root.findChild(QObject, n) for n in ("actionPicker", "bindingAction")]
+        for box in boxes:
+            box.setProperty("currentIndex", 2)
+        await studio.bus.publish(MetricsSampled((MetricSample("cpu.usage", 1.0, "%"),)))
+        await vm.load_suggestions("pc.set_volume")
+        row = vm.bindableControls[0]
+        vm.saveBinding(row["serial"], row["control"], row["gesture"], "pc.toggle_mute", "")
+        await studio.scenes.activate("dev")
+        assert [box.property("currentIndex") for box in boxes] == [2, 2]
+    finally:
+        engine.deleteLater()
+        await studio.stop()

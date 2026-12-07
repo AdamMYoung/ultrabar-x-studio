@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import shlex
 from collections.abc import Coroutine
 from dataclasses import replace
 from typing import Any
@@ -20,13 +21,20 @@ from ultrabarx_studio.domain.events import (
     SceneChanged,
     UpdateAvailable,
 )
-from ultrabarx_studio.domain.models import ActionRequest, InstallChannel, Module
+from ultrabarx_studio.domain.models import (
+    ActionRequest,
+    InputEvent,
+    InputKind,
+    InstallChannel,
+    Module,
+    controls_for,
+)
 from ultrabarx_studio.domain.scenes import LAYER_FIELDS, Scene
 from ultrabarx_studio.ui.params import parse_params
 
 PAGES = tuple(
     QT_TRANSLATE_NOOP("StudioViewModel", name)
-    for name in ("Device", "Metrics", "Actions", "Scenes", "Plugins", "Updates")
+    for name in ("Device", "Metrics", "Actions", "Bindings", "Scenes", "Plugins", "Updates")
 )
 """Page names in navigation order; Main.qml reads them from here."""
 
@@ -50,6 +58,9 @@ class StudioViewModel(QObject):
         self._actions: list[dict[str, Any]] = []
         self._action_result = ""
         self._simulation = ""
+        self._binding_status = ""
+        self._suggestions: dict[str, list[str]] = {}
+        self._kinds: dict[str, Module] = {}
         self._update_status = ""
         self._tasks: set[asyncio.Future[None]] = set()
         bus = studio.bus
@@ -139,6 +150,38 @@ class StudioViewModel(QObject):
             "automatic": bool(service.enabled),
             "prerelease": service.prerelease,
         }
+
+    @Property("QVariantList", notify=changed)  # type: ignore[arg-type]
+    def bindableControls(self) -> list[dict[str, Any]]:
+        """One row per control and gesture of the attached modules, with its current binding."""
+        rows = []
+        for module in self._kinds.values():
+            name = module.kind.value.replace("_", " ").title()
+            for control, gestures in controls_for(module.kind).items():
+                for gesture in gestures:
+                    event = InputEvent(module.serial, control, gesture)
+                    request = self._studio.controls.binding_for(event)
+                    rows.append(
+                        {
+                            "serial": module.serial,
+                            "control": control,
+                            "gesture": gesture.value,
+                            "label": f"{name} · {control} · {gesture.value.replace('_', ' ')}",
+                            "action": request.action_id if request else "",
+                            "params": _format_params(request.params) if request else "",
+                        }
+                    )
+        return rows
+
+    @Property(str, notify=changed)  # type: ignore[arg-type]
+    def bindingStatus(self) -> str:
+        """Outcome of the last save, removal or test on the Bindings page."""
+        return self._binding_status
+
+    @Property("QVariantMap", notify=changed)  # type: ignore[arg-type]
+    def suggestions(self) -> dict[str, list[str]]:
+        """Proposed values per parameter name for the action last asked about."""
+        return self._suggestions
 
     @Property(bool, notify=changed)  # type: ignore[arg-type]
     def previewing(self) -> bool:
@@ -287,6 +330,59 @@ class StudioViewModel(QObject):
         self._studio.updates.set_prerelease(enabled)
         self.changed.emit()
 
+    @Slot(str)
+    def loadSuggestions(self, action_id: str) -> None:
+        """Fetch proposed parameter values for an action."""
+        self._spawn(self.load_suggestions(action_id))
+
+    async def load_suggestions(self, action_id: str) -> None:
+        """Awaitable form of :meth:`loadSuggestions`."""
+        found: dict[str, list[str]] = {}
+        registry = self._studio.action_registry
+        if action_id:
+            for spec in registry.params_for(action_id):
+                values = list(spec.choices) or await registry.suggestions(action_id, spec.name)
+                if values:
+                    found[spec.name] = values
+        self._suggestions = found
+        self.changed.emit()
+
+    @Slot(str, str, str, str, str)
+    def saveBinding(
+        self, serial: str, control: str, gesture: str, action_id: str, params_text: str
+    ) -> None:
+        """Bind a gesture to an action with ``key=value`` parameters."""
+        try:
+            event = InputEvent(serial, control, InputKind(gesture))
+            self._studio.controls.bind(event, ActionRequest(action_id, parse_params(params_text)))
+        except Exception as exc:
+            self._binding_status = self.tr("Could not save: {}").format(exc)
+        else:
+            self._binding_status = self.tr("Saved.")
+        self.changed.emit()
+
+    @Slot(str, str, str)
+    def removeBinding(self, serial: str, control: str, gesture: str) -> None:
+        """Remove a gesture's binding."""
+        self._studio.controls.unbind(InputEvent(serial, control, InputKind(gesture)))
+        self._binding_status = self.tr("Removed.")
+        self.changed.emit()
+
+    @Slot(str, str)
+    def testBinding(self, action_id: str, params_text: str) -> None:
+        """Run the action being edited without saving it."""
+        self._spawn(self.test_binding(action_id, params_text))
+
+    async def test_binding(self, action_id: str, params_text: str) -> None:
+        """Awaitable form of :meth:`testBinding`."""
+        try:
+            await self._studio.controls.run(ActionRequest(action_id, parse_params(params_text)))
+        except Exception as exc:
+            self._binding_status = self.tr("Test failed: {}").format(exc)
+        else:
+            self._binding_status = self.tr("Test ran.")
+        self.changed.emit()
+
     @Slot(str, str)
     def runAction(self, action_id: str, params_text: str) -> None:
         """Run an action with ``key=value`` parameters typed by the user."""
@@ -363,10 +459,12 @@ class StudioViewModel(QObject):
     def _on_disconnected(self, _: DeviceDisconnected) -> None:
         self._connected = False
         self._modules = []
+        self._kinds = {}
         self._set_status(self.tr("Not connected"))
 
     def _on_modules(self, event: ModulesChanged) -> None:
         self._modules = [_module_row(m) for m in event.modules]
+        self._kinds = {m.serial: m for m in event.modules}
         self.changed.emit()
 
     def _on_metrics(self, event: MetricsSampled) -> None:
@@ -391,3 +489,7 @@ def _scene_row(scene: Scene) -> dict[str, Any]:
         "hold": scene.hold_minutes,
         "fields": [{"field": f, "overridden": f in scene.overrides} for f in LAYER_FIELDS],
     }
+
+
+def _format_params(params: dict[str, str]) -> str:
+    return shlex.join(f"{key}={value}" for key, value in params.items())

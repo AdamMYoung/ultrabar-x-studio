@@ -24,3 +24,11 @@ def test_module_capabilities_and_product_id_lookup():
     assert Module("s", ModuleKind.DOT_KEY).capabilities.buttons == 3
     assert kind_for_product_id(1, {1: ModuleKind.DOT_KEY}) == ModuleKind.DOT_KEY
     assert kind_for_product_id(999) == ModuleKind.UNKNOWN
+
+
+def test_controls_follow_module_capabilities():
+    from ultrabarx_studio.domain.models import InputKind, ModuleKind, controls_for
+
+    assert list(controls_for(ModuleKind.DOT_KEY)) == ["key1", "key2", "key3"]
+    assert InputKind.TURN_CW in controls_for(ModuleKind.KNOB_KEY)["knob"]
+    assert controls_for(ModuleKind.SENSE_CUBE) == {}

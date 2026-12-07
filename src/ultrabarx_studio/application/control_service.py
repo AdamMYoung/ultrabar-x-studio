@@ -51,6 +51,17 @@ class ActionRegistry:
             if value and spec.choices and value not in spec.choices:
                 raise ActionError(f"Invalid value for {spec.name}: {value}")
 
+    async def suggestions(self, action_id: str, param: str) -> list[str]:
+        """Values an action proposes for ``param`` via an optional async ``suggest`` method."""
+        suggest = getattr(self.get(action_id), "suggest", None)
+        if suggest is None:
+            return []
+        try:
+            return [str(v) for v in await suggest(param)]
+        except Exception:
+            _log.warning("action_suggest_failed", action=action_id, exc_info=True)
+            return []
+
     def all(self) -> list[ActionHandler]:
         """Every registered action, sorted by id."""
         return [self._handlers[k] for k in sorted(self._handlers)]
@@ -72,6 +83,10 @@ class ControlService:
         self._settings.set(
             _NAMESPACE, binding_key(event), {"action": request.action_id, "params": request.params}
         )
+
+    def unbind(self, event: InputEvent) -> None:
+        """Remove the binding of a gesture, if any."""
+        self._settings.set(_NAMESPACE, binding_key(event), None)
 
     def binding_for(self, event: InputEvent) -> ActionRequest | None:
         """Return the binding for a gesture, if any."""

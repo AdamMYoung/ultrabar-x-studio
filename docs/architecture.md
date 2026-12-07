@@ -73,7 +73,7 @@ ADR 0006 moves the UI to Qt Quick. `ui/viewmodel.py` (`StudioViewModel`) is a `Q
 
 ### Shell: scene switcher and command bar
 
-The QML shell shows a scene switcher (Base plus every scene), a preview banner with Keep/Revert while `SceneService.previewing`, and a command bar (Ctrl/Cmd+K) listing pages, scenes and actions from `StudioViewModel.commands`. Ctrl+1..5 jump to pages. `SceneService.preview` now marks itself as previewing before it publishes `SceneChanged`, so listeners see the right state. The draft-mode banner waits for S05.
+The QML shell shows a scene switcher (Base plus every scene), a preview banner with Keep/Revert while `SceneService.previewing`, and a command bar (Ctrl/Cmd+K) listing pages, scenes and actions from `StudioViewModel.commands`. Ctrl+1..7 jump to pages. `SceneService.preview` now marks itself as previewing before it publishes `SceneChanged`, so listeners see the right state. The draft-mode banner waits for S05.
 
 The Scenes page lists scenes in priority order with trigger summary, hold time and per-field Overridden/Inherited state, and offers raise/lower, preview, copy, delete, capture-from-current and a trigger simulator that shows `decide`'s explanation. Editing a scene's fields, triggers and enter actions in the UI is not built yet.
 
@@ -91,3 +91,7 @@ Start at login is the `Autostart` port (`Studio.autostart`): an XDG autostart `.
 - `make translations` refreshes `ui/i18n/ubx_template.ts`. To add a language, copy it to `ubx_<code>.ts`, translate it and compile it with `pyside6-lrelease` to `ubx_<code>.qm`; the launcher loads the file matching the system locale. No translations ship yet.
 - A High contrast switch (setting `ui.high_contrast`) swaps the `Theme` palette. Rail buttons show a focus ring for keyboard users, and the window palette is derived from the theme so standard controls stay readable.
 - Not translated: text that comes from plugins, devices, scene field names, trigger kinds and the trigger-decision explanations produced by the domain layer.
+
+## Bindings editor
+
+The Qt Quick Bindings page lists every control and gesture of the attached modules (`domain.controls_for`), and saves, tests and removes bindings through `ControlService`. Control names (`key1`.., `knob`) are provisional until the real device's events are decoded (L01/L06). An action can offer values for a parameter with an optional `async suggest(param) -> list[str]` method, read through `ActionRegistry.suggestions`; the Home Assistant actions use it to list allowed entities, so the page needs no knowledge of Home Assistant.

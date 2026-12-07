@@ -31,6 +31,10 @@ class CallService:
         """Bind to the plugin that owns the client."""
         self._plugin = plugin
 
+    async def suggest(self, param: str) -> list[str]:
+        """Offer the allowed entities for ``entity_id``."""
+        return sorted(self._plugin.allowed()) if param == "entity_id" else []
+
     async def run(self, params: dict[str, str]) -> None:
         """Call ``params['service']`` on ``params['entity_id']`` if the entity is allowed."""
         entity_id = params.get("entity_id", "")
@@ -48,6 +52,10 @@ class SetLevel:
     def __init__(self, plugin: HomeAssistantPlugin) -> None:
         """Bind to the plugin that owns the client."""
         self._plugin = plugin
+
+    async def suggest(self, param: str) -> list[str]:
+        """Offer the allowed entities for ``entity_id``."""
+        return sorted(self._plugin.allowed()) if param == "entity_id" else []
 
     async def run(self, params: dict[str, str]) -> None:
         """Set the level on an allowed entity."""
@@ -73,6 +81,10 @@ class AdjustLevel:
     def __init__(self, plugin: HomeAssistantPlugin) -> None:
         """Bind to the plugin that owns the client."""
         self._plugin = plugin
+
+    async def suggest(self, param: str) -> list[str]:
+        """Offer the allowed entities for ``entity_id``."""
+        return sorted(self._plugin.allowed()) if param == "entity_id" else []
 
     async def run(self, params: dict[str, str]) -> None:
         """Change the level of an allowed entity by ``step``."""

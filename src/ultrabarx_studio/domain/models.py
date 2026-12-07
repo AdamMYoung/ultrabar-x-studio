@@ -158,3 +158,27 @@ class ReleaseInfo:
     assets: tuple[ReleaseAsset, ...] = ()
     prerelease: bool = False
     url: str = ""
+
+
+class InstallChannel(StrEnum):
+    """How this copy of Studio was installed, which decides how it can be updated."""
+
+    FLATPAK = "flatpak"
+    FROZEN_INSTALLER = "installer"
+    PYPI = "pypi"
+    DEV = "dev"
+
+    @property
+    def can_self_install(self) -> bool:
+        """True only for the packaged installers; everything else is notify-only."""
+        return self is InstallChannel.FROZEN_INSTALLER
+
+    @property
+    def upgrade_hint(self) -> str:
+        """What to tell the user when a newer version exists (empty for dev checkouts)."""
+        return {
+            InstallChannel.FLATPAK: "Run: flatpak update",
+            InstallChannel.FROZEN_INSTALLER: "Studio can download and install this update.",
+            InstallChannel.PYPI: "Run: uv tool upgrade ultrabarx-studio",
+            InstallChannel.DEV: "",
+        }[self]

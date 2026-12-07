@@ -9,7 +9,7 @@ import structlog
 from packaging.version import InvalidVersion, Version
 
 from ultrabarx_studio.domain.events import UpdateAvailable
-from ultrabarx_studio.domain.models import ReleaseInfo
+from ultrabarx_studio.domain.models import InstallChannel, ReleaseInfo
 from ultrabarx_studio.domain.ports import EventBus, SettingsStore, UpdateSource
 
 _log = structlog.get_logger(__name__)
@@ -29,9 +29,15 @@ class UpdateService:
     """Looks for a newer release on start and then periodically."""
 
     def __init__(
-        self, source: UpdateSource, settings: SettingsStore, bus: EventBus, current: str
+        self,
+        source: UpdateSource,
+        settings: SettingsStore,
+        bus: EventBus,
+        current: str,
+        channel: InstallChannel = InstallChannel.PYPI,
     ) -> None:
-        """``current`` is the running version string."""
+        """``current`` is the running version string; ``channel`` is how Studio was installed."""
+        self.channel = channel
         self._source = source
         self._settings = settings
         self._bus = bus
@@ -46,8 +52,10 @@ class UpdateService:
 
     @property
     def enabled(self) -> bool:
-        """False when the user turned checking off."""
-        return bool(self._settings.get(NAMESPACE, "check", True))
+        """False when the user turned checking off, and always for development checkouts."""
+        return self.channel is not InstallChannel.DEV and bool(
+            self._settings.get(NAMESPACE, "check", True)
+        )
 
     @property
     def prerelease(self) -> bool:

@@ -82,3 +82,11 @@ async def test_periodic_loop_checks_and_stops(bus, settings):
     assert source.calls >= 2
     await service.stop()
     await service.stop()
+
+
+async def test_dev_checkouts_never_check(bus, settings, seen):
+    from ultrabarx_studio.domain.models import InstallChannel
+
+    source = FakeSource(rel("9.0.0"))
+    service = UpdateService(source, settings, bus, "0.1.0", InstallChannel.DEV)
+    assert await service.check() is None and source.calls == 0 and seen == []

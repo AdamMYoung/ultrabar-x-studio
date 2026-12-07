@@ -22,7 +22,6 @@ from ultrabarx_studio.domain.models import (
     InputKind,
     MetricSample,
     Module,
-    ModuleKind,
 )
 from ultrabarx_studio.domain.scenes import (
     CORE_SLOTS,
@@ -32,6 +31,7 @@ from ultrabarx_studio.domain.scenes import (
     with_key,
     with_slot,
 )
+from ultrabarx_studio.ui.names import module_name
 from ultrabarx_studio.ui.params import parse_params
 
 LOG_LENGTH = 20
@@ -111,7 +111,7 @@ class BarViewModel(QObject):
                 {
                     "serial": module.serial,
                     "kind": module.kind.value,
-                    "name": self._module_name(module.kind),
+                    "name": module_name(module.kind),
                     "online": module.online,
                     "keys": keys,
                     "knob": self._title(self._request_for(layer, module.serial, "knob"))
@@ -178,7 +178,7 @@ class BarViewModel(QObject):
         control = "knob" if kind == "knob" else f"key{index + 1}"
         request = self._request_for(layer, serial, control)
         module = next((m for m in self._modules if m.serial == serial), None)
-        name = self._module_name(module.kind) if module else serial
+        name = module_name(module.kind) if module else serial
         title = (
             self.tr("{} knob press").format(name)
             if kind == "knob"
@@ -269,16 +269,6 @@ class BarViewModel(QObject):
         except Exception:  # its plugin is not loaded
             return request.action_id
 
-    def _module_name(self, kind: ModuleKind) -> str:
-        return {
-            ModuleKind.DOT_KEY: "DotKey",
-            ModuleKind.KNOB_KEY: "KnobKey",
-            ModuleKind.VIVO_CUBE: "VivoCube",
-            ModuleKind.SENSE_CUBE: "SenseCube",
-            ModuleKind.PC_BOOT_CARD: self.tr("PC boot card"),
-            ModuleKind.EXTERNAL_SCREEN: self.tr("External screen"),
-        }.get(kind, self.tr("Unknown module"))
-
     def _on_modules(self, event: ModulesChanged) -> None:
         self._modules = tuple(event.modules)
         self.refresh()
@@ -296,7 +286,7 @@ class BarViewModel(QObject):
     def _on_gesture(self, handled: GestureHandled) -> None:
         event = handled.event
         module = next((m for m in self._modules if m.serial == event.module_serial), None)
-        name = self._module_name(module.kind) if module else event.module_serial
+        name = module_name(module.kind) if module else event.module_serial
         if not handled.action_id:
             result = self.tr("nothing bound")
         elif handled.error:

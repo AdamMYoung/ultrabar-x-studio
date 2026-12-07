@@ -36,6 +36,7 @@ from ultrabarx_studio.domain.models import (
     controls_for,
 )
 from ultrabarx_studio.domain.scenes import LAYER_FIELDS, Scene
+from ultrabarx_studio.ui.names import module_name
 from ultrabarx_studio.ui.params import parse_params
 
 PLANNED = ("Philips Hue", "Sonos", "Spotify", "OBS Studio")
@@ -81,7 +82,12 @@ class StudioViewModel(QObject):
         self._binding_status = ""
         self._captured = -1
         self._integration_status = ""
+        self._integration_busy = False
+        self._integration_failed = False
+        self._binding_failed = False
+        self._action_failed = False
         self._resources: list[dict[str, Any]] = []
+        self._resources_state = "idle"
         self._capturing = False
         self._suggestions: dict[str, list[str]] = {}
         self._kinds: dict[str, Module] = {}
@@ -225,7 +231,8 @@ class StudioViewModel(QObject):
         """One row per control and gesture of the attached modules, with its current binding."""
         rows = []
         for module in self._kinds.values():
-            name = module.kind.value.replace("_", " ").title()
+            name = module_name(module.kind)
+            active = self._studio.scenes.active_id
             for control, gestures in controls_for(module.kind).items():
                 for gesture in gestures:
                     event = InputEvent(module.serial, control, gesture)
@@ -238,9 +245,50 @@ class StudioViewModel(QObject):
                             "label": f"{name} · {control} · {gesture.value.replace('_', ' ')}",
                             "action": request.action_id if request else "",
                             "params": _format_params(request.params) if request else "",
+                            "who": f"{name} · {control}",
+                            "gestureText": gesture.value.replace("_", " "),
+                            "title": self._action_title(request.action_id) if request else "",
+                            "replacedBy": self._studio.scenes.get(active).name
+                            if active and self._studio.scenes.request_for(event)
+                            else "",
                         }
                     )
         return rows
+
+    def _action_title(self, action_id: str) -> str:
+        return next((a["title"] for a in self._actions if a["id"] == action_id), action_id)
+
+    @Property(bool, notify=changed)  # type: ignore[arg-type]
+    def bindingFailed(self) -> bool:
+        """True when :attr:`bindingStatus` reports a failure."""
+        return self._binding_failed
+
+    @Property(bool, notify=changed)  # type: ignore[arg-type]
+    def actionFailed(self) -> bool:
+        """True when the last one-off action failed."""
+        return self._action_failed
+
+    @Property(bool, notify=changed)  # type: ignore[arg-type]
+    def integrationBusy(self) -> bool:
+        """True while a connection test or search is running."""
+        return self._integration_busy or self._resources_state == "loading"
+
+    @Property(bool, notify=changed)  # type: ignore[arg-type]
+    def integrationFailed(self) -> bool:
+        """True when :attr:`integrationStatus` reports a failure."""
+        return self._integration_failed
+
+    @Property(str, notify=changed)  # type: ignore[arg-type]
+    def resourcesState(self) -> str:
+        """``idle``, ``loading``, ``empty``, ``results`` or ``error``."""
+        return self._resources_state
+
+    @Slot()
+    def clearIntegrationState(self) -> None:
+        """Forget the last result and search; another integration was chosen."""
+        self._integration_status, self._integration_failed = "", False
+        self._resources, self._resources_state = [], "idle"
+        self.changed.emit()
 
     @Property(str, notify=changed)  # type: ignore[arg-type]
     def bindingStatus(self) -> str:
@@ -519,15 +567,16 @@ class StudioViewModel(QObject):
             self._studio.controls.bind(event, ActionRequest(action_id, parse_params(params_text)))
         except Exception as exc:
             self._binding_status = self.tr("Could not save: {}").format(exc)
+            self._binding_failed = True
         else:
-            self._binding_status = self.tr("Saved.")
+            self._binding_status, self._binding_failed = self.tr("Saved."), False
         self.changed.emit()
 
     @Slot(str, str, str)
     def removeBinding(self, serial: str, control: str, gesture: str) -> None:
         """Remove a gesture's binding."""
         self._studio.controls.unbind(InputEvent(serial, control, InputKind(gesture)))
-        self._binding_status = self.tr("Removed.")
+        self._binding_status, self._binding_failed = self.tr("Removed."), False
         self.changed.emit()
 
     @Slot()
@@ -544,6 +593,7 @@ class StudioViewModel(QObject):
         """Awaitable form of :meth:`captureControl`."""
         self._capturing = True
         self._binding_status = self.tr("Press or turn a control on the device...")
+        self._binding_failed = False
         self.changed.emit()
         event = await self._studio.controls.capture(timeout)
         if self._studio.controls.capturing:
@@ -576,8 +626,9 @@ class StudioViewModel(QObject):
             await self._studio.controls.run(ActionRequest(action_id, parse_params(params_text)))
         except Exception as exc:
             self._binding_status = self.tr("Test failed: {}").format(exc)
+            self._binding_failed = True
         else:
-            self._binding_status = self.tr("Test ran.")
+            self._binding_status, self._binding_failed = self.tr("Test ran."), False
         self.changed.emit()
 
     @Slot()
@@ -599,10 +650,16 @@ class StudioViewModel(QObject):
             integration.configure_fields({k: str(v) for k, v in values.items()})
         except Exception as exc:
             self._integration_status = self.tr("Could not save: {}").format(exc)
+            self._integration_failed = True
         else:
             self._integration_status = self.tr("Testing...")
+            self._integration_busy, self._integration_failed = True, False
             self.changed.emit()
-            problem = await integration.test_connection()
+            try:
+                problem = await integration.test_connection()
+            finally:
+                self._integration_busy = False
+            self._integration_failed = bool(problem)
             self._integration_status = (
                 self.tr("Test failed: {}").format(problem) if problem else self.tr("Connected.")
             )
@@ -615,7 +672,8 @@ class StudioViewModel(QObject):
         if integration is None:
             return
         integration.disconnect_service()
-        self._resources = []
+        self._resources, self._resources_state = [], "idle"
+        self._integration_failed = False
         self._integration_status = self.tr("Disconnected.")
         self.changed.emit()
 
@@ -629,12 +687,16 @@ class StudioViewModel(QObject):
         integration = self._studio.plugins.integration(plugin_id)
         if integration is None:
             return
+        self._resources_state = "loading"
+        self.changed.emit()
         try:
             found = await integration.resources(query)
         except Exception as exc:
             self._integration_status = self.tr("Search failed: {}").format(exc)
-            self._resources = []
+            self._integration_failed = True
+            self._resources, self._resources_state = [], "error"
         else:
+            self._resources_state = "results" if found else "empty"
             allowed = integration.allowed()
             self._resources = [
                 {"id": r.id, "name": r.name, "allowed": r.id in allowed} for r in found
@@ -666,7 +728,9 @@ class StudioViewModel(QObject):
             await self._studio.controls.run(request)
         except Exception as exc:
             self._action_result = self.tr("Failed: {}").format(exc)
+            self._action_failed = True
         else:
+            self._action_failed = False
             self._action_result = self.tr("Ran {}").format(action_id)
         self.changed.emit()
 
@@ -811,7 +875,7 @@ class StudioViewModel(QObject):
 
 def _module_row(module: Module) -> dict[str, Any]:
     return {
-        "name": module.kind.value.replace("_", " ").title(),
+        "name": module_name(module.kind),
         "serial": module.serial,
         "online": module.online,
     }

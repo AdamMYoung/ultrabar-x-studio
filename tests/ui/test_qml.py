@@ -375,6 +375,7 @@ async def test_bindings_editor_round_trips_through_the_control_service(
                 break
             await asyncio.sleep(0.01)
         assert vm.bindingStatus.startswith("Test failed")
+        assert vm.bindingFailed
 
         studio.settings.set("plugin.home_assistant", "allowed", ["light.b", "light.a"])
         await vm.load_suggestions("home_assistant.call_service")
@@ -530,6 +531,9 @@ async def test_integrations_catalogue_allow_list_usage_and_reconnect(
         assert vm.integrationStatus == "Test failed: token expired"
         await vm.search_resources("home_assistant", "x")
         assert vm.integrationStatus == "Search failed: offline" and vm.resources == []
+        assert vm.integrationFailed and vm.resourcesState == "error" and not vm.integrationBusy
+        vm.clearIntegrationState()
+        assert vm.integrationStatus == "" and vm.resourcesState == "idle"
 
         vm.disconnectIntegration("home_assistant")
         assert vm.integrationStatus == "Disconnected."
@@ -717,3 +721,69 @@ async def test_a_dropped_link_shows_the_offline_banner(studio):
         assert not vm.reconnecting and banner.property("shown") is False
     finally:
         engine.deleteLater()
+
+
+async def test_binding_rows_say_what_runs_and_what_a_scene_replaces(settings, secrets, platform):
+    studio = build_studio(
+        settings=settings, secrets=secrets, platform=platform, plugin_classes=[PcActionsPlugin]
+    )
+    await studio.plugins.start(studio.plugin_classes)
+    vm = StudioViewModel(studio)
+    try:
+        vm.refresh_plugins()
+        await vm.connect_device()
+        row = vm.bindableControls[0]
+        assert (row["title"], row["replacedBy"], row["gestureText"]) == ("", "", "press")
+        vm.saveBinding(row["serial"], row["control"], row["gesture"], "pc.toggle_mute", "")
+        assert vm.bindableControls[0]["title"] and not vm.bindingFailed
+        studio.scenes.add(
+            Scene("q", "Quiet", {"keys": {row["serial"]: (ActionRequest("pc.toggle_mute"),)}})
+        )
+        await studio.scenes.activate("q")
+        assert vm.bindableControls[0]["replacedBy"] == "Quiet"
+        await vm.run_action("pc.open_url", "")
+        assert vm.actionFailed
+        await vm.run_action("nope", "x")
+        assert vm.actionFailed
+    finally:
+        await studio.stop()
+
+
+class SlowIntegration:
+    """Answers only when told to, so the in-progress states can be observed."""
+
+    def __init__(self):
+        self.release = asyncio.Event()
+
+    def configure_fields(self, values):
+        pass
+
+    async def test_connection(self):
+        await self.release.wait()
+        return ""
+
+    async def resources(self, query):
+        await self.release.wait()
+        return []
+
+    def allowed(self):
+        return set()
+
+
+async def test_integration_tests_and_searches_show_progress_then_a_result(studio, monkeypatch):
+    slow = SlowIntegration()
+    monkeypatch.setattr(studio.plugins, "integration", lambda _: slow)
+    vm = StudioViewModel(studio)
+    testing = asyncio.create_task(vm.connect_integration("x", {}))
+    await asyncio.sleep(0.01)
+    assert vm.integrationBusy and vm.integrationStatus == "Testing..."
+    slow.release.set()
+    await testing
+    assert not vm.integrationBusy and not vm.integrationFailed
+    slow.release.clear()
+    searching = asyncio.create_task(vm.search_resources("x", ""))
+    await asyncio.sleep(0.01)
+    assert vm.integrationBusy and vm.resourcesState == "loading"
+    slow.release.set()
+    await searching
+    assert vm.resourcesState == "empty" and not vm.integrationBusy

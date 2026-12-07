@@ -135,3 +135,7 @@ PyInstaller runs `ui/main.py` as a script, so it must keep its `__main__` guard.
 ## Scenes page
 
 A list (the Base, then scenes in priority order) beside the selected setup. `SceneCard` shows a `MiniBar` thumbnail drawn from `barModel.miniature(sceneId)` with the same `Aluminium` housing as the Bar page, trigger chips and the active badge. The editor is inline (`SceneEditor.qml`), deletion is undone from the header, and "Edit on the bar" activates the setup and opens the Bar page. Creating a scene is capture-the-current-setup or a template.
+
+## Automate and Integrations
+
+Keys and knobs lists every gesture as a row (control, gesture, what it runs, Test) with the editor beside it; a row says when the active scene replaces it or an integration needs reconnecting, and picking by pressing pulses while waiting and flashes the chosen row. Integrations is a card catalogue with the detail below. `StudioViewModel` exposes outcomes as state, not as text to be parsed: `bindingFailed`, `actionFailed`, `integrationBusy`, `integrationFailed` and `resourcesState` (`idle`, `loading`, `empty`, `results`, `error`). Choosing another integration clears the previous one's result and search. Module names come from `ui/names.py`.

@@ -140,7 +140,7 @@ async def test_disconnect_clears_modules_and_key_selection(studio, bar):
 async def test_modules_without_controls_and_missing_plugins(studio, bar):
     modules = (Module("V1", ModuleKind.VIVO_CUBE), Module("U1", ModuleKind.UNKNOWN))
     await studio.bus.publish(ModulesChanged(modules))
-    assert [m["name"] for m in bar.modules] == ["VivoCube", "Unknown module"]
+    assert [m["name"] for m in bar.modules] == ["VivoCube", "Unknown"]
     assert bar.modules[0]["keys"] == [] and bar.modules[0]["knob"] == ""
     assert bar._title(ActionRequest("gone.x")) == "gone.x"
 

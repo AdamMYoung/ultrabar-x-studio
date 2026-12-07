@@ -4,6 +4,7 @@ import QtQuick.Layouts
 Item {
     id: automate
     property string tab: "controls"
+    signal navigate(string key)
 
     ColumnLayout {
         anchors.fill: parent
@@ -26,7 +27,7 @@ Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
             currentIndex: automate.tab === "run" ? 1 : 0
-            BindingsPage {}
+            BindingsPage { onNavigate: key => automate.navigate(key) }
             ActionsPage {}
         }
     }

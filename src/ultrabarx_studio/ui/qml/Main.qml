@@ -139,7 +139,7 @@ ApplicationWindow {
 
                     BarPage { onNavigate: key => window.show(key) }
                     ScenesPage { onNavigate: key => window.show(key) }
-                    AutomatePage { id: automate }
+                    AutomatePage { id: automate; onNavigate: key => window.show(key) }
                     IntegrationsPage {}
                     PluginsPage {}
                     MetricsPage {}

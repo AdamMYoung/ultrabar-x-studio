@@ -6,7 +6,7 @@ import ".."
 T.ItemDelegate {
     id: control
     implicitWidth: implicitContentWidth + leftPadding + rightPadding
-    implicitHeight: 38
+    implicitHeight: Math.max(38, implicitContentHeight + topPadding + bottomPadding)
     leftPadding: 12
     rightPadding: 12
     hoverEnabled: true

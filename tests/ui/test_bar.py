@@ -56,7 +56,7 @@ async def test_preview_follows_modules_and_live_metrics(studio, bar):
 
 async def test_base_press_edits_are_bindings(studio, bar):
     bar.select("key", DOT, 0)
-    assert bar.inspector["title"] == "DotKey key 1" and bar.inspector["action"] == ""
+    assert bar.inspector["title"] == "DotKey large key" and bar.inspector["action"] == ""
     bar.setAction("pc.toggle_mute", "")
     assert bar.inspector["action"] == "pc.toggle_mute"
     assert studio.controls.binding_for(InputEvent(DOT, "key1", InputKind.PRESS)) is not None

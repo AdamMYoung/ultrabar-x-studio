@@ -118,41 +118,58 @@ Item {
                             delegate: ModuleBody {
                                 id: module
                                 required property var modelData
+                                // A DotKey is two small keys stacked beside a large one; a
+                                // KnobKey is a key in the middle of a dial.
+                                readonly property bool dot: modelData.kind === "dot_key"
+                                readonly property bool knob: modelData.hasKnob
                                 name: modelData.name
                                 online: modelData.online
-                                bodyWidth: modelData.keys.length > 1 ? 70 * modelData.keys.length + 20
-                                           : modelData.hasKnob ? 170 : 128
+                                bodyWidth: dot ? 200 : knob ? 140 : modelData.keys.length > 1
+                                           ? 70 * modelData.keys.length + 20 : 128
                                 Layout.alignment: Qt.AlignTop
 
-                                RowLayout {
-                                    anchors.fill: parent
+                                BarTarget {
+                                    objectName: "knob_" + module.modelData.serial
+                                    visible: module.knob
+                                    round: true
+                                    textAtBottom: true
+                                    anchors.centerIn: parent
+                                    width: 108
+                                    height: 108
+                                    caption: module.modelData.knob || qsTr("dial")
+                                    selected: page.isSelected("knob", module.modelData.serial, 0)
+                                    onClicked: barModel.select("knob", module.modelData.serial, 0)
+                                }
+
+                                GridLayout {
+                                    anchors.fill: module.knob ? undefined : parent
                                     anchors.margins: 8
-                                    spacing: 6
+                                    anchors.centerIn: module.knob ? parent : undefined
+                                    columns: module.dot ? 2 : Math.max(1, module.modelData.keys.length)
+                                    rowSpacing: 6
+                                    columnSpacing: 6
                                     Repeater {
                                         model: module.modelData.keys
                                         delegate: BarTarget {
                                             required property string modelData
                                             required property int index
+                                            // DotKey key order as the hardware numbers it.
+                                            readonly property var dotNames: [qsTr("large"), qsTr("bottom"), qsTr("top")]
                                             objectName: "key_" + module.modelData.serial + "_" + index
-                                            Layout.fillWidth: true
-                                            Layout.fillHeight: true
-                                            Layout.preferredWidth: 1
+                                            round: module.knob
+                                            Layout.row: module.dot && index === 1 ? 1 : 0
+                                            Layout.column: module.dot ? (index === 0 ? 1 : 0) : index
+                                            Layout.rowSpan: module.dot && index === 0 ? 2 : 1
+                                            Layout.fillWidth: !module.knob
+                                            Layout.fillHeight: !module.knob
+                                            Layout.preferredWidth: module.knob ? 58 : module.dot && index === 0 ? 100 : 70
+                                            Layout.preferredHeight: module.knob ? 58 : module.dot && index !== 0 ? 40 : 80
                                             detail: modelData || "+"
-                                            caption: qsTr("key %1").arg(index + 1)
+                                            caption: module.dot ? dotNames[index]
+                                                     : module.knob ? qsTr("key") : qsTr("key %1").arg(index + 1)
                                             selected: page.isSelected("key", module.modelData.serial, index)
                                             onClicked: barModel.select("key", module.modelData.serial, index)
                                         }
-                                    }
-                                    BarTarget {
-                                        objectName: "knob_" + module.modelData.serial
-                                        visible: module.modelData.hasKnob
-                                        round: true
-                                        Layout.preferredWidth: 76
-                                        Layout.preferredHeight: 76
-                                        detail: module.modelData.knob || "+"
-                                        caption: qsTr("dial")
-                                        selected: page.isSelected("knob", module.modelData.serial, 0)
-                                        onClicked: barModel.select("knob", module.modelData.serial, 0)
                                     }
                                 }
                                 UText {
@@ -187,7 +204,7 @@ Item {
             UText {
                 visible: activityList.count === 0
                 role: "muted"
-                text: qsTr("Press a key or turn the knob to see what it runs.")
+                text: qsTr("Press a key or turn the dial to see what it runs.")
             }
             ListView {
                 id: activityList

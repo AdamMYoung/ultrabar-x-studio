@@ -10,9 +10,15 @@ import re
 from dataclasses import dataclass
 from enum import IntEnum
 
+from ultrabarx_studio.domain.models import Module, kind_for_product_id
+
 FROM_MODULE = 0x400
 """Set in the CAN id of frames a module sends; clear in frames the Core sends to it."""
 INPUT_COMMAND = 0x22
+ANNOUNCE_COMMANDS = (0x09, 0x10)
+"""A module joining, and a module that has just powered up."""
+OFFLINE_AFTER = 15.0
+"""Seconds of silence before a module counts as offline; the Core checks about every 5."""
 _HEADER = 8
 _CANDUMP = re.compile(r"^\s*<0x([0-9a-fA-F]{1,8})>\s+\[(\d)\]((?:\s+[0-9a-fA-F]{2})*)\s*$")
 
@@ -125,3 +131,49 @@ def turn_delta(message: Message) -> int | None:
     if not _is_input(message) or message.data[4] != 0:
         return None
     return int.from_bytes(message.data[2:4], "big", signed=True) or None
+
+
+def announcement(message: Message) -> tuple[str, int] | None:
+    """``(serial, product id)`` from a module saying who it is, else ``None``."""
+    data = message.data
+    if not message.from_module or message.command not in ANNOUNCE_COMMANDS or len(data) < 12:
+        return None
+    return data[:8].hex().upper(), int.from_bytes(data[8:12], "big")
+
+
+class ModuleTracker:
+    """Which modules are attached, learnt from listening to the bus.
+
+    A module that joined before listening began is not listed until it announces itself again:
+    its replies carry only an address.
+    """
+
+    def __init__(self) -> None:
+        """Start knowing no modules."""
+        self._known: dict[int, tuple[str, int]] = {}
+        self._seen: dict[int, float] = {}
+
+    def observe(self, message: Message, now: float) -> None:
+        """Take note of a message received at ``now`` (a monotonic time in seconds)."""
+        if not message.from_module:
+            return
+        self._seen[message.address] = now
+        found = announcement(message)
+        if found is not None:
+            # A module moved to a new address must not be listed twice.
+            for address, (serial, _) in list(self._known.items()):
+                if serial == found[0] and address != message.address:
+                    del self._known[address]
+            self._known[message.address] = found
+
+    def modules(self, now: float) -> list[Module]:
+        """Every module identified so far, in address order."""
+        return [
+            Module(
+                serial,
+                kind_for_product_id(product),
+                online=now - self._seen[address] <= OFFLINE_AFTER,
+                product_id=product,
+            )
+            for address, (serial, product) in sorted(self._known.items())
+        ]

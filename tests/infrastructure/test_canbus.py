@@ -4,10 +4,13 @@ import random
 
 import pytest
 
+from ultrabarx_studio.domain.models import ModuleKind
 from ultrabarx_studio.infrastructure.transport.canbus import (
     KeyState,
     Message,
     MessageAssembler,
+    ModuleTracker,
+    announcement,
     crc8,
     key_report,
     parse_candump,
@@ -111,3 +114,41 @@ def test_random_frames_never_raise():
 )
 def test_other_output_lines_are_ignored(line):
     assert parse_candump(line) is None
+
+
+def join(address, serial, product, command=0x09):
+    """A made-up announcement in the recorded layout."""
+    data = bytes.fromhex(serial) + product.to_bytes(4, "big") + bytes([0, 0, 0, address])
+    return Message(address, True, False, 0, command, 0, data)
+
+
+def test_announcements_name_the_module_and_its_kind():
+    tracker = ModuleTracker()
+    tracker.observe(join(0x72, "00000000000000A1", 0x10000001, command=0x10), now=0)
+    tracker.observe(join(0x0D, "00000000000000B2", 0x10000002), now=1)
+    tracker.observe(join(0x30, "00000000000000C3", 0xDEAD), now=1)
+    assert [(m.serial[-2:], m.kind, m.online) for m in tracker.modules(now=2)] == [
+        ("B2", ModuleKind.KNOB_KEY, True),
+        ("C3", ModuleKind.UNKNOWN, True),
+        ("A1", ModuleKind.DOT_KEY, True),
+    ]
+
+
+def test_modules_go_offline_when_silent_and_come_back_when_they_reply():
+    tracker = ModuleTracker()
+    tracker.observe(join(0x72, "00000000000000A1", 0x10000001), now=0)
+    assert not tracker.modules(now=20)[0].online
+    tracker.observe(Message(0x72, True, True, 0, 0x0A, 1), now=21)
+    assert tracker.modules(now=22)[0].online
+    tracker.observe(Message(0x72, False, False, 0, 0x0A, 2), now=60)  # the Core asking
+    assert not tracker.modules(now=60)[0].online
+
+
+def test_unidentified_and_moved_modules():
+    tracker = ModuleTracker()
+    tracker.observe(Message(0x05, True, True, 0, 0x0A, 1), now=0)  # replies only
+    assert tracker.modules(now=0) == []
+    tracker.observe(join(0x72, "00000000000000A1", 0x10000001), now=0)
+    tracker.observe(join(0x11, "00000000000000A1", 0x10000001), now=1)
+    assert len(tracker.modules(now=1)) == 1
+    assert announcement(Message(1, True, False, 0, 0x09, 0, b"short")) is None

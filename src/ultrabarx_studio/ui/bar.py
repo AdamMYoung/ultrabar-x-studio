@@ -22,6 +22,7 @@ from ultrabarx_studio.domain.models import (
     InputKind,
     MetricSample,
     Module,
+    ModuleKind,
 )
 from ultrabarx_studio.domain.scenes import (
     CORE_SLOTS,
@@ -179,9 +180,16 @@ class BarViewModel(QObject):
         if kind == "knob":  # turning only: bound per direction on the Automate page
             return {**row, "title": self.tr("{} dial").format(name)}
         request = self._request_for(layer, serial, f"key{index + 1}")
+        if module is not None and module.kind is ModuleKind.DOT_KEY:
+            dot = (self.tr("large key"), self.tr("bottom key"), self.tr("top key"))
+            title = f"{name} {dot[index]}"
+        elif module is not None and module.capabilities.has_knob:
+            title = self.tr("{} key").format(name)
+        else:
+            title = self.tr("{} key {}").format(name, index + 1)
         return {
             **row,
-            "title": self.tr("{} key {}").format(name, index + 1),
+            "title": title,
             "action": request.action_id if request else "",
             "params": shlex.join(f"{k}={v}" for k, v in request.params.items()) if request else "",
         }

@@ -164,4 +164,4 @@ Diagnostics is an allow-list (versions, OS, channel, connection state, plugin st
 
 ## KnobKey
 
-The hardware has a centre key (`key1`) and a dial around it that only turns, so `knob` offers the two turn gestures and nothing else. The Bar page sends dial editing to Automate.
+The hardware has a centre key (`key1`) and a dial around it that only turns, so `knob` offers the two turn gestures and nothing else. The Bar page sends dial editing to Automate and draws the key inside the dial, and the DotKey as two stacked small keys beside a large one (`key1` large, `key2` bottom, `key3` top).

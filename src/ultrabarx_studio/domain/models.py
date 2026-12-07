@@ -40,8 +40,11 @@ MODULE_CAPABILITIES: dict[ModuleKind, ModuleCapabilities] = {
     ModuleKind.UNKNOWN: ModuleCapabilities(),
 }
 
-#: Product id -> kind. Filled in from protocol findings (ticket L01); unknown ids map to UNKNOWN.
-PRODUCT_IDS: dict[int, ModuleKind] = {}
+#: Product id -> kind, only for ids seen on real modules (docs/protocols.md); others are UNKNOWN.
+PRODUCT_IDS: dict[int, ModuleKind] = {
+    0x10000001: ModuleKind.DOT_KEY,
+    0x10000002: ModuleKind.KNOB_KEY,
+}
 
 
 def kind_for_product_id(product_id: int, table: dict[int, ModuleKind] | None = None) -> ModuleKind:

@@ -65,7 +65,8 @@ CRC-8 uses polynomial `0x07`, initial value 0, no reflection, no final XOR.
 
 | Command | Seen as |
 | --- | --- |
-| `0x09` | A module asking to join; data starts with its 8-byte serial. The Core replies with an error code and address |
+| `0x09` | A module asking to join. The Core replies with an error code and address |
+| `0x10` | A module that has just powered up |
 | `0x0A` | The Core checking a module is there; the module replies |
 | `0x22` | Input from a module, 5 bytes of data |
 
@@ -75,15 +76,20 @@ Input data for a key is `00 00 00 <key> <state>`: key counts from 0; state is 1 
 The two look alike, so the sub-device decides: on a DotKey sub-device 1 is its keys; on a
 KnobKey sub-device 1 is the dial and sub-device 2 the centre key. The dial does not click.
 Clockwise turns report positive amounts. A DotKey has two small keys on its left, one above the
-other, and a larger key on its right.
+other, and a larger key on its right: index 0 is the large key, 1 the bottom small key and 2
+the top small key.
+
+### Announcements
+
+Commands `0x10` (just powered up) and `0x09` (joining) start with the 8-byte serial and a
+4-byte product id, big-endian: `0x10000001` is a DotKey, `0x10000002` a KnobKey. A join then
+has 4 more bytes ending in the bus address. The Core checks joined modules with `0x0A` about
+every 5 seconds.
 
 ## Open questions
 
 - Message framing, pairing and token flow on 7431.
-- Which join-data bytes give the module's kind, and how to learn the serial of a module that
-  has already joined.
-- Which DotKey index is which key. One recording suggests 2 top left, 1 bottom left, 0 the
-  large key; to be confirmed by the owner.
+- How to learn the serial and kind of a module that joined before listening began.
 - Why one KnobKey kept asking to join (error code 2) while still sending input.
 - Whether the 7431 certificate is the same on every Core. If it is, pinning proves little about
   which device answered, and its private key must be assumed extractable.

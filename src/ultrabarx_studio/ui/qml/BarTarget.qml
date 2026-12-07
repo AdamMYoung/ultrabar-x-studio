@@ -6,36 +6,43 @@ Button {
     id: target
     property bool selected: false
     property bool round: false
+    property bool textAtBottom: false  // when something sits on top of the middle
     property string caption: ""
     property string detail: ""
     Accessible.name: detail ? qsTr("%1: %2").arg(caption).arg(detail) : caption
 
-    contentItem: Column {
-        spacing: 2
-        topPadding: Math.max(0, (target.availableHeight - implicitHeight) / 2)
-        Text {
+    contentItem: Item {
+        implicitHeight: label.implicitHeight
+        Column {
+            id: label
             width: parent.width
-            visible: text !== ""
-            text: target.detail
-            textFormat: Text.PlainText
-            horizontalAlignment: Text.AlignHCenter
-            wrapMode: Text.Wrap
-            maximumLineCount: 2
-            elide: Text.ElideRight
-            color: Theme.text
-            font.family: Theme.fontFamily
-            font.pixelSize: 14
-            font.variableAxes: ({ "wght": 600 })
-        }
-        Text {
-            width: parent.width
-            text: target.caption
-            textFormat: Text.PlainText
-            horizontalAlignment: Text.AlignHCenter
-            elide: Text.ElideRight
-            color: Theme.textMuted
-            font.family: Theme.monoFamily
-            font.pixelSize: 10
+            // Placed from the container's height, never from padding that changes its own.
+            y: Math.max(0, (parent.height - height) / (target.textAtBottom ? 1 : 2))
+            spacing: 2
+            Text {
+                width: parent.width
+                visible: text !== ""
+                text: target.detail
+                textFormat: Text.PlainText
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.Wrap
+                maximumLineCount: 2
+                elide: Text.ElideRight
+                color: Theme.text
+                font.family: Theme.fontFamily
+                font.pixelSize: 14
+                font.variableAxes: ({ "wght": 600 })
+            }
+            Text {
+                width: parent.width
+                text: target.caption
+                textFormat: Text.PlainText
+                horizontalAlignment: Text.AlignHCenter
+                elide: Text.ElideRight
+                color: Theme.textMuted
+                font.family: Theme.monoFamily
+                font.pixelSize: 10
+            }
         }
     }
     leftPadding: 4

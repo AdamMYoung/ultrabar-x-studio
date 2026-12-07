@@ -8,8 +8,8 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from enum import IntEnum
 
+from ultrabarx_studio.domain.gestures import KeyState
 from ultrabarx_studio.domain.models import Module, kind_for_product_id
 
 FROM_MODULE = 0x400
@@ -21,15 +21,6 @@ OFFLINE_AFTER = 15.0
 """Seconds of silence before a module counts as offline; the Core checks about every 5."""
 _HEADER = 8
 _CANDUMP = re.compile(r"^\s*<0x([0-9a-fA-F]{1,8})>\s+\[(\d)\]((?:\s+[0-9a-fA-F]{2})*)\s*$")
-
-
-class KeyState(IntEnum):
-    """What a key report says about the key."""
-
-    UP = 0
-    DOWN = 1
-    HELD = 2
-    """Repeated about four times a second while the key stays down."""
 
 
 @dataclass(frozen=True, slots=True)

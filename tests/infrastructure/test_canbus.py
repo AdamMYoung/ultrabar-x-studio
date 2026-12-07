@@ -4,9 +4,9 @@ import random
 
 import pytest
 
+from ultrabarx_studio.domain.gestures import KeyState
 from ultrabarx_studio.domain.models import ModuleKind
 from ultrabarx_studio.infrastructure.transport.canbus import (
-    KeyState,
     Message,
     MessageAssembler,
     ModuleTracker,

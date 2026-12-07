@@ -165,3 +165,7 @@ Diagnostics is an allow-list (versions, OS, channel, connection state, plugin st
 ## KnobKey
 
 The hardware has a centre key (`key1`) and a dial around it that only turns, so `knob` offers the two turn gestures and nothing else. The Bar page sends dial editing to Automate and draws the key inside the dial, and the DotKey as two stacked round keys beside an upright pill of the same width, evenly spaced (`key1` pill, `key2` bottom, `key3` top).
+
+## Gestures
+
+`domain/gestures.py` turns raw key states and dial amounts into `InputEvent`s with times passed in. A long press is 0.6 s; a double press needs a second press within 0.3 s, and a press is only held back for that window when a double press is bound to the key. A held key not heard from for 1 s is forgotten. Each dial report is one turn gesture whatever its size.

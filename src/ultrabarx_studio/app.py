@@ -72,6 +72,10 @@ class Studio:
         await self.plugins.stop()
 
 
+def _third_party(cls: type[Plugin]) -> bool:
+    return not cls.__module__.startswith("ultrabarx_studio.plugins.builtin.")
+
+
 def build_studio(
     *,
     discovery: DeviceDiscovery | None = None,
@@ -107,6 +111,8 @@ def build_studio(
         metrics=metric_registry,
     )
     channel = channel or detect_channel()
+    # Classes passed in by the caller are trusted; only discovered third parties are reviewed.
+    discovered = plugin_classes is None
     return Studio(
         bus=bus,
         devices=devices,
@@ -124,7 +130,7 @@ def build_studio(
             channel,
         ),
         metrics=metrics,
-        plugins=PluginHost(host),
+        plugins=PluginHost(host, needs_review=_third_party if discovered else lambda _: False),
         action_registry=action_registry,
         plugin_classes=discover_plugins() if plugin_classes is None else plugin_classes,
     )

@@ -318,6 +318,11 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <location filename="../qml/PluginsPage.qml" line="51"/>
+        <source>Review</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location filename="../qml/PluginsPage.qml" line="52"/>
         <source>Disable %1</source>
         <translation type="unfinished"></translation>
@@ -325,6 +330,11 @@
     <message>
         <location filename="../qml/PluginsPage.qml" line="52"/>
         <source>Enable %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/PluginsPage.qml" line="52"/>
+        <source>Review %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -609,8 +619,8 @@
     <name>StudioViewModel</name>
     <message>
         <location filename="../viewmodel.py" line="72"/>
-        <location filename="../viewmodel.py" line="691"/>
-        <location filename="../viewmodel.py" line="712"/>
+        <location filename="../viewmodel.py" line="692"/>
+        <location filename="../viewmodel.py" line="713"/>
         <source>Not connected</source>
         <translation type="unfinished"></translation>
     </message>
@@ -671,7 +681,7 @@
     </message>
     <message>
         <location filename="../viewmodel.py" line="421"/>
-        <location filename="../viewmodel.py" line="698"/>
+        <location filename="../viewmodel.py" line="699"/>
         <source>{} is available.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -803,22 +813,22 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="688"/>
+        <location filename="../viewmodel.py" line="689"/>
         <source>Needs attention</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="690"/>
+        <location filename="../viewmodel.py" line="691"/>
         <source>Connected</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="691"/>
+        <location filename="../viewmodel.py" line="692"/>
         <source>Connecting</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="706"/>
+        <location filename="../viewmodel.py" line="707"/>
         <source>Connected to {}</source>
         <translation type="unfinished"></translation>
     </message>

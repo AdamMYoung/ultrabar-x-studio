@@ -48,8 +48,8 @@ Item {
                         color: modelData.running ? Theme.ok : Theme.warn
                     }
                     Button {
-                        text: modelData.enabled ? qsTr("Disable") : qsTr("Enable")
-                        Accessible.name: (modelData.enabled ? qsTr("Disable %1") : qsTr("Enable %1")).arg(modelData.name)
+                        text: modelData.needsReview ? qsTr("Review") : modelData.enabled ? qsTr("Disable") : qsTr("Enable")
+                        Accessible.name: (modelData.needsReview ? qsTr("Review %1") : modelData.enabled ? qsTr("Disable %1") : qsTr("Enable %1")).arg(modelData.name)
                         onClicked: ask(modelData, !modelData.enabled)
                     }
                 }

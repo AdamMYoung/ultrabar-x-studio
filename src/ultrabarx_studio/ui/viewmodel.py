@@ -673,6 +673,7 @@ class StudioViewModel(QObject):
             "running": status.running,
             "detail": status.detail,
             "enabled": status.enabled,
+            "needsReview": status.needs_review,
             "permissions": [meanings.get(c, c) for c in status.capabilities],
             "usedBy": [*usage.scenes, *usage.bindings],
         }

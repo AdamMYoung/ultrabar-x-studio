@@ -16,7 +16,7 @@ from ultrabarx_studio.plugins.scaffold import create_plugin_project
 app = typer.Typer(help="Manage and control the Sanyron UltraBarX.", no_args_is_help=True)
 
 
-plugin_app = typer.Typer(help="Plugin development tools.", no_args_is_help=True)
+plugin_app = typer.Typer(help="Plugin tools.", no_args_is_help=True)
 app.add_typer(plugin_app, name="plugin")
 
 
@@ -32,6 +32,36 @@ def plugin_new(
         typer.echo(f"error: {exc}", err=True)
         raise typer.Exit(1) from exc
     typer.echo(f"Created {root}")
+
+
+@plugin_app.command("enable")
+def plugin_enable(
+    plugin_id: Annotated[str, typer.Argument(help="Id shown by `ubx plugins`.")],
+    yes: Annotated[bool, typer.Option("--yes", help="Accept the permissions without asking.")] = (
+        False
+    ),
+) -> None:
+    """Review a plugin's permissions and let it run."""
+    studio = build_studio()
+    studio.plugins.inspect(studio.plugin_classes)
+    status = next((s for s in studio.plugins.statuses() if s.id == plugin_id), None)
+    if status is None:
+        typer.echo(f"error: no installed plugin has the id {plugin_id!r}", err=True)
+        raise typer.Exit(1)
+    typer.echo(f"{status.name} {status.version} asks for: {', '.join(status.capabilities)}")
+    if not yes:
+        typer.confirm("Let it run?", abort=True)
+    studio.plugins.set_enabled(plugin_id, True)
+    typer.echo("Enabled.")
+
+
+@plugin_app.command("disable")
+def plugin_disable(
+    plugin_id: Annotated[str, typer.Argument(help="Id shown by `ubx plugins`.")],
+) -> None:
+    """Stop a plugin from running."""
+    build_studio(plugin_classes=[]).plugins.set_enabled(plugin_id, False)
+    typer.echo("Disabled.")
 
 
 @app.command()

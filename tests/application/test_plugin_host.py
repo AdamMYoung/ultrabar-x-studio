@@ -304,3 +304,43 @@ async def test_metric_history_is_bounded_and_remembers_origin(host, bus):
         await metrics.sample_once()
     assert len(metrics.history("x")) == HISTORY and metrics.origin("x") == "p"
     assert metrics.history("none") == [] and metrics.origin("none") == ""
+
+
+async def test_unreviewed_plugins_wait_until_accepted(host):
+    services = host[1]
+    started = []
+
+    async def body(ctx):
+        started.append(1)
+
+    third = plugin(manifest("third", {Capability.ACTIONS}), body)
+
+    def fresh():
+        return PluginHost(services, needs_review=lambda _: True)
+
+    first = fresh()
+    await first.start([third])
+    status = first.statuses()[0]
+    assert not started and not first.running
+    assert status.needs_review and not status.enabled and "review" in status.detail
+    first.set_enabled("third", True)
+    status = first.statuses()[0]
+    assert not status.needs_review and status.enabled and "next time" in status.detail
+
+    second = fresh()
+    await second.start([third])
+    assert started == [1] and second.running == ["third"]
+
+    # More permissions than were accepted, or a different class using the same id: ask again.
+    greedy = plugin(manifest("third", {Capability.ACTIONS, Capability.SECRETS}), body)
+    greedy.__qualname__ = third.__qualname__
+    impostor = plugin(manifest("third", {Capability.ACTIONS}), body)
+    impostor.__qualname__ = "Other"
+    for cls in (greedy, impostor):
+        again = fresh()
+        await again.start([cls])
+        assert not again.running and again.statuses()[0].needs_review
+    services.settings.set("plugins", "approved", "junk")
+    broken = fresh()
+    await broken.start([third])
+    assert not broken.running

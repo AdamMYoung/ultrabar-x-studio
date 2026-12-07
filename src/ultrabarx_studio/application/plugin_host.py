@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import asyncio
 import ipaddress
+from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Any
 
 import httpx
 import structlog
@@ -92,6 +94,8 @@ class PluginStatus:
     """Declared permissions (``Capability`` values), sorted."""
     enabled: bool = True
     """The saved choice; differs from ``running`` until Studio restarts."""
+    needs_review: bool = False
+    """The user has not yet accepted this plugin's permissions, so it was not started."""
 
 
 @dataclass(slots=True)
@@ -180,12 +184,27 @@ class _Device:
         await self._devices.send(command)
 
 
+def _class_path(cls: type[Plugin]) -> str:
+    return f"{cls.__module__}:{cls.__qualname__}"
+
+
 class PluginHost:
     """Starts and stops plugins; a plugin that raises is disabled, never fatal."""
 
-    def __init__(self, host: HostServices, start_timeout: float = 10.0) -> None:
-        """Create a host; ``start_timeout`` bounds each plugin's ``start``."""
+    def __init__(
+        self,
+        host: HostServices,
+        start_timeout: float = 10.0,
+        needs_review: Callable[[type[Plugin]], bool] = lambda _: False,
+    ) -> None:
+        """Create a host.
+
+        ``start_timeout`` bounds each plugin's ``start``. A plugin for which ``needs_review``
+        is true is only started once the user has accepted its permissions.
+        """
         self._host = host
+        self._needs_review = needs_review
+        self._classes: dict[str, type[Plugin]] = {}
         self._start_timeout = start_timeout
         self._running: dict[str, Plugin] = {}
         self._failed: dict[str, str] = {}
@@ -196,6 +215,7 @@ class PluginHost:
         rows = []
         disabled = self.disabled_ids()
         for plugin_id, manifest in sorted(self._manifests.items()):
+            unreviewed = not self._reviewed(self._classes[plugin_id])
             running = plugin_id in self._running
             detail = "" if running else self._failed.get(plugin_id, "stopped")
             rows.append(
@@ -207,7 +227,8 @@ class PluginHost:
                     detail,
                     manifest.description,
                     tuple(sorted(c.value for c in manifest.capabilities)),
-                    plugin_id not in disabled,
+                    plugin_id not in disabled and not unreviewed,
+                    unreviewed,
                 )
             )
         return rows
@@ -217,11 +238,49 @@ class PluginHost:
         raw = self._host.settings.get("plugins", "disabled", [])
         return {str(i) for i in raw} if isinstance(raw, list) else set()
 
+    def inspect(self, plugin_classes: list[type[Plugin]]) -> None:
+        """Record what is installed without starting anything."""
+        for cls in plugin_classes:
+            self._manifests.setdefault(cls.manifest.id, cls.manifest)
+            self._classes.setdefault(cls.manifest.id, cls)
+
     def set_enabled(self, plugin_id: str, enabled: bool) -> None:
-        """Persist the enable flag; takes effect on the next start."""
+        """Persist the enable flag; takes effect on the next start.
+
+        Enabling also records that the user accepted the plugin's current permissions.
+        """
+        cls = self._classes.get(plugin_id)
+        if enabled and cls is not None and not self._reviewed(cls):
+            self._approve(cls)
+            self._failed[plugin_id] = "reviewed; starts the next time Studio runs"
         disabled = self.disabled_ids()
         disabled.discard(plugin_id) if enabled else disabled.add(plugin_id)
         self._host.settings.set("plugins", "disabled", sorted(disabled))
+
+    def _approvals(self) -> dict[str, Any]:
+        raw = self._host.settings.get("plugins", "approved", {})
+        return raw if isinstance(raw, dict) else {}
+
+    def _reviewed(self, cls: type[Plugin]) -> bool:
+        """True if no review is needed, or this exact class was accepted with these permissions."""
+        if not self._needs_review(cls):
+            return True
+        record = self._approvals().get(cls.manifest.id)
+        if not isinstance(record, dict) or record.get("class") != _class_path(cls):
+            return False
+        accepted = record.get("capabilities")
+        return isinstance(accepted, list) and {c.value for c in cls.manifest.capabilities} <= set(
+            accepted
+        )
+
+    def _approve(self, cls: type[Plugin]) -> None:
+        record = {
+            "class": _class_path(cls),
+            "capabilities": sorted(c.value for c in cls.manifest.capabilities),
+        }
+        self._host.settings.set(
+            "plugins", "approved", {**self._approvals(), cls.manifest.id: record}
+        )
 
     def integration(self, plugin_id: str) -> Integration | None:
         """The running plugin as an integration, if it is one."""
@@ -240,9 +299,9 @@ class PluginHost:
 
     async def start(self, plugin_classes: list[type[Plugin]]) -> None:
         """Start every compatible plugin."""
+        self.inspect(plugin_classes)
         for cls in plugin_classes:
             manifest = cls.manifest
-            self._manifests.setdefault(manifest.id, manifest)
             if manifest.api_version != API_VERSION:
                 self._failed[manifest.id] = (
                     f"built for plugin API {manifest.api_version}, host is {API_VERSION}"
@@ -253,6 +312,9 @@ class PluginHost:
                 continue
             if manifest.id in self.disabled_ids():
                 self._failed[manifest.id] = "disabled in settings"
+                continue
+            if not self._reviewed(cls):
+                self._failed[manifest.id] = "waiting for you to review its permissions"
                 continue
             plugin = cls()
             ctx: PluginContext = _Context(manifest.id, manifest.capabilities, self._host)  # ty: ignore[invalid-assignment]

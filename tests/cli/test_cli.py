@@ -86,3 +86,27 @@ def test_update_command(fake_updates):
     assert failed.exit_code == 1 and "offline" in failed.output
     channel[0] = InstallChannel.DEV
     assert "development checkout" in runner.invoke(app, ["update"]).output
+
+
+def test_discovered_third_party_plugin_must_be_enabled_first(tmp_path, monkeypatch):
+    from ultrabarx_studio.plugins.api import Capability, Plugin, PluginManifest
+
+    class Third(Plugin):
+        manifest = PluginManifest(
+            id="third", name="Third", version="1", capabilities=frozenset({Capability.METRICS})
+        )
+
+        async def start(self, ctx):
+            pass
+
+    monkeypatch.setattr("ultrabarx_studio.app.config_dir", lambda: tmp_path)
+    monkeypatch.setattr("ultrabarx_studio.app.discover_plugins", lambda: [Third])
+    assert "failed\tthird\twaiting" in runner.invoke(app, ["plugins"]).stdout
+    assert runner.invoke(app, ["plugin", "enable", "nope"]).exit_code == 1
+    refused = runner.invoke(app, ["plugin", "enable", "third"], input="n\n")
+    assert refused.exit_code == 1 and "asks for: metrics" in refused.stdout
+    assert "failed\tthird" in runner.invoke(app, ["plugins"]).stdout
+    assert runner.invoke(app, ["plugin", "enable", "third", "--yes"]).exit_code == 0
+    assert "ok\tthird" in runner.invoke(app, ["plugins"]).stdout
+    runner.invoke(app, ["plugin", "disable", "third"])
+    assert "failed\tthird\tdisabled" in runner.invoke(app, ["plugins"]).stdout

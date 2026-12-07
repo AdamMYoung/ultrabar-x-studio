@@ -34,14 +34,59 @@ screen before it accepts requests, and it reports the module inventory.
 ## Android debugging (TCP 5555)
 
 Closed unless the owner turns it on, on the Core: swipe down, press and hold the gear, then
-System, Advanced, Developer options, Debugging, ADB over Wi-Fi (*menu path unverified here*).
+System, Advanced, Developer options, Debugging, ADB over Wi-Fi. The Core is an Android 10
+engineering build (model `CB01`): **ADB connects as root with no authorisation prompt**, so
+while it is on, anyone on the network can take the device over.
+
+Seen over ADB: the app `com.ultrabar.hub` listens on 7431; `com.ultrabar.launch` listens on
+UDP 5319 and TCP 8080 (purpose unknown); the module bus is the `can0` interface at
+125 kbit/s, and `candump` is installed.
+
+## Module bus (CAN)
+
+Worked out by listening to `can0` and comparing with the Core's own log lines, with two
+KnobKeys and a DotKey attached.
+
+Each module has an address. Frames the Core sends it use that address as the CAN id; frames
+the module sends use the address plus `0x400`. A message is an 8-byte header frame, followed
+by its data in further frames with the same id:
+
+| Byte | Meaning |
+| --- | --- |
+| 0, 1 | High nibble `F` on a reply; low 12 bits are the sender (`FFF` is the Core) |
+| 2 | Sending sub-device (high nibble), receiving sub-device (low nibble) |
+| 3 | Command |
+| 4 | Sequence number |
+| 5 | Data length |
+| 6 | CRC-8 of the data (0 when there is none) |
+| 7 | CRC-8 of bytes 0 to 6 |
+
+CRC-8 uses polynomial `0x07`, initial value 0, no reflection, no final XOR.
+
+| Command | Seen as |
+| --- | --- |
+| `0x09` | A module asking to join; data starts with its 8-byte serial. The Core replies with an error code and address |
+| `0x0A` | The Core checking a module is there; the module replies |
+| `0x22` | Input from a module, 5 bytes of data |
+
+Input data for a key is `00 00 00 <key> <state>`: key counts from 0; state is 1 pressed,
+2 still held (about every 265 ms), 0 released. Input data for a knob turn is
+`00 00 <amount> 00`, the amount a signed big-endian 16-bit number (multiples of 10 observed).
+The two look alike, so the sub-device decides: on a DotKey sub-device 1 is its keys; on a
+KnobKey sub-device 1 is the knob and sub-device 2 a button.
 
 ## Open questions
 
 - Message framing, pairing and token flow on 7431.
-- How module inventory and key or knob events are read, and the module product ids.
-- Whether the certificate is the same on every Core. If it is, pinning proves little about
+- Which join-data bytes give the module's kind, and how to learn the serial of a module that
+  has already joined.
+- Which physical key each DotKey index is, which way a positive knob turn goes, and whether a
+  KnobKey's knob press and key report separately.
+- Why one KnobKey kept asking to join (error code 2) while still sending input.
+- Whether the 7431 certificate is the same on every Core. If it is, pinning proves little about
   which device answered, and its private key must be assumed extractable.
+
+`infrastructure/transport/canbus.py` decodes this layer. Nothing sends on the bus.
 
 ## Module capabilities
 

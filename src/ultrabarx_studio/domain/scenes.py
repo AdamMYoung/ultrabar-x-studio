@@ -183,3 +183,32 @@ def capture(base: Layer, current: Layer, scene_id: str, name: str) -> Scene:
         f: getattr(current, f) for f in LAYER_FIELDS if getattr(current, f) != getattr(base, f)
     }
     return Scene(scene_id, name, changed)
+
+
+SCENE_TEMPLATES: dict[str, Scene] = {
+    "blank": Scene("", ""),
+    "focus": Scene("", "", {"knob_target": "volume"}),
+    "monitoring": Scene("", "", {"slots": ("cpu.usage", "memory.usage")}),
+}
+"""Starting points for a new scene; ids and names are filled in by the caller."""
+
+
+def validate_trigger(kind: str, value: str) -> Trigger:
+    """A trigger from user input; raises ``ValueError`` with a message worth showing."""
+    value = value.strip()
+    if kind not in TRIGGER_KINDS:
+        raise ValueError(f"Unknown trigger kind: {kind!r}")
+    if not value:
+        raise ValueError("A trigger needs a value.")
+    if kind == "time":
+        hours, separator, minutes = value.partition(":")
+        if not (
+            separator
+            and len(minutes) == 2
+            and hours.isdigit()
+            and minutes.isdigit()
+            and int(hours) < 24
+            and int(minutes) < 60
+        ):
+            raise ValueError("Time must look like 07:30.")
+    return Trigger(kind, value)

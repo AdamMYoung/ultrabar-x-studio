@@ -356,114 +356,251 @@
     </message>
 </context>
 <context>
-    <name>ScenesPage</name>
+    <name>SceneEditor</name>
     <message>
-        <location filename="../qml/ScenesPage.qml" line="10"/>
-        <source>Scenes</source>
+        <location filename="../qml/SceneEditor.qml" line="31"/>
+        <source>Scene name</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/ScenesPage.qml" line="11"/>
-        <source>Higher scenes win when several triggers match.</source>
+        <location filename="../qml/SceneEditor.qml" line="34"/>
+        <source>Hold (minutes)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/ScenesPage.qml" line="14"/>
-        <source>Name</source>
+        <location filename="../qml/SceneEditor.qml" line="39"/>
+        <source>Hold minutes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/ScenesPage.qml" line="14"/>
-        <source>New scene name</source>
+        <location filename="../qml/SceneEditor.qml" line="45"/>
+        <source>Settings</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/ScenesPage.qml" line="15"/>
-        <source>Capture current</source>
+        <location filename="../qml/SceneEditor.qml" line="60"/>
+        <source>Reset</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/ScenesPage.qml" line="38"/>
-        <source>%1 (reconnect needed)</source>
+        <location filename="../qml/SceneEditor.qml" line="60"/>
+        <source>Override</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/ScenesPage.qml" line="43"/>
-        <source>manual only</source>
+        <location filename="../qml/SceneEditor.qml" line="66"/>
+        <source>Triggers</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/ScenesPage.qml" line="43"/>
-        <source>  · hold %1 min</source>
+        <location filename="../qml/SceneEditor.qml" line="73"/>
+        <source>%1: %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/ScenesPage.qml" line="44"/>
-        <source>Up</source>
+        <location filename="../qml/SceneEditor.qml" line="77"/>
+        <location filename="../qml/SceneEditor.qml" line="93"/>
+        <source>Remove</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/ScenesPage.qml" line="44"/>
-        <source>Raise priority of %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/ScenesPage.qml" line="45"/>
-        <source>Down</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/ScenesPage.qml" line="45"/>
-        <source>Lower priority of %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/ScenesPage.qml" line="46"/>
-        <source>Preview</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/ScenesPage.qml" line="47"/>
-        <source>Copy</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/ScenesPage.qml" line="48"/>
-        <source>Delete</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/ScenesPage.qml" line="57"/>
-        <source>%1: Overridden</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/ScenesPage.qml" line="57"/>
-        <source>%1: Inherited</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/ScenesPage.qml" line="66"/>
-        <source>Trigger simulator</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/ScenesPage.qml" line="68"/>
+        <location filename="../qml/SceneEditor.qml" line="81"/>
         <source>Trigger kind</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/ScenesPage.qml" line="69"/>
+        <location filename="../qml/SceneEditor.qml" line="82"/>
         <source>value</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/ScenesPage.qml" line="69"/>
+        <location filename="../qml/SceneEditor.qml" line="82"/>
         <source>Trigger value</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/ScenesPage.qml" line="70"/>
+        <location filename="../qml/SceneEditor.qml" line="83"/>
+        <source>Add trigger</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/SceneEditor.qml" line="86"/>
+        <source>Run when the scene starts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/SceneEditor.qml" line="97"/>
+        <source>Action</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/SceneEditor.qml" line="98"/>
+        <source>key=value</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/SceneEditor.qml" line="98"/>
+        <source>Parameters</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/SceneEditor.qml" line="100"/>
+        <source>Add</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/SceneEditor.qml" line="105"/>
+        <source>Close</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>SceneEditorViewModel</name>
+    <message>
+        <location filename="../scene_editor.py" line="110"/>
+        <source>New scene</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../scene_editor.py" line="122"/>
+        <source>A scene needs a name.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../scene_editor.py" line="156"/>
+        <source>This setting cannot be typed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../scene_editor.py" line="158"/>
+        <source>This setting cannot be empty.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ScenesPage</name>
+    <message>
+        <location filename="../qml/ScenesPage.qml" line="12"/>
+        <source>Scenes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/ScenesPage.qml" line="13"/>
+        <source>Higher scenes win when several triggers match.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/ScenesPage.qml" line="16"/>
+        <source>Name</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/ScenesPage.qml" line="16"/>
+        <source>New scene name</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/ScenesPage.qml" line="17"/>
+        <source>Capture current</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/ScenesPage.qml" line="18"/>
+        <source>Template</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/ScenesPage.qml" line="20"/>
+        <source>New from template</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/ScenesPage.qml" line="45"/>
+        <source>%1 (reconnect needed)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/ScenesPage.qml" line="50"/>
+        <source>manual only</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/ScenesPage.qml" line="50"/>
+        <source>  · hold %1 min</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/ScenesPage.qml" line="51"/>
+        <source>Up</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/ScenesPage.qml" line="51"/>
+        <source>Raise priority of %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/ScenesPage.qml" line="52"/>
+        <source>Down</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/ScenesPage.qml" line="52"/>
+        <source>Lower priority of %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/ScenesPage.qml" line="53"/>
+        <source>Edit</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/ScenesPage.qml" line="54"/>
+        <source>Preview</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/ScenesPage.qml" line="55"/>
+        <source>Copy</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/ScenesPage.qml" line="56"/>
+        <source>Delete</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/ScenesPage.qml" line="82"/>
+        <source>%1: Overridden</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/ScenesPage.qml" line="82"/>
+        <source>%1: Inherited</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/ScenesPage.qml" line="91"/>
+        <source>Trigger simulator</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/ScenesPage.qml" line="93"/>
+        <source>Trigger kind</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/ScenesPage.qml" line="94"/>
+        <source>value</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/ScenesPage.qml" line="94"/>
+        <source>Trigger value</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/ScenesPage.qml" line="95"/>
         <source>Simulate</source>
         <translation type="unfinished"></translation>
     </message>

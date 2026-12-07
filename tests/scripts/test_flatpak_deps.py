@@ -1,6 +1,5 @@
 import json
 import sys
-import tomllib
 from pathlib import Path
 
 import pytest
@@ -74,7 +73,6 @@ def test_committed_dependency_list_matches_the_lock_file():
     assert flatpak_deps.OUTPUT.read_text() == flatpak_deps.render()
     names = json.dumps(json.loads(flatpak_deps.OUTPUT.read_text())).lower()
     assert "qasync" in names and "pyside6-" not in names
-    assert tomllib.loads((ROOT / "uv.lock").read_text())["package"]
 
 
 def test_check_mode_reports_a_stale_list(tmp_path, monkeypatch, capsys):

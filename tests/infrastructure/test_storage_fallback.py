@@ -1,4 +1,5 @@
 import json
+import os
 import stat
 
 import keyring
@@ -44,7 +45,8 @@ def test_file_secret_store_round_trip_with_0600(tmp_path):
     assert store.get("ha", "token") is None
     store.set("ha", "token", "abc")
     assert store.get("ha", "token") == "abc"
-    assert stat.S_IMODE((tmp_path / "d" / "secrets.json").stat().st_mode) == 0o600
+    if os.name == "posix":  # Windows has no mode bits; the profile folder's ACL applies there
+        assert stat.S_IMODE((tmp_path / "d" / "secrets.json").stat().st_mode) == 0o600
     store.delete("ha", "token")
     store.delete("ha", "token")
     assert store.get("ha", "token") is None

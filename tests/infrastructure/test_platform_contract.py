@@ -1,5 +1,7 @@
 """Every OS adapter must satisfy the same PlatformServices behaviour."""
 
+import sys
+
 import pytest
 
 from ultrabarx_studio.domain.errors import ActionError
@@ -78,6 +80,9 @@ async def test_volume_and_mute_work_or_report_unsupported(adapter):
         assert len(adapter.calls) == 2
 
 
-async def test_windows_without_pycaw_gives_a_helpful_error():
+async def test_windows_without_pycaw_gives_a_helpful_error(monkeypatch):
+    # CI installs pycaw on Windows, so make its absence explicit.
+    for module in ("comtypes", "pycaw", "pycaw.pycaw"):
+        monkeypatch.setitem(sys.modules, module, None)
     with pytest.raises(ActionError, match="windows"):
         await WindowsPlatform().set_volume(10)

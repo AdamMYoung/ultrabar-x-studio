@@ -48,7 +48,8 @@ jobs:
         run: make coverage
       - name: Tests
         if: matrix.os != 'ubuntu-latest' || matrix.python != '3.13'
-        run: uv run pytest
+        shell: bash # keeps pytest's failure summary visible on Windows
+        run: uv run pytest -rfE
       - uses: actions/upload-artifact@v4
         if: matrix.os == 'ubuntu-latest' && matrix.python == '3.13'
         with:

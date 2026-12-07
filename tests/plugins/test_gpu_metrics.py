@@ -1,7 +1,10 @@
+from pathlib import Path
 from types import SimpleNamespace
 
-from ultrabarx_studio.plugins.builtin.system_metrics import SystemMetricsSource
+from ultrabarx_studio.domain.models import MetricSample
+from ultrabarx_studio.plugins.builtin.system_metrics import SystemMetricsSource, plugin
 from ultrabarx_studio.plugins.builtin.system_metrics.gpu import (
+    next_gpu_index,
     read_amd,
     read_cpu_temperature,
     read_nvidia,
@@ -119,3 +122,28 @@ async def test_source_survives_missing_drive():
     samples = await SystemMetricsSource("/definitely/not/a/real/path").sample()
     assert {s.key for s in samples} >= {"cpu.usage", "memory.usage"}
     assert "disk.usage" not in {s.key for s in samples}
+
+
+def test_two_vendors_never_share_a_gpu_number():
+    amd = [MetricSample("gpu0.usage", 1.0, "%"), MetricSample("gpu1.temperature", 2.0, "°C")]
+    assert next_gpu_index([]) == 0 and next_gpu_index(amd) == 2
+
+
+async def test_source_numbers_nvidia_after_amd(monkeypatch):
+    firsts = []
+
+    def nvidia(first=0):
+        firsts.append(first)
+        return [MetricSample(f"gpu{first}.usage", 2.0, "%")]
+
+    monkeypatch.setattr(plugin, "read_amd", lambda: [MetricSample("gpu0.usage", 1.0, "%")])
+    monkeypatch.setattr(plugin, "read_nvidia", nvidia)
+    keys = [s.key for s in await plugin.SystemMetricsSource().sample()]
+    assert firsts == [1] and keys.count("gpu0.usage") == 1 and "gpu1.usage" in keys
+
+
+def test_disk_usage_measures_the_drive_with_the_users_files():
+    assert plugin.default_disk_path({}) == str(Path.home())
+    sandbox = {"FLATPAK_ID": "x", "XDG_DATA_HOME": "/home/u/.var/app/x/data"}
+    assert plugin.default_disk_path(sandbox) == sandbox["XDG_DATA_HOME"]
+    assert plugin.default_disk_path({"FLATPAK_ID": "x"}) == str(Path.home())

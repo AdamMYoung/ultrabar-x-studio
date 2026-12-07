@@ -44,8 +44,17 @@ def read_amd(root: Path = DRM_ROOT) -> list[MetricSample]:
     return samples
 
 
-def read_nvidia(nvml: Any | None = None) -> list[MetricSample]:
-    """NVIDIA GPU load, VRAM and temperature through NVML (``nvidia-ml-py``), if installed."""
+def next_gpu_index(samples: list[MetricSample]) -> int:
+    """The first ``gpuN`` number not used by ``samples``, so two vendors never share a key."""
+    used = [int(s.key.split(".")[0].removeprefix("gpu")) for s in samples]
+    return max(used, default=-1) + 1
+
+
+def read_nvidia(nvml: Any | None = None, first: int = 0) -> list[MetricSample]:
+    """NVIDIA GPU load, VRAM and temperature through NVML (``nvidia-ml-py``), if installed.
+
+    Cards are numbered from ``first``.
+    """
     if nvml is None:
         try:
             import pynvml as nvml  # ty: ignore[unresolved-import]
@@ -59,7 +68,7 @@ def read_nvidia(nvml: Any | None = None) -> list[MetricSample]:
     try:
         for i in range(nvml.nvmlDeviceGetCount()):
             handle = nvml.nvmlDeviceGetHandleByIndex(i)
-            prefix = f"gpu{i}"
+            prefix = f"gpu{first + i}"
             with contextlib.suppress(Exception):
                 samples.append(
                     MetricSample(

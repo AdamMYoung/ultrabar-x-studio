@@ -51,7 +51,7 @@ Handlers run sequentially in registration order (exact type, then base types); `
 
 ## System metrics sensors
 
-`system_metrics` reports `cpu.usage`, `memory.usage`, `disk.usage` (drive chosen with `SystemMetricsSource(disk_path)`), plus `cpu.temperature` and `gpuN.usage|memory|temperature` where the hardware exposes them: AMD through amdgpu sysfs, NVIDIA through the optional `nvidia-ml-py` (`pynvml`) package. A sensor that is missing or errors is simply omitted; sampling never raises. Apple and Windows GPU readers are not implemented yet.
+`system_metrics` reports `cpu.usage`, `memory.usage`, `disk.usage` (the drive holding the user's files, or the one given to `SystemMetricsSource(disk_path)`; never `/`, which on image-based Linux is always full), plus `cpu.temperature` and `gpuN.usage|memory|temperature` where the hardware exposes them: AMD through amdgpu sysfs, NVIDIA through the optional `nvidia-ml-py` (`pynvml`) package, numbered after the AMD cards so keys stay unique. A sensor that is missing or errors is simply omitted; sampling never raises. Apple and Windows GPU readers are not implemented yet.
 
 ## Scenes
 

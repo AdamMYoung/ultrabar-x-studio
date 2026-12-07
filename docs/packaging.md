@@ -19,3 +19,16 @@ the one for your OS. CI does the same per OS on every release.
 - **Linux / Flatpak:** volume and mute use `pactl`, which talks to PipeWire/PulseAudio. The Flatpak manifest must grant `--socket=pulseaudio`. Opening websites goes through the desktop portal; launching host programs from inside a sandbox is limited and is documented as unsupported unless the user grants `--talk-name=org.freedesktop.Flatpak`.
 - **macOS:** `osascript`.
 - **Windows:** the Core Audio endpoint through `pycaw`; install with `pip install "ultrabarx-studio[windows]"`. The PyInstaller build includes it.
+
+## Repository settings
+
+Set on GitHub (not in the code), 2026-12-07:
+
+- `main`: merges need every CI check; no force push or deletion. Admins are exempt.
+- Tags `v*` cannot be moved or deleted (ruleset "Protect release tags").
+- Environment `pypi`: deployable from `v*` tags only.
+- Dependabot alerts and security updates enabled; secret scanning with push protection was already on.
+
+Renaming a CI job means updating the required checks. To publish to PyPI, the project owner must
+add a *trusted publisher* in their PyPI account: project `ultrabarx-studio`, owner `AdamMYoung`,
+repository `ultrabar-x-studio`, workflow `deploy.yml`, environment `pypi`.

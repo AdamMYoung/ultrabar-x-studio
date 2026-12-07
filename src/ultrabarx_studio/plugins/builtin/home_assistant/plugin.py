@@ -17,19 +17,32 @@ from ultrabarx_studio.plugins.builtin.home_assistant.stream import StateStream
 _TOKEN_KEY = "token"  # noqa: S105 - secret *name*, not a secret
 
 
+SERVICES = {"toggle": "Toggle", "turn_on": "Turn on", "turn_off": "Turn off"}
+
+
 class CallService:
     """Call a Home Assistant service on an entity (bind it to a module gesture)."""
 
     id = "home_assistant.call_service"
     title = "Home Assistant: control entity"
     params = (
-        ParamSpec("entity_id", "Entity"),
-        ParamSpec("service", "Service", required=False, choices=("toggle", "turn_on", "turn_off")),
+        ParamSpec("entity_id", "Entity", kind="choice"),
+        ParamSpec(
+            "service",
+            "Do what",
+            required=False,
+            choices=tuple(SERVICES),
+            default="toggle",
+        ),
     )
 
     def __init__(self, plugin: HomeAssistantPlugin) -> None:
         """Bind to the plugin that owns the client."""
         self._plugin = plugin
+
+    def label(self, param: str, value: str) -> str:
+        """Plain words for the service."""
+        return SERVICES.get(value, value) if param == "service" else value
 
     async def suggest(self, param: str) -> list[str]:
         """Offer the allowed entities for ``entity_id``."""
@@ -47,7 +60,10 @@ class SetLevel:
 
     id = "home_assistant.set_level"
     title = "Home Assistant: set brightness or position"
-    params = (ParamSpec("entity_id", "Entity"), ParamSpec("percent", "Level (0-100)"))
+    params = (
+        ParamSpec("entity_id", "Entity", kind="choice"),
+        ParamSpec("percent", "Level (%)", kind="number", default="50"),
+    )
 
     def __init__(self, plugin: HomeAssistantPlugin) -> None:
         """Bind to the plugin that owns the client."""
@@ -74,8 +90,14 @@ class AdjustLevel:
     id = "home_assistant.adjust_level"
     title = "Home Assistant: change brightness or position"
     params = (
-        ParamSpec("entity_id", "Entity"),
-        ParamSpec("step", "Change in percent (-100 to 100)", help="Use a negative number to lower"),
+        ParamSpec("entity_id", "Entity", kind="choice"),
+        ParamSpec(
+            "step",
+            "Change (%, negative lowers)",
+            kind="number",
+            default="10",
+            minimum=-100,
+        ),
     )
 
     def __init__(self, plugin: HomeAssistantPlugin) -> None:

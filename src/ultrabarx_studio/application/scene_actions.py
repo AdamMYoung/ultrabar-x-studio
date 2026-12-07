@@ -41,7 +41,7 @@ class _SceneAction:
 
 
 class _ActivateScene(_SceneAction):
-    params = (ParamSpec("scene", "Scene"),)
+    params = (ParamSpec("scene", "Scene", kind="choice"),)
 
     def __init__(self, scenes: SceneService) -> None:
         super().__init__("scene.activate", "Switch to a scene", scenes, self._chosen)

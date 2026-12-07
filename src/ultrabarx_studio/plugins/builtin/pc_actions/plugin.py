@@ -15,6 +15,12 @@ from ultrabarx_studio.plugins.api import Capability, Plugin, PluginContext, Plug
 MAX_DELAY = 60.0
 MAX_STEPS = 20
 DEFAULT_STEP = 5
+SITES = {
+    "https://www.youtube.com": "YouTube",
+    "https://mail.google.com": "Gmail",
+    "https://github.com": "GitHub",
+    "https://open.spotify.com": "Spotify",
+}
 
 
 class OpenUrl:
@@ -22,11 +28,15 @@ class OpenUrl:
 
     id = "pc.open_url"
     title = "Open website"
-    params = (ParamSpec("url", "Web address", help="http or https only"),)
+    params = (ParamSpec("url", "Web address", help="http or https only", presets=tuple(SITES)),)
 
     def __init__(self, platform: PlatformServices) -> None:
         """Bind to the OS services."""
         self._platform = platform
+
+    def label(self, param: str, value: str) -> str:
+        """The site's name for a ready-made address."""
+        return SITES.get(value, value)
 
     async def run(self, params: dict[str, str]) -> None:
         """Open ``params['url']`` (http/https only)."""
@@ -41,11 +51,23 @@ class LaunchProgram:
 
     id = "pc.launch_program"
     title = "Open program"
-    params = (ParamSpec("command", "Command", help="Program and arguments"),)
+    params = (ParamSpec("command", "Program", help="Program and arguments"),)
 
     def __init__(self, platform: PlatformServices) -> None:
         """Bind to the OS services."""
         self._platform = platform
+        self._names: dict[str, str] = {}
+
+    async def suggest(self, param: str) -> list[str]:
+        """The installed programs, by name."""
+        if param != "command":
+            return []
+        self._names = {command: name for name, command in await self._platform.applications()}
+        return list(self._names)
+
+    def label(self, param: str, value: str) -> str:
+        """The program's name, once it has been listed."""
+        return self._names.get(value, value)
 
     async def run(self, params: dict[str, str]) -> None:
         """Run ``params['command']`` (split shell-style, never via a shell)."""
@@ -60,7 +82,7 @@ class SetVolume:
 
     id = "pc.set_volume"
     title = "Set volume"
-    params = (ParamSpec("percent", "Volume (0-100)"),)
+    params = (ParamSpec("percent", "Volume (%)", kind="number", default="50"),)
 
     def __init__(self, platform: PlatformServices) -> None:
         """Bind to the OS services."""
@@ -80,7 +102,16 @@ class SetVolume:
 class _StepVolume:
     """Move the volume one step; bind one to each direction of a dial."""
 
-    params = (ParamSpec("step", "Step in percent", required=False),)
+    params = (
+        ParamSpec(
+            "step",
+            "Step (%)",
+            required=False,
+            kind="number",
+            default=str(DEFAULT_STEP),
+            minimum=1,
+        ),
+    )
     direction = 1
 
     def __init__(self, platform: PlatformServices) -> None:
@@ -133,7 +164,9 @@ class Delay:
 
     id = "pc.delay"
     title = "Wait"
-    params = (ParamSpec("seconds", "Seconds (0-60)"),)
+    params = (
+        ParamSpec("seconds", "Seconds (0-60)", default="1", presets=("1", "2", "5", "10", "30")),
+    )
 
     async def run(self, params: dict[str, str]) -> None:
         """Sleep for ``params['seconds']``."""

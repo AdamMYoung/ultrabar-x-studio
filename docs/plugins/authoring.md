@@ -43,7 +43,18 @@ The built-in plugins under `src/ultrabarx_studio/plugins/builtin/` are worked ex
 
 ## Action parameters
 
-An action may declare an optional `params` tuple of `ParamSpec` (name, label, required, secret, choices, help). Studio validates requests against it before binding or running, and UIs render forms from it.
+An action may declare an optional `params` tuple of `ParamSpec`. Studio validates required values and `choices` before binding or running, and builds the form from it; users never type `key=value` text, so a parameter you do not declare cannot be set in the app.
+
+| Field | Effect on the form |
+|---|---|
+| `name`, `label`, `help`, `secret` | field name, caption, hint under text boxes, masked input |
+| `choices` | a closed list |
+| `kind="number"`, `minimum`, `maximum` | a whole-number box |
+| `kind="choice"` | a closed list of what `suggest` returns (a text box until it returns something) |
+| `presets` | ready-made values, plus "Something else…" for free text (so are suggestions on text fields) |
+| `default` | what the field starts with |
+
+An optional `label(param, value)` method gives list entries readable names. `ActionHandler.run` still validates its own input.
 
 ## API versioning policy
 
@@ -69,7 +80,7 @@ Users are asked again if your plugin declares new capabilities or its class is m
 
 ## Parameter suggestions
 
-An action may define `async def suggest(self, param: str) -> list[str]` to offer values in the Bindings editor. Return an empty list for parameters you have no suggestions for. Failures are logged and treated as no suggestions. `ParamSpec.choices` take precedence.
+An action may define `async def suggest(self, param: str) -> list[str]` to offer values in action forms. Return an empty list for parameters you have no suggestions for. Failures are logged and treated as no suggestions. `ParamSpec.choices` take precedence.
 
 ## Integrations
 

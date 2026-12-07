@@ -119,6 +119,14 @@ class ParamSpec:
     secret: bool = False
     choices: tuple[str, ...] = ()
     help: str = ""
+    kind: str = "text"
+    """``text``, ``number`` (whole, within ``minimum``-``maximum``) or ``choice`` (only the
+    values the action suggests)."""
+    default: str = ""
+    minimum: int = 0
+    maximum: int = 100
+    presets: tuple[str, ...] = ()
+    """Ready-made values offered next to free text."""
 
 
 SCENE_ACTIONS = "scene."

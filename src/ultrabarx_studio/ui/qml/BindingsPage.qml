@@ -9,6 +9,7 @@ Item {
     // The selected control row, tracked by index so edits survive model refreshes.
     property int selected: -1
     property int flashed: -1
+    property string initial: ""
     readonly property var current: selected >= 0 && selected < studio.bindableControls.length
                                    ? studio.bindableControls[selected] : null
 
@@ -17,8 +18,8 @@ Item {
         selected = index
         const row = studio.bindableControls[index]
         actionBox.currentIndex = actionIndex(row.action)
-        params.text = row.params
-        studio.loadSuggestions(row.action)
+        initial = row.params
+        params.reload()
     }
     function actionId() { return actionBox.currentIndex >= 0 ? studio.actions[actionBox.currentIndex].id : "" }
 
@@ -161,28 +162,27 @@ Item {
                     model: studio.actions
                     textRole: "title"
                     Accessible.name: qsTr("Action")
-                    onActivated: studio.loadSuggestions(page.actionId())
                 }
-                TextField {
+                ParamForm {
                     id: params
                     objectName: "bindingParams"
                     Layout.fillWidth: true
-                    placeholderText: qsTr("key=value key2=value2")
-                    Accessible.name: qsTr("Parameters")
+                    actionId: actionBox.currentIndex >= 0 && actionBox.currentIndex < studio.actions.length
+                              ? studio.actions[actionBox.currentIndex].id : ""
+                    initial: page.initial
                 }
-                ParamSuggestions { Layout.fillWidth: true; field: params }
                 RowLayout {
                     Button {
                         objectName: "saveBinding"
                         highlighted: true
                         text: qsTr("Save")
                         enabled: actionBox.currentIndex >= 0
-                        onClicked: studio.saveBinding(page.current.serial, page.current.control, page.current.gesture, page.actionId(), params.text)
+                        onClicked: studio.saveBinding(page.current.serial, page.current.control, page.current.gesture, page.actionId(), params.text())
                     }
                     Button {
                         text: qsTr("Test")
                         enabled: actionBox.currentIndex >= 0
-                        onClicked: studio.testBinding(page.actionId(), params.text)
+                        onClicked: studio.testBinding(page.actionId(), params.text())
                     }
                     Button {
                         text: qsTr("Remove")

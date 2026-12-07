@@ -6,7 +6,7 @@ Item {
     id: page
     // The pickers must match the selected key, not whatever was chosen last.
     property string picked: (item.kind === "key" ? item.serial + "/" + item.index + "/" + item.action : "")
-    onPickedChanged: if (picked !== "") studio.loadSuggestions(item.action)
+    onPickedChanged: params.reload()  // drop edits left over from another key
     signal navigate(string key)
     property bool hint: false
     signal hintDismissed()
@@ -364,24 +364,22 @@ Item {
                         currentIndex: studio.actions.findIndex(a => a.id === page.item.action)
                         displayText: currentIndex >= 0 ? currentText : qsTr("Choose an action")
                         Accessible.name: qsTr("Action")
-                        onActivated: studio.loadSuggestions(studio.actions[currentIndex].id)
                     }
-                    TextField {
+                    ParamForm {
                         id: params
                         objectName: "barParams"
                         Layout.fillWidth: true
-                        text: page.item.params || ""
-                        placeholderText: qsTr("key=value key2=value2")
-                        Accessible.name: qsTr("Parameters")
+                        actionId: action.currentIndex >= 0 && action.currentIndex < studio.actions.length
+                                  ? studio.actions[action.currentIndex].id : ""
+                        initial: page.item.params || ""
                     }
-                    ParamSuggestions { Layout.fillWidth: true; field: params }
                     RowLayout {
                         Button {
                             objectName: "barSave"
                             highlighted: true
                             text: qsTr("Save")
                             enabled: action.currentIndex >= 0
-                            onClicked: barModel.setAction(studio.actions[action.currentIndex].id, params.text)
+                            onClicked: barModel.setAction(studio.actions[action.currentIndex].id, params.text())
                         }
                         Button {
                             objectName: "barClear"

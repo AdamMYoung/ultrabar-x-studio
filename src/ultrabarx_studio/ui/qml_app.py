@@ -14,6 +14,7 @@ from PySide6.QtWidgets import QApplication
 from ultrabarx_studio.app import Studio, build_studio
 from ultrabarx_studio.ui.bar import BarViewModel
 from ultrabarx_studio.ui.event_loop import run_app
+from ultrabarx_studio.ui.forms import FormsViewModel
 from ultrabarx_studio.ui.scene_editor import SceneEditorViewModel
 from ultrabarx_studio.ui.settings_model import SettingsViewModel
 from ultrabarx_studio.ui.tray import TrayController
@@ -51,6 +52,9 @@ def load_engine(studio: Studio) -> tuple[QQmlApplicationEngine, StudioViewModel]
     engine = QQmlApplicationEngine()
     viewmodel.setParent(engine)  # the view-model must outlive every QML binding
     engine.addImportPath(str(QML_DIR))
+    forms = FormsViewModel(studio)
+    forms.setParent(engine)
+    engine.rootContext().setContextProperty("forms", forms)
     editor = SceneEditorViewModel(studio, viewmodel.changed.emit)
     editor.setParent(engine)
     viewmodel.changed.connect(editor.refresh)

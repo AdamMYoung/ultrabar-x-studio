@@ -135,14 +135,25 @@ ColumnLayout {
                 Button { text: qsTr("Remove"); onClicked: sceneEditor.removeEnterAction(index) }
             }
         }
-        RowLayout {
-            ComboBox { id: action; model: studio.actions; textRole: "title"; Layout.preferredWidth: 200; Accessible.name: qsTr("Action") }
-            TextField { id: actionParams; Layout.fillWidth: true; placeholderText: qsTr("key=value"); Accessible.name: qsTr("Parameters") }
-            Button {
-                text: qsTr("Add")
-                enabled: action.currentIndex >= 0
-                onClicked: sceneEditor.addEnterAction(studio.actions[action.currentIndex].id, actionParams.text)
-            }
+        ComboBox {
+            id: action
+            objectName: "enterAction"
+            Layout.fillWidth: true
+            model: studio.actions
+            textRole: "title"
+            Accessible.name: qsTr("Action")
+        }
+        ParamForm {
+            id: actionParams
+            objectName: "enterParams"
+            Layout.fillWidth: true
+            actionId: action.currentIndex >= 0 && action.currentIndex < studio.actions.length
+                      ? studio.actions[action.currentIndex].id : ""
+        }
+        Button {
+            text: qsTr("Add")
+            enabled: action.currentIndex >= 0
+            onClicked: sceneEditor.addEnterAction(studio.actions[action.currentIndex].id, actionParams.text())
         }
     }
 }

@@ -30,6 +30,14 @@ class SubprocessPlatform:
         except OSError as exc:
             raise ActionError(f"Could not start {command!r}: {exc}") from exc
 
+    async def applications(self) -> list[tuple[str, str]]:
+        """Installed programs; none are listed where the platform has no way to."""
+        found = await asyncio.to_thread(self._find_applications)
+        return sorted(found.items(), key=lambda item: item[0].casefold())
+
+    def _find_applications(self) -> dict[str, str]:
+        return {}
+
     async def set_volume(self, percent: int) -> None:
         """Unsupported on this platform."""
         raise ActionError("Volume control is not supported on this platform.")

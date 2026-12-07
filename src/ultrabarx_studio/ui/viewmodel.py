@@ -102,8 +102,6 @@ class StudioViewModel(QObject):
         self._resources: list[dict[str, Any]] = []
         self._resources_state = "idle"
         self._capturing = False
-        self._suggestions: dict[str, list[str]] = {}
-        self._suggestion_labels: dict[str, list[str]] = {}
         self._kinds: dict[str, Module] = {}
         self._update_status = ""
         self._tasks: set[asyncio.Future[None]] = set()
@@ -332,7 +330,7 @@ class StudioViewModel(QObject):
 
     @Property("QVariantList", notify=actionsChanged)  # type: ignore[arg-type]
     def actions(self) -> list[dict[str, Any]]:
-        """Runnable actions as ``{id, title, params}`` rows (``params`` lists parameter specs)."""
+        """Runnable actions as ``{id, title}`` rows."""
         return self._actions
 
     @Property(str, notify=changed)  # type: ignore[arg-type]
@@ -460,16 +458,6 @@ class StudioViewModel(QObject):
     def bindingStatus(self) -> str:
         """Outcome of the last save, removal or test on the Bindings page."""
         return self._binding_status
-
-    @Property("QVariantMap", notify=changed)  # type: ignore[arg-type]
-    def suggestions(self) -> dict[str, list[str]]:
-        """Proposed values per parameter name for the action last asked about."""
-        return self._suggestions
-
-    @Property("QVariantMap", notify=changed)  # type: ignore[arg-type]
-    def suggestionLabels(self) -> dict[str, list[str]]:
-        """What to show for each of :attr:`suggestions`, in the same order."""
-        return self._suggestion_labels
 
     @Property(bool, notify=changed)  # type: ignore[arg-type]
     def capturing(self) -> bool:
@@ -716,25 +704,6 @@ class StudioViewModel(QObject):
         self._studio.updates.set_prerelease(enabled)
         self.changed.emit()
 
-    @Slot(str)
-    def loadSuggestions(self, action_id: str) -> None:
-        """Fetch proposed parameter values for an action."""
-        self._spawn(self.load_suggestions(action_id))
-
-    async def load_suggestions(self, action_id: str) -> None:
-        """Awaitable form of :meth:`loadSuggestions`."""
-        found: dict[str, list[str]] = {}
-        labels: dict[str, list[str]] = {}
-        registry = self._studio.action_registry
-        if action_id:
-            for spec in registry.params_for(action_id):
-                values = list(spec.choices) or await registry.suggestions(action_id, spec.name)
-                if values:
-                    found[spec.name] = values
-                    labels[spec.name] = [registry.label(action_id, spec.name, v) for v in values]
-        self._suggestions, self._suggestion_labels = found, labels
-        self.changed.emit()
-
     @Slot(str, str, str, str, str)
     def saveBinding(
         self, serial: str, control: str, gesture: str, action_id: str, params_text: str
@@ -965,7 +934,6 @@ class StudioViewModel(QObject):
             {
                 "id": a.id,
                 "title": a.title,
-                "params": ", ".join(p.name for p in self._studio.action_registry.params_for(a.id)),
             }
             for a in self._studio.action_registry.all()
         ]

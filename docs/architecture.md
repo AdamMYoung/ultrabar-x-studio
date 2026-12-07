@@ -199,6 +199,10 @@ A Core slot holds a metric key or a built-in widget id (`domain/widgets.py`: `cl
 
 Selecting a dial on the Bar page binds both directions at once (`ui/bar.py: DIAL_PAIRS`): PC volume (`pc.volume_up` / `pc.volume_down`) or scenes. `PlatformServices.change_volume` steps the default output within 0-100 %; one dial report is one step.
 
+## Action forms
+
+`ui/forms.py` turns `ParamSpec`s and suggestions into fields; `ParamForm.qml` is used by the Bar inspector, Automate, scene start actions and the run-once page. Answers are saved in the same form as before. Installed programs come from `PlatformServices.applications()` (Linux menu entries, macOS Applications folders; none on Windows yet, or inside the Flatpak, where the field is plain text).
+
 ## Module order
 
 `domain/layout.py` orders the Core and modules left to right from `layout.order`; the Bar page moves the selected module and flashes a module when it is used. The order is not part of backups.

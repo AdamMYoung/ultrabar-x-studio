@@ -2,11 +2,23 @@
 
 from __future__ import annotations
 
+import shlex
+from pathlib import Path
+
 from ultrabarx_studio.infrastructure.platform.base import SubprocessPlatform
 
 
 class MacPlatform(SubprocessPlatform):
-    """Volume control through ``osascript``."""
+    """Volume control through ``osascript``; programs from the Applications folders."""
+
+    app_dirs = (Path("/Applications"), Path("/System/Applications"))
+
+    def _find_applications(self) -> dict[str, str]:
+        return {
+            app.stem: shlex.join(["open", "-a", app.stem])
+            for folder in self.app_dirs
+            for app in folder.glob("*.app")
+        }
 
     async def set_volume(self, percent: int) -> None:
         """Set output volume."""

@@ -30,20 +30,12 @@ Item {
                 textRole: "title"
                 Accessible.name: qsTr("Action")
             }
-            UText {
-                objectName: "paramHint"
-                role: "muted"
-                text: picker.currentIndex >= 0 && studio.actions.length > 0
-                      ? (studio.actions[picker.currentIndex].params
-                         ? qsTr("Parameters: %1").arg(studio.actions[picker.currentIndex].params) : qsTr("No parameters"))
-                      : ""
-            }
-            TextField {
+            ParamForm {
                 id: params
-                objectName: "paramsField"
+                objectName: "paramsForm"
                 Layout.fillWidth: true
-                placeholderText: qsTr("key=value key2=value2")
-                Accessible.name: qsTr("Parameters")
+                actionId: picker.currentIndex >= 0 && picker.currentIndex < studio.actions.length
+                          ? studio.actions[picker.currentIndex].id : ""
             }
             RowLayout {
                 spacing: 12
@@ -52,7 +44,7 @@ Item {
                     highlighted: true
                     text: qsTr("Run")
                     enabled: studio.actions.length > 0
-                    onClicked: studio.runAction(studio.actions[picker.currentIndex].id, params.text)
+                    onClicked: studio.runAction(studio.actions[picker.currentIndex].id, params.text())
                 }
                 UText {
                     objectName: "actionResult"

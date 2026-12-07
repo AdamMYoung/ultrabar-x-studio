@@ -124,8 +124,6 @@ async def test_actions_page_runs_actions_and_reports_failures(qtbot, settings, s
         vm.refresh_plugins()
         ids = [a["id"] for a in vm.actions]
         assert "pc.set_volume" in ids and "pc.toggle_mute" in ids
-        row = next(a for a in vm.actions if a["id"] == "pc.set_volume")
-        assert row["params"] == "percent"
         root = engine.rootObjects()[0]
         assert root.findChild(QObject, "actionPicker").property("count") == len(ids)
         await vm.run_action("pc.set_volume", "percent=30")
@@ -378,12 +376,10 @@ async def test_bindings_editor_round_trips_through_the_control_service(
         assert vm.bindingFailed
 
         studio.settings.set("plugin.home_assistant", "allowed", ["light.b", "light.a"])
-        await vm.load_suggestions("home_assistant.call_service")
-        assert vm.suggestions["entity_id"] == ["light.a", "light.b"]
-        assert vm.suggestions["service"] == ["toggle", "turn_on", "turn_off"]
-        vm.loadSuggestions("")
-        await asyncio.sleep(0.05)
-        assert vm.suggestions == {}
+        forms = engine.rootContext().contextProperty("forms")
+        await forms.load("home_assistant.call_service")
+        entity, _ = forms.fields("home_assistant.call_service", "")
+        assert (entity["options"], entity["type"]) == (["light.a", "light.b"], "list")
         root = engine.rootObjects()[0]
         assert root.findChild(QObject, "controlList").property("count") == len(rows)
         await vm.disconnect_device()
@@ -410,7 +406,6 @@ async def test_background_updates_do_not_reset_dropdown_selections(
         for box in boxes:
             box.setProperty("currentIndex", 2)
         await studio.bus.publish(MetricsSampled((MetricSample("cpu.usage", 1.0, "%"),)))
-        await vm.load_suggestions("pc.set_volume")
         row = vm.bindableControls[0]
         vm.saveBinding(row["serial"], row["control"], row["gesture"], "pc.toggle_mute", "")
         await studio.scenes.activate("dev")

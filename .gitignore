@@ -25,3 +25,4 @@ tickets/
 .DS_Store
 .idea/
 .vscode/
+.flatpak-builder/

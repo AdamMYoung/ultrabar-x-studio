@@ -12,12 +12,21 @@ install:
 setup: install
 	uv run pre-commit install --install-hooks
 
+flatpak-deps: ## Regenerate packaging/flatpak/python-deps.json from uv.lock
+	uv run python scripts/flatpak_deps.py
+
+flatpak: ## Build and install the Flatpak for this user (needs org.flatpak.Builder)
+	rm -rf dist && uv build
+	flatpak run org.flatpak.Builder --user --install --force-clean build/flatpak \
+		packaging/flatpak/io.github.AdamMYoung.UltraBarXStudio.yml
+
 lint:
 	uv run ruff check $(RUFF_FIX) .
 	uv run ruff format --check .
 	uv run ty check src
 	uv run lint-imports
 	uv run python scripts/check_ui_strings.py
+	uv run python scripts/flatpak_deps.py --check
 
 # Refresh the translation template after changing UI strings.
 translations:

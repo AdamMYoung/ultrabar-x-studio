@@ -36,21 +36,9 @@ jobs:
       - uses: pypa/gh-action-pypi-publish@release/v1
 
   flatpak:
-    needs: [check]
-    runs-on: ubuntu-latest
-    container:
-      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-47
-      options: --privileged
-    steps:
-      - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
-      - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
-        with:
-          bundle: ultrabarx-studio.flatpak
-          manifest-path: packaging/flatpak/io.github.AdamMYoung.UltraBarXStudio.yml
-          cache-key: flatpak-${{ github.sha }}
-      - uses: actions/upload-artifact@v4
-        with: { name: flatpak, path: ultrabarx-studio.flatpak }
+    needs: [check, build-dist]
+    uses: ./.github/workflows/flatpak.yml
+    with: { wheel-artifact: dist }
 
   installers:
     needs: [check]

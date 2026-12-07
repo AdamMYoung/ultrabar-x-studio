@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.AdamMYoung.UltraBarXStudio</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>Apache-2.0</project_license>
+  <name>UltraBar X Studio</name>
+  <summary>Manage and control the Sanyron UltraBarX</summary>
+  <description>
+    <p>
+      An open source companion app for the Sanyron UltraBarX: scenes, key bindings,
+      system metrics, Home Assistant control and plugins.
+    </p>
+    <p>This is an independent community project, not made or endorsed by Sanyron.</p>
+  </description>
+  <developer id="io.github.adammyoung">
+    <name>UltraBar X Studio contributors</name>
+  </developer>
+  <launchable type="desktop-id">io.github.AdamMYoung.UltraBarXStudio.desktop</launchable>
+  <url type="homepage">https://github.com/AdamMYoung/ultrabar-x-studio</url>
+  <url type="bugtracker">https://github.com/AdamMYoung/ultrabar-x-studio/issues</url>
+  <content_rating type="oars-1.1"/>
+  <!-- Add an entry for every release; the date is set when it is published. -->
+  <releases>
+    <release version="0.1.0" date="2026-12-07"/>
+  </releases>
+</component>

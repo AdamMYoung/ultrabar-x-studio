@@ -115,3 +115,7 @@ One tile per metric with its value, a bar history (`MetricsService.history`, las
 ## Packaged builds
 
 PyInstaller runs `ui/main.py` as a script, so it must keep its `__main__` guard. `--self-test [report-file]` (`ui/selftest.py`) starts the built-in plugins and loads both interfaces against a throwaway configuration without opening a window. `deploy.yml` runs it on the frozen executable and requires the "self-test passed" report, because a build that does nothing also exits successfully.
+
+**Event loop:** both desktop interfaces start through `ui/event_loop.run_app`. Startup runs as a task inside `run_forever`; running it with qasync's `run_until_complete` let background tasks take their first step with no running loop, which broke network work such as the update check.
+
+**Flatpak:** `packaging/flatpak/` uses the KDE runtime with the PySide base app. `python-deps.json` is generated from `uv.lock` (`make flatpak-deps`; `make lint` fails if it is stale) and the app's own wheel is installed from `dist/`. `make flatpak` builds and installs it; `.github/workflows/flatpak.yml` builds it and runs `--self-test` inside the sandbox. A Flathub submission would need a from-source build.

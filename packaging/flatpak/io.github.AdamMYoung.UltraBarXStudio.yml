@@ -1,22 +1,39 @@
-# Flatpak manifest (Bazzite's primary distribution path). See ticket K01 to finish:
-# pinned Python deps via flatpak-pip-generator, bundled Android platform-tools, icon + metainfo.
+# Flatpak manifest (Bazzite's primary distribution path).
+# Build the wheel first (`uv build`); `make flatpak` does both. python-deps.json is generated.
 app-id: io.github.AdamMYoung.UltraBarXStudio
 runtime: org.kde.Platform
-runtime-version: "6.8"
+runtime-version: "6.10"
 sdk: org.kde.Sdk
-command: ubx-gui
+base: io.qt.PySide.BaseApp
+base-version: "6.10"
+command: ubx-gui-qml
+cleanup-commands:
+  - /app/cleanup-BaseApp.sh
 finish-args:
-  - --share=network       # Wi-Fi ADB, CoreBridge, Home Assistant
+  - --share=network       # Wi-Fi ADB, CoreBridge, Home Assistant, update checks
   - --share=ipc
   - --socket=wayland
   - --socket=fallback-x11
+  - --device=dri          # Qt Quick rendering
   - --socket=pulseaudio   # volume actions
-  - --talk-name=org.freedesktop.secrets   # keyring
+  - --talk-name=org.freedesktop.secrets           # keyring
+  - --talk-name=org.kde.StatusNotifierWatcher     # tray icon
 modules:
+  - python-deps.json
   - name: ultrabarx-studio
     buildsystem: simple
     build-commands:
-      - pip3 install --no-deps --prefix=/app .
+      - pip3 install --no-deps --no-index --prefix=${FLATPAK_DEST} dist/*.whl
+      - install -Dm644 io.github.AdamMYoung.UltraBarXStudio.desktop -t ${FLATPAK_DEST}/share/applications
+      - install -Dm644 io.github.AdamMYoung.UltraBarXStudio.metainfo.xml -t ${FLATPAK_DEST}/share/metainfo
+      - install -Dm644 io.github.AdamMYoung.UltraBarXStudio.svg -t ${FLATPAK_DEST}/share/icons/hicolor/scalable/apps
     sources:
       - type: dir
-        path: ../..
+        path: ../../dist
+        dest: dist
+      - type: file
+        path: io.github.AdamMYoung.UltraBarXStudio.desktop
+      - type: file
+        path: io.github.AdamMYoung.UltraBarXStudio.metainfo.xml
+      - type: file
+        path: io.github.AdamMYoung.UltraBarXStudio.svg

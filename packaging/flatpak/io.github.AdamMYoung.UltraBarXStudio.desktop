@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=UltraBar X Studio
+Comment=Manage and control the Sanyron UltraBarX
+Exec=ubx-gui-qml
+Icon=io.github.AdamMYoung.UltraBarXStudio
+Terminal=false
+Categories=Utility;
+Keywords=UltraBar;CoreBar;macro;keys;

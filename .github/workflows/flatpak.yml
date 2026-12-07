@@ -1,0 +1,47 @@
+name: Flatpak
+
+# Builds the bundle and runs the app's self-test inside it, so packaging breaks before a release.
+on:
+  workflow_call:
+    inputs:
+      wheel-artifact:
+        description: Artifact holding the wheel to package; built here when empty.
+        type: string
+        default: ""
+  pull_request:
+    paths: ["packaging/flatpak/**", "uv.lock", "pyproject.toml", ".github/workflows/flatpak.yml"]
+  push:
+    branches: [main]
+    paths: ["packaging/flatpak/**", "uv.lock", "pyproject.toml", ".github/workflows/flatpak.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:kde-6.10
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/download-artifact@v4
+        if: inputs.wheel-artifact != ''
+        with: { name: "${{ inputs.wheel-artifact }}", path: dist/ }
+      - uses: astral-sh/setup-uv@v5
+        if: inputs.wheel-artifact == ''
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE" && uv build
+        if: inputs.wheel-artifact == ''
+      - run: flatpak install -y --noninteractive flathub io.qt.PySide.BaseApp//6.10
+      - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        with:
+          bundle: ultrabarx-studio.flatpak
+          manifest-path: packaging/flatpak/io.github.AdamMYoung.UltraBarXStudio.yml
+          cache-key: flatpak-${{ github.sha }}
+      - name: Self-test inside the sandbox
+        run: |
+          flatpak-builder --run flatpak_app \
+            packaging/flatpak/io.github.AdamMYoung.UltraBarXStudio.yml ubx-gui-qml --self-test
+      - uses: actions/upload-artifact@v4
+        with: { name: flatpak, path: ultrabarx-studio.flatpak }

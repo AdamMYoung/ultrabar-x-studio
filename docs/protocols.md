@@ -94,7 +94,9 @@ every 5 seconds.
 - Whether the 7431 certificate is the same on every Core. If it is, pinning proves little about
   which device answered, and its private key must be assumed extractable.
 
-`infrastructure/transport/canbus.py` decodes this layer. Nothing sends on the bus.
+`infrastructure/transport/canbus.py` decodes this layer and `adb_bus.py` follows it live. Nothing sends on the bus.
+
+While ADB over Wi-Fi is on, anyone on the network can control the Core, with no prompt.
 
 ## Module capabilities
 

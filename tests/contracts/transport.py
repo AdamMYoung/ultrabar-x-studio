@@ -23,6 +23,9 @@ from ultrabarx_studio.domain.ports import DeviceTransport
 class TransportContract:
     """Mix into a test class; pytest collects the ``test_*`` methods."""
 
+    serial = "MOD00001"
+    """A module with a ``key1`` that the adapter under test reports."""
+
     async def trigger_input(self, transport: DeviceTransport, event: InputEvent) -> None:
         """Make ``transport`` emit ``event`` (adapter specific)."""
         pytest.skip("adapter cannot simulate input")
@@ -53,7 +56,7 @@ class TransportContract:
 
     async def test_input_events_are_delivered(self, transport, device):
         await transport.connect(device)
-        event = InputEvent("MOD00001", "key1", InputKind.PRESS)
+        event = InputEvent(self.serial, "key1", InputKind.PRESS)
         stream = transport.input_events()
         await self.trigger_input(transport, event)
         assert await asyncio.wait_for(anext(stream), 1) == event
@@ -62,8 +65,8 @@ class TransportContract:
     async def test_module_changes_are_delivered(self, transport, device):
         await transport.connect(device)
         stream = transport.module_changes()
-        await self.trigger_module_change(transport, "MOD00001")
+        await self.trigger_module_change(transport, self.serial)
         module = await asyncio.wait_for(anext(stream), 1)
-        assert module.serial == "MOD00001"
+        assert module.serial == self.serial
         assert module.online is False
         await transport.disconnect()

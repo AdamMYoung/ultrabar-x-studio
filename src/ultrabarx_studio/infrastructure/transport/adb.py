@@ -51,7 +51,7 @@ class AdbClient:
     async def disconnect(self, timeout: float = TIMEOUT) -> None:
         """Drop this device only; the user's adb server keeps running."""
         with contextlib.suppress(TransportError):
-            await self._run(["disconnect", self.target], timeout)
+            await self._run(["disconnect", self.target], timeout, quiet=True)
 
     async def shell(self, *args: str, timeout: float = TIMEOUT) -> str:
         """Run one command on the Core and return what it printed."""
@@ -81,7 +81,7 @@ class AdbClient:
         except OSError as exc:
             raise TransportError(f"Could not run adb: {exc}") from exc
 
-    async def _run(self, args: Sequence[str], timeout: float) -> str:
+    async def _run(self, args: Sequence[str], timeout: float, *, quiet: bool = False) -> str:
         process = await self._spawn(args)
         try:
             output, _ = await asyncio.wait_for(process.communicate(), timeout)
@@ -91,7 +91,8 @@ class AdbClient:
             await _stop(process)
         text = output.decode("utf-8", errors="replace")
         if process.returncode:
-            _log.info("adb_failed", code=process.returncode, output=text.strip()[:200])
+            if not quiet:  # disconnecting something not connected is normal
+                _log.info("adb_failed", code=process.returncode, output=text.strip()[:200])
             raise TransportError(NOT_REACHABLE)
         return text
 

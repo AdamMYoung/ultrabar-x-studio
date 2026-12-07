@@ -159,12 +159,17 @@ class ModuleTracker:
 
     def modules(self, now: float) -> list[Module]:
         """Every module identified so far, in address order."""
-        return [
-            Module(
-                serial,
-                kind_for_product_id(product),
-                online=now - self._seen[address] <= OFFLINE_AFTER,
-                product_id=product,
-            )
-            for address, (serial, product) in sorted(self._known.items())
-        ]
+        return [self._module(address, now) for address in sorted(self._known)]
+
+    def module_at(self, address: int, now: float) -> Module | None:
+        """The identified module at ``address``, if any."""
+        return self._module(address, now) if address in self._known else None
+
+    def _module(self, address: int, now: float) -> Module:
+        serial, product = self._known[address]
+        return Module(
+            serial,
+            kind_for_product_id(product),
+            online=now - self._seen[address] <= OFFLINE_AFTER,
+            product_id=product,
+        )

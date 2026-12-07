@@ -173,3 +173,7 @@ The hardware has a centre key (`key1`) and a dial around it that only turns, so 
 ## ADB
 
 `infrastructure/platform/adb_locator.py` finds `adb` (a configured path, a bundled copy, `PATH`, then usual SDK folders); Studio never downloads it. `infrastructure/transport/adb.py` runs it without a local shell, quotes every argument for the device's shell, only talks to private IPv4 addresses, puts a timeout on every command, and kills streamed commands when their block ends (checked on a Core: the remote process ends too).
+
+## Real device link (listen only)
+
+`infrastructure/transport/adb_bus.py` is a `DeviceTransport` over `candump can0`: it identifies modules from their announcements, maps their reports to gestures, marks silent modules offline, and checks a quiet link so a dropped Wi-Fi connection ends the streams and `DeviceManager` reconnects. It never writes to the bus or the Core, so `send` is refused. Modules that joined before Studio started are unknown until reattached. Not yet used by the app.

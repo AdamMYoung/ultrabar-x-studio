@@ -35,3 +35,7 @@ Set on GitHub (not in the code), 2026-12-07:
 Renaming a CI job means updating the required checks. To publish to PyPI, the project owner must
 add a *trusted publisher* in their PyPI account: project `ultrabarx-studio`, owner `AdamMYoung`,
 repository `ultrabar-x-studio`, workflow `deploy.yml`, environment `pypi`.
+
+## Frozen builds (Windows, macOS)
+
+`packaging/pyinstaller/studio.spec` builds one file from `entry.py`. It drops the Qt Quick modules Studio does not import (web engine, 3D, charts, PDF, virtual keyboard, other control styles), which halves the size; after changing that list, open every page and both backup file dialogs in a frozen build, because a missing module only fails there. Icons come from the Flatpak SVG through `scripts/make_icons.py`. There is no macOS `.app`/dmg or Windows installer yet, and builds are unsigned.

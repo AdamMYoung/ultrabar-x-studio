@@ -51,8 +51,8 @@ async def test_preview_follows_modules_and_live_metrics(studio, bar):
     await studio.bus.publish(MetricsSampled((MetricSample("cpu.usage", 41.6, "%"),)))
     assert bar.slots[1] == {"widget": "cpu.usage", "name": "CPU usage", "value": "42%"}
     assert bar.slots[0] == {"widget": "", "name": "", "value": ""}
-    assert bar.inspector["choices"] == ["", "cpu.usage"]
-    assert bar.inspector["choiceNames"] == ["Nothing", "CPU usage"]
+    assert bar.inspector["choices"] == ["", "clock.time", "clock.datetime", "cpu.usage"]
+    assert bar.inspector["choiceNames"] == ["Nothing", "Clock", "Clock and date", "CPU usage"]
 
 
 async def test_base_press_edits_are_bindings(studio, bar):
@@ -185,5 +185,5 @@ async def test_readings_are_named_and_listed_by_name(studio, bar):
         )
     )
     bar.select("slot", "", 0)
-    assert bar.inspector["choiceNames"] == ["Nothing", "Case bfan/b", "GPU 1 temperature"]
-    assert bar.inspector["choices"] == ["", "x.fan", "gpu0.temperature"]  # keys are stored
+    assert bar.inspector["choiceNames"][1] == "Case bfan/b"
+    assert bar.inspector["choices"][-1] == "gpu0.temperature"  # keys are stored

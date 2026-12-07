@@ -14,7 +14,7 @@ Item {
     readonly property var homeAssistant: studio.integrations.find(i => i.available && i.id === "home_assistant") || null
     readonly property var stepNames: [qsTr("Find your bar"), qsTr("Starting point"), qsTr("Smart home"), qsTr("Done")]
     readonly property var templates: [
-        { "id": "monitoring", "name": qsTr("Monitoring"), "detail": qsTr("CPU and memory in the Core's slots.") },
+        { "id": "monitoring", "name": qsTr("Monitoring"), "detail": qsTr("CPU, memory and a clock in the Core's slots.") },
         { "id": "focus", "name": qsTr("Focus"), "detail": qsTr("Sets the dial to volume. Saved now; the dial setting is not applied yet.") }
     ]
 

@@ -16,6 +16,7 @@ from ultrabarx_studio import __version__
 from ultrabarx_studio.app import Studio
 from ultrabarx_studio.domain.backup import MAX_BYTES, Backup, BackupFormatError, read_backup
 from ultrabarx_studio.domain.models import InstallChannel
+from ultrabarx_studio.domain.widgets import HOUR_FORMATS
 
 _log = structlog.get_logger(__name__)
 
@@ -55,6 +56,20 @@ class SettingsViewModel(QObject):
             self._report(self.tr("Could not change start at login: {}").format(exc), failed=True)
         else:
             self.changed.emit()
+
+    @Property(str, notify=changed)  # type: ignore[arg-type]
+    def clockHours(self) -> str:
+        """``auto`` (follow the locale), ``12`` or ``24``."""
+        value = str(self._studio.settings.get("ui", "clock_hours", "auto"))
+        return value if value in HOUR_FORMATS else "auto"
+
+    @Slot(str)
+    def setClockHours(self, hours: str) -> None:
+        """Choose how clocks show the time."""
+        if hours in HOUR_FORMATS:
+            self._studio.settings.set("ui", "clock_hours", hours)
+            self.changed.emit()
+            self._notify()
 
     @Property(str, constant=True)  # type: ignore[arg-type]
     def updateNote(self) -> str:

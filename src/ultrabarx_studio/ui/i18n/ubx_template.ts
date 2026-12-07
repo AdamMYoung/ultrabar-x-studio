@@ -366,57 +366,57 @@
 <context>
     <name>BarViewModel</name>
     <message>
-        <location filename="../bar.py" line="86"/>
+        <location filename="../bar.py" line="99"/>
         <source>Base</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../bar.py" line="176"/>
+        <location filename="../bar.py" line="192"/>
         <source>Core slot {}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../bar.py" line="179"/>
+        <location filename="../bar.py" line="195"/>
         <source>Nothing</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../bar.py" line="184"/>
+        <location filename="../bar.py" line="200"/>
         <source>{} dial</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../bar.py" line="187"/>
+        <location filename="../bar.py" line="203"/>
         <source>bottom key</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../bar.py" line="187"/>
+        <location filename="../bar.py" line="203"/>
         <source>top key</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../bar.py" line="187"/>
+        <location filename="../bar.py" line="203"/>
         <source>tall key</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../bar.py" line="190"/>
+        <location filename="../bar.py" line="206"/>
         <source>{} key</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../bar.py" line="192"/>
+        <location filename="../bar.py" line="208"/>
         <source>{} key {}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../bar.py" line="304"/>
+        <location filename="../bar.py" line="324"/>
         <source>nothing bound</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../bar.py" line="306"/>
+        <location filename="../bar.py" line="326"/>
         <source>{} failed: {}</source>
         <translation type="unfinished"></translation>
     </message>
@@ -643,7 +643,7 @@
     </message>
     <message>
         <location filename="../qml/FirstRun.qml" line="17"/>
-        <source>CPU and memory in the Core&apos;s slots.</source>
+        <source>CPU, memory and a clock in the Core&apos;s slots.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1008,6 +1008,16 @@
     <message>
         <location filename="../names.py" line="17"/>
         <source>GPU {} temperature</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../names.py" line="18"/>
+        <source>Clock</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../names.py" line="19"/>
+        <source>Clock and date</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -1488,22 +1498,42 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <location filename="../qml/SettingsPage.qml" line="53"/>
+        <source>Clock</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="56"/>
+        <source>Automatic</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="57"/>
+        <source>12-hour</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="58"/>
+        <source>24-hour</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location filename="../qml/SettingsPage.qml" line="47"/>
         <source>Reduce motion</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="55"/>
+        <location filename="../qml/SettingsPage.qml" line="67"/>
         <source>Diagnostics</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="60"/>
+        <location filename="../qml/SettingsPage.qml" line="72"/>
         <source>For bug reports. Contains no passwords, addresses or file paths.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="63"/>
+        <location filename="../qml/SettingsPage.qml" line="75"/>
         <source>Copy</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1516,62 +1546,62 @@
 <context>
     <name>SettingsViewModel</name>
     <message>
-        <location filename="../settings_model.py" line="55"/>
+        <location filename="../settings_model.py" line="56"/>
         <source>Could not change start at login: {}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../settings_model.py" line="64"/>
+        <location filename="../settings_model.py" line="79"/>
         <source>Installed with Flatpak: new versions arrive through your software centre or flatpak update.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../settings_model.py" line="68"/>
+        <location filename="../settings_model.py" line="83"/>
         <source>Installed as a Python package: Studio tells you about releases and you upgrade with your package tool.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../settings_model.py" line="72"/>
+        <location filename="../settings_model.py" line="87"/>
         <source>Studio tells you about releases and you install them from the release page. It cannot install them itself yet.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../settings_model.py" line="75"/>
+        <location filename="../settings_model.py" line="90"/>
         <source>Development checkout: update it with git.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../settings_model.py" line="124"/>
+        <location filename="../settings_model.py" line="139"/>
         <source>Could not save: {}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../settings_model.py" line="126"/>
+        <location filename="../settings_model.py" line="141"/>
         <source>Saved to {}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../settings_model.py" line="137"/>
+        <location filename="../settings_model.py" line="152"/>
         <source>Could not open: {}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../settings_model.py" line="139"/>
+        <location filename="../settings_model.py" line="154"/>
         <source>Review the backup, then apply or discard it.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../settings_model.py" line="149"/>
+        <location filename="../settings_model.py" line="164"/>
         <source>Backup restored.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../settings_model.py" line="162"/>
+        <location filename="../settings_model.py" line="177"/>
         <source>Restore undone.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../settings_model.py" line="188"/>
+        <location filename="../settings_model.py" line="203"/>
         <source>Diagnostics copied.</source>
         <translation type="unfinished"></translation>
     </message>

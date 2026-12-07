@@ -7,7 +7,7 @@ import time
 from collections.abc import Callable
 from typing import Any
 
-from PySide6.QtCore import Property, QObject, Signal, Slot
+from PySide6.QtCore import Property, QDateTime, QLocale, QObject, QTimer, Signal, Slot
 
 from ultrabarx_studio.app import Studio
 from ultrabarx_studio.domain.events import (
@@ -32,6 +32,8 @@ from ultrabarx_studio.domain.scenes import (
     with_key,
     with_slot,
 )
+from ultrabarx_studio.domain.widgets import CLOCK_WIDGETS
+from ultrabarx_studio.ui.clock import clock_text, ms_to_next_minute
 from ultrabarx_studio.ui.names import module_name, reading_name
 from ultrabarx_studio.ui.params import parse_params
 
@@ -49,7 +51,13 @@ class BarViewModel(QObject):
     inspectorChanged = Signal()
     activityChanged = Signal()
 
-    def __init__(self, studio: Studio, notify: Callable[[], None]) -> None:
+    def __init__(
+        self,
+        studio: Studio,
+        notify: Callable[[], None],
+        *,
+        now: Callable[[], QDateTime] = QDateTime.currentDateTime,
+    ) -> None:
         """``notify`` tells the rest of the UI that saved setups changed."""
         super().__init__()
         self._studio = studio
@@ -60,6 +68,11 @@ class BarViewModel(QObject):
         self._selection: tuple[str, str, int] = ("", "", 0)  # kind, module serial, index
         self._error = ""
         self._shown: tuple[Any, Any] = (None, None)
+        self._now = now
+        self._minute = QTimer(self)
+        self._minute.setSingleShot(True)
+        self._minute.timeout.connect(self._tick)
+        self._minute.start(ms_to_next_minute(now()))
         bus = studio.bus
         bus.subscribe(ModulesChanged, self._on_modules)
         bus.subscribe(DeviceDisconnected, self._on_disconnected)
@@ -95,6 +108,9 @@ class BarViewModel(QObject):
         for index in range(CORE_SLOTS):
             widget = widgets[index] if index < len(widgets) else ""
             name = self._reading_name(widget) if widget else ""
+            if widget in CLOCK_WIDGETS:
+                hours = str(self._studio.settings.get("ui", "clock_hours", "auto"))
+                readings[widget] = clock_text(widget, self._now(), QLocale(), hours)
             rows.append({"widget": widget, "name": name, "value": readings.get(widget, "")})
         return rows
 
@@ -169,8 +185,8 @@ class BarViewModel(QObject):
         }
         if kind == "slot":
             widget = layer.slots[index] if index < len(layer.slots) else ""
-            keys = {s.key for s in self._samples} | ({widget} - {""})
-            choices = sorted(keys, key=self._reading_name)
+            keys = {s.key for s in self._samples} | ({widget} - {""}) | set(CLOCK_WIDGETS)
+            choices = sorted(keys, key=lambda k: self._reading_name(k).casefold())
             return {
                 **row,
                 "title": self.tr("Core slot {}").format(index + 1),
@@ -287,6 +303,10 @@ class BarViewModel(QObject):
         if self._selection[0] in ("key", "knob"):
             self._selection = ("", "", 0)
         self.refresh()
+
+    def _tick(self) -> None:
+        self.refresh()
+        self._minute.start(ms_to_next_minute(self._now()))
 
     def _reading_name(self, key: str) -> str:
         supplied = next((s.name for s in self._samples if s.key == key), "")

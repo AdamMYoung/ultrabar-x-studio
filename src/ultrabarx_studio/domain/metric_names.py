@@ -12,8 +12,10 @@ BUILTIN_NAMES = {
     "gpu.usage": "GPU {} usage",
     "gpu.memory": "GPU {} memory",
     "gpu.temperature": "GPU {} temperature",
+    "clock.time": "Clock",
+    "clock.datetime": "Clock and date",
 }
-"""English names of the built-in readings; ``{}`` takes the card's number."""
+"""English names of the built-in readings and widgets; ``{}`` takes the card's number."""
 
 MAX_NAME = 60
 _GPU = re.compile(r"gpu(\d{1,3})\.(\w+)")

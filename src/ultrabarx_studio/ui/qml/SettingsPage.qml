@@ -48,6 +48,18 @@ Item {
                     checked: studio.reduceMotion
                     onToggled: studio.setReduceMotion(checked)
                 }
+                RowLayout {
+                    spacing: 10
+                    UText { text: qsTr("Clock") }
+                    Segmented {
+                        objectName: "clockHours"
+                        options: [{ "id": "auto", "label": qsTr("Automatic") },
+                                  { "id": "12", "label": qsTr("12-hour") },
+                                  { "id": "24", "label": qsTr("24-hour") }]
+                        current: settingsModel.clockHours
+                        onPicked: id => settingsModel.setClockHours(id)
+                    }
+                }
             }
             UpdatesPage { Layout.fillWidth: true }
             BackupCard {}

@@ -221,7 +221,7 @@ def capture(base: Layer, current: Layer, scene_id: str, name: str) -> Scene:
 SCENE_TEMPLATES: dict[str, Scene] = {
     "blank": Scene("", ""),
     "focus": Scene("", "", {"knob_target": "volume"}),
-    "monitoring": Scene("", "", {"slots": ("cpu.usage", "memory.usage")}),
+    "monitoring": Scene("", "", {"slots": ("cpu.usage", "memory.usage", "clock.time")}),
 }
 """Starting points for a new scene; ids and names are filled in by the caller."""
 

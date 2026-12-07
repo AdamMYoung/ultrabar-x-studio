@@ -40,6 +40,8 @@ Button {
                 text: target.caption
                 textFormat: Text.PlainText
                 horizontalAlignment: Text.AlignHCenter
+                wrapMode: target.compact ? Text.NoWrap : Text.Wrap
+                maximumLineCount: 2
                 elide: Text.ElideRight
                 color: Theme.textMuted
                 font.family: Theme.monoFamily

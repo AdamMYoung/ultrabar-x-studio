@@ -41,7 +41,7 @@ async def test_templates_names_and_miniatures(loaded):
     assert [s.id for s in studio.scenes.scenes] == ["my-scene", "my-scene-2", "new-scene"]
     assert editor.scene["id"] == "new-scene"
     bar = engine.rootContext().contextProperty("barModel")
-    assert bar.miniature("my-scene") == {"slots": [True, True, False], "modules": []}
+    assert bar.miniature("my-scene") == {"slots": [True, True, True], "modules": []}
     assert bar.miniature("")["slots"] == [True, False, False]
     root = engine.rootObjects()[0]
     assert root.findChild(QObject, "templateBox").property("count") == 3

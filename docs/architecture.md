@@ -186,3 +186,7 @@ Module identities are remembered per Core (`module_memory.py`: bus address to se
 ## Reading names
 
 `domain/metric_names.py` names metric keys (built-ins, then what the source supplied with markup removed, then words from the key); `ui/names.py` translates the built-ins. Keys, not names, are stored.
+
+## Slot widgets
+
+A Core slot holds a metric key or a built-in widget id (`domain/widgets.py`: `clock.time`, `clock.datetime`). `ui/clock.py` formats them with the system locale unless Settings forces 12 or 24 hours (`ui.clock_hours`); `BarViewModel` refreshes the preview at each minute boundary. Like readings, they appear only in Studio's preview: nothing is drawn on the Core.

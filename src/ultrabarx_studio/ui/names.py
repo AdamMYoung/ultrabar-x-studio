@@ -15,6 +15,8 @@ _METRICS = (
     QT_TRANSLATE_NOOP("MetricNames", "GPU {} usage"),
     QT_TRANSLATE_NOOP("MetricNames", "GPU {} memory"),
     QT_TRANSLATE_NOOP("MetricNames", "GPU {} temperature"),
+    QT_TRANSLATE_NOOP("MetricNames", "Clock"),
+    QT_TRANSLATE_NOOP("MetricNames", "Clock and date"),
 )
 assert set(_METRICS) == set(BUILTIN_NAMES.values())  # noqa: S101 - kept in step
 

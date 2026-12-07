@@ -74,17 +74,15 @@ def version() -> None:
 @app.command()
 def discover(
     timeout: float = typer.Option(3.0, help="Seconds to wait for replies."),
-    network: bool = typer.Option(
-        False, "--network", help="Search the local network instead of listing the demo device."
-    ),
+    demo: bool = typer.Option(False, "--demo", help="List the built-in demo device instead."),
 ) -> None:
-    """List the demo device, or with --network the Cores found on the network."""
+    """List the Cores found on the local network."""
 
     async def run() -> None:
-        if network:
-            devices = await network_discovery().discover(timeout)
-        else:
+        if demo:
             devices = await build_studio(plugin_classes=[]).devices.discover(timeout)
+        else:
+            devices = await network_discovery().discover(timeout)
         for device in devices:
             version = f"\t{device.version}" if device.version else ""
             typer.echo(f"{device.serial}\t{device.address}\t{device.name}{version}")

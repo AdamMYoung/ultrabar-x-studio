@@ -139,6 +139,10 @@ class ControlService:
             return None
         return ActionRequest(str(raw["action"]), dict(raw.get("params", {})))
 
+    def wants(self, event: InputEvent) -> bool:
+        """True if this gesture would mean something: it is bound, or one is being captured."""
+        return self.capturing or (self._override(event) or self.binding_for(event)) is not None
+
     def use_override(self, override: Callable[[InputEvent], ActionRequest | None]) -> None:
         """Let ``override`` replace the binding of a gesture (the active scene does this)."""
         self._override = override

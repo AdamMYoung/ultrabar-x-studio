@@ -1,5 +1,11 @@
+from pathlib import Path
+
+import pytest
+
 from ultrabarx_studio import __version__
 from ultrabarx_studio.app import build_studio
+from ultrabarx_studio.domain.errors import TransportError
+from ultrabarx_studio.domain.models import DeviceInfo
 from ultrabarx_studio.infrastructure.transport.mock import MockTransport
 from ultrabarx_studio.plugins.builtin.pc_actions import PcActionsPlugin
 from ultrabarx_studio.plugins.builtin.system_metrics import SystemMetricsPlugin
@@ -26,3 +32,16 @@ def test_default_wiring_builds(monkeypatch, tmp_path):
 
 def test_version_is_a_string():
     assert isinstance(__version__, str)
+
+
+async def test_real_hardware_is_only_used_when_asked(settings, secrets, platform, monkeypatch):
+    options = {"settings": settings, "secrets": secrets, "platform": platform}
+    assert build_studio(**options).demo_device
+    studio = build_studio(**options, real_device=True)
+    assert not studio.demo_device
+    monkeypatch.setattr("ultrabarx_studio.app.find_adb", lambda configured="": None)
+    with pytest.raises(TransportError, match="adb was not found"):
+        await studio.devices.connect(DeviceInfo("S", "192.168.1.20"))
+    monkeypatch.setattr("ultrabarx_studio.app.find_adb", lambda configured="": Path("adb"))
+    with pytest.raises(TransportError, match="local network"):
+        await studio.devices.connect(DeviceInfo("S", "8.8.8.8"))

@@ -78,7 +78,7 @@ async def test_viewmodel_reports_errors_and_missing_devices(studio, monkeypatch)
     assert vm.status == "Could not disconnect: nope"
     monkeypatch.setattr(studio.devices, "discover", boom)
     await vm.connect_device()
-    assert vm.status == "Could not connect: nope"
+    assert vm.status == "Could not search: nope"
 
 
 async def test_slots_schedule_work_on_the_loop(studio):

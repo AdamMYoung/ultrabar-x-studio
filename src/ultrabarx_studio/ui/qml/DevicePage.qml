@@ -17,6 +17,7 @@ Item {
 
             UText { role: "title"; text: qsTr("Device") }
             DemoNotice { Layout.fillWidth: true }
+            AdbNotice { Layout.fillWidth: true }
 
             UCard {
                 Layout.fillWidth: true
@@ -59,6 +60,17 @@ Item {
                         }
                     }
                     Repeater {
+                        model: studio.connected || studio.demoDevice ? [] : studio.foundDevices
+                        delegate: Button {
+                            required property var modelData
+                            Layout.fillWidth: true
+                            enabled: !studio.connecting
+                            text: qsTr("Connect to %1 (%2, %3)").arg(modelData.name).arg(modelData.serial).arg(modelData.address)
+                            onClicked: studio.connectTo(modelData.serial)
+                        }
+                    }
+                    AddressEntry { Layout.fillWidth: true }
+                    Repeater {
                         model: studio.deviceFacts
                         delegate: RowLayout {
                             required property var modelData
@@ -73,7 +85,15 @@ Item {
             UText {
                 visible: studio.modules.length === 0
                 role: "muted"
-                text: studio.connected ? qsTr("No modules are attached.") : qsTr("Connect to see the modules.")
+                text: studio.connected ? (studio.demoDevice ? qsTr("No modules are attached.") : qsTr("No modules recognised yet.")) : qsTr("Connect to see the modules.")
+            }
+            UText {
+                objectName: "reattachHint"
+                Layout.fillWidth: true
+                visible: studio.connected && !studio.demoDevice
+                role: "muted"
+                wrapMode: Text.Wrap
+                text: qsTr("A module missing from this list? Detach it and attach it again so Studio can recognise it.")
             }
             ListView {
                 objectName: "moduleList"

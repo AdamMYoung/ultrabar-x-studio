@@ -100,6 +100,7 @@ Item {
                     UText { role: "title"; text: qsTr("Let's find your bar") }
                     UText { Layout.fillWidth: true; role: "muted"; wrapMode: Text.Wrap; text: qsTr("Make sure the Core is powered on and on the same network as this computer.") }
                     DemoNotice { Layout.fillWidth: true }
+                    AdbNotice { Layout.fillWidth: true }
                     RowLayout {
                         visible: studio.connecting
                         spacing: 10
@@ -126,6 +127,7 @@ Item {
                         text: qsTr("Nothing answered. Check the Core is on and on the same network, then search again.")
                     }
                     UText { Layout.fillWidth: true; visible: studio.connectFailed; wrapMode: Text.Wrap; color: Theme.danger; text: studio.status }
+                    AddressEntry { Layout.fillWidth: true }
                     Button { text: qsTr("Search again"); enabled: !studio.connecting && !studio.connected; onClicked: studio.searchDevices() }
                 }
 

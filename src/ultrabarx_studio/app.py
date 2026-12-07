@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -15,7 +16,8 @@ from ultrabarx_studio.application.plugin_host import HostServices, PluginHost
 from ultrabarx_studio.application.scene_service import SceneService
 from ultrabarx_studio.application.trigger_engine import TriggerEngine
 from ultrabarx_studio.application.update_service import UpdateService
-from ultrabarx_studio.domain.models import InstallChannel
+from ultrabarx_studio.domain.errors import TransportError
+from ultrabarx_studio.domain.models import InputEvent, InstallChannel
 from ultrabarx_studio.domain.ports import (
     Autostart,
     DeviceDiscovery,
@@ -31,8 +33,11 @@ from ultrabarx_studio.infrastructure.clock import SystemClock
 from ultrabarx_studio.infrastructure.focus import detect_focus_source
 from ultrabarx_studio.infrastructure.paths import config_dir
 from ultrabarx_studio.infrastructure.platform import detect_platform
+from ultrabarx_studio.infrastructure.platform.adb_locator import find_adb
 from ultrabarx_studio.infrastructure.storage.secrets import default_secret_store
 from ultrabarx_studio.infrastructure.storage.settings import JsonSettingsStore
+from ultrabarx_studio.infrastructure.transport.adb import AdbClient
+from ultrabarx_studio.infrastructure.transport.adb_bus import AdbBusTransport
 from ultrabarx_studio.infrastructure.transport.discovery import UdpDiscovery
 from ultrabarx_studio.infrastructure.transport.mock import MockDiscovery, MockTransport
 from ultrabarx_studio.infrastructure.updates import (
@@ -64,7 +69,7 @@ class Studio:
     plugin_classes: list[type[Plugin]]
     backups: BackupService
     demo_device: bool = False
-    """True when no real device link is wired: the Core shown is the built-in stand-in."""
+    """True when the Core shown is the built-in stand-in rather than a link to real hardware."""
 
     async def start(self) -> None:
         """Start plugins, then metric polling."""
@@ -92,11 +97,23 @@ def update_verification_problem() -> str | None:
 
 
 def network_discovery() -> DeviceDiscovery:
-    """Real discovery on the local network.
-
-    The desktop app does not use it yet: it has no real transport to connect with afterwards.
-    """
+    """Real discovery on the local network."""
     return UdpDiscovery()
+
+
+def _adb_transport(
+    settings: SettingsStore, wants_double: Callable[[InputEvent], bool]
+) -> AdbBusTransport:
+    def link_to(address: str) -> AdbClient:
+        # Looked up at each connection, so installing adb needs no restart.
+        adb = find_adb(str(settings.get("device", "adb_path", "") or ""))
+        if adb is None:
+            raise TransportError(
+                "adb was not found. Install Android SDK platform-tools, then connect again."
+            )
+        return AdbClient([str(adb)], address)
+
+    return AdbBusTransport(link_to, wants_double=wants_double)
 
 
 def build_studio(
@@ -112,15 +129,13 @@ def build_studio(
     channel: InstallChannel | None = None,
     autostart: Autostart | None = None,
     data_dir: Path | None = None,
+    real_device: bool = False,
 ) -> Studio:
     """Wire the application. Every argument overrides one default adapter (used by tests)."""
     bus = InProcessEventBus()
     root = data_dir or config_dir()
     settings = settings or JsonSettingsStore(root / "settings.json")
     secrets = secrets or default_secret_store(root / "secrets.json")
-    # Until there is a real transport (tickets L04-L07) the mock device is the default.
-    transport = transport or MockTransport()
-    devices = DeviceManager(discovery or MockDiscovery(), transport, bus)
     action_registry = ActionRegistry()
     metric_registry = MetricRegistry()
     controls = ControlService(action_registry, settings, bus)
@@ -128,6 +143,13 @@ def build_studio(
     scenes = SceneService(bus, settings, controls.run)
     controls.use_override(scenes.request_for)
     triggers = TriggerEngine(bus, scenes, SystemClock())
+    # Front-ends ask for real hardware; the default is the stand-in so nothing touches the
+    # network by accident.
+    if real_device:
+        discovery = discovery or UdpDiscovery()
+        transport = transport or _adb_transport(settings, controls.wants)
+    transport = transport or MockTransport()
+    devices = DeviceManager(discovery or MockDiscovery(), transport, bus)
     host = HostServices(
         bus=bus,
         settings=settings,

@@ -16,6 +16,6 @@ Rectangle {
         anchors.margins: 14
         wrapMode: Text.Wrap
         color: Theme.warn
-        text: qsTr("This build cannot talk to a real Core yet. The device you see is a built-in demo.")
+        text: qsTr("Demo mode: the device you see is built in. Start Studio without --demo to use your bar.")
     }
 }

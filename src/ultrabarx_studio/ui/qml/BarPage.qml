@@ -195,7 +195,7 @@ Item {
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.textSmall
                 text: studio.connected
-                      ? (studio.demoDevice ? qsTr("Demo device: this build cannot talk to a real Core yet.")
+                      ? (studio.demoDevice ? qsTr("Demo mode: this device is built in, not your bar.")
                                            : qsTr("Preview of your setup. Studio cannot send the layout to the Core's screens yet."))
                       : qsTr("Connect a device to see its modules.")
             }

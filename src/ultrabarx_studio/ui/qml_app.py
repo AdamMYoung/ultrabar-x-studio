@@ -79,7 +79,7 @@ def run() -> None:  # pragma: no cover - needs a real display and event loop
     translator = load_translator(QLocale())
     if translator is not None:
         app.installTranslator(translator)
-    studio = build_studio()
+    studio = build_studio(real_device="--demo" not in sys.argv)
     engine, viewmodel = load_engine(studio)
     if not engine.rootObjects():
         sys.exit("Could not load the Qt Quick interface.")
@@ -94,6 +94,7 @@ def run() -> None:  # pragma: no cover - needs a real display and event loop
         await studio.start()
         viewmodel.refresh_plugins()
         studio.updates.start()  # this UI has the switch to turn checks off
+        await viewmodel.reconnect_last()
 
     run_app(app, start, studio.stop)
 

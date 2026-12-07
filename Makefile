@@ -61,8 +61,8 @@ FLATPAK_ID := io.github.AdamMYoung.UltraBarXStudio
 FLATPAK_MANIFEST := packaging/flatpak/$(FLATPAK_ID).yml
 PYINSTALLER := uv run --with pyinstaller pyinstaller packaging/pyinstaller/studio.spec --noconfirm
 
-run: ## Launch the desktop app from source (mock device until the real transports land)
-	uv run ubx-gui
+run: ## Launch the desktop app from source (ARGS=--demo for the built-in device)
+	uv run ubx-gui $(ARGS)
 
 run-cli: ## Print one reading of every metric through the CLI
 	uv run ubx metrics

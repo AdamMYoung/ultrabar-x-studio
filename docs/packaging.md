@@ -6,7 +6,7 @@ PyInstaller builds → everything + `SHA256SUMS` attached to the release.
 
 - **Bazzite**: install the Flatpak bundle (`flatpak install ultrabarx-studio.flatpak`) or
   `uv tool install "ultrabarx-studio[gui]"` inside a distrobox.
-- Wi-Fi ADB needs `--share=network` only, no USB/udev rules. `adb` itself is **not** bundled yet (ticket K01); nothing uses it until the real device link exists.
+- Wi-Fi ADB needs `--share=network` only, no USB/udev rules. `adb` itself is **not** bundled yet (ticket K01), so a packaged build cannot reach a real bar until it is.
 
 ## Building locally
 

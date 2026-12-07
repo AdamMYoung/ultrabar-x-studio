@@ -14,7 +14,7 @@ Commits use [Conventional Commits](https://www.conventionalcommits.org) (`feat:`
 ## Run and build
 
 ```bash
-make run             # desktop app from source (mock device)
+make run ARGS=--demo # desktop app from source with the built-in device (omit ARGS for a real bar)
 make build-linux     # local Flatpak -> dist/ultrabarx-studio.flatpak (Bazzite/Linux)
 make build-linux-run # ...then install and launch it
 make build-mac       # run on macOS; PyInstaller cannot cross-compile

@@ -146,7 +146,7 @@ Cards throughout; the plugin review dialog and the command bar use the app's own
 
 ## First run and the demo device
 
-`FirstRun.qml` replaces the shell until `ui.onboarded` is set: find and connect a device (required), add a starting scene (skippable), connect Home Assistant (skippable), then the Bar page with a one-line hint. Settings can run it again. Pairing is not part of it yet (ticket U02). `Studio.demo_device` is true while `app.py` wires the mock transport; `DemoNotice` and the Bar page say so wherever someone could mistake it for hardware.
+`FirstRun.qml` replaces the shell until `ui.onboarded` is set: find and connect a device (required), add a starting scene (skippable), connect Home Assistant (skippable), then the Bar page with a one-line hint. Settings can run it again. Pairing is not part of it yet (ticket U02). `Studio.demo_device` is true when `app.py` wired the mock transport; `DemoNotice` and the Bar page say so wherever someone could mistake it for hardware.
 
 The window is built before the asyncio loop runs, so QML must not start asynchronous work from `Component.onCompleted`; use a timer that retries, and note the view-model drops work asked for with no running loop. `tests/ui/test_first_run.py` fails on any QML warning while visiting every page.
 
@@ -160,7 +160,7 @@ Diagnostics is an allow-list (versions, OS, channel, connection state, plugin st
 
 ## Network discovery
 
-`infrastructure/transport/discovery.py` (`UdpDiscovery`) broadcasts on each private IPv4 network and, only if nothing answers, asks at most 254 addresses on at most four networks. Replies are parsed strictly (`docs/protocols.md`). It is reachable with `ubx discover --network`; the desktop app keeps the mock until there is a real transport to connect with (ticket L07).
+`infrastructure/transport/discovery.py` (`UdpDiscovery`) broadcasts on each private IPv4 network and, only if nothing answers, asks at most 254 addresses on at most four networks. Replies are parsed strictly (`docs/protocols.md`). The desktop app and `ubx discover` use it; `--demo` selects the built-in device instead.
 
 ## KnobKey
 
@@ -176,4 +176,5 @@ The hardware has a centre key (`key1`) and a dial around it that only turns, so 
 
 ## Real device link (listen only)
 
-`infrastructure/transport/adb_bus.py` is a `DeviceTransport` over `candump can0`: it identifies modules from their announcements, maps their reports to gestures, marks silent modules offline, and checks a quiet link so a dropped Wi-Fi connection ends the streams and `DeviceManager` reconnects. It never writes to the bus or the Core, so `send` is refused. Modules that joined before Studio started are unknown until reattached. Not yet used by the app.
+`infrastructure/transport/adb_bus.py` is a `DeviceTransport` over `candump can0`: it identifies modules from their announcements, maps their reports to gestures, marks silent modules offline, and checks a quiet link so a dropped Wi-Fi connection ends the streams and `DeviceManager` reconnects. It never writes to the bus or the Core, so `send` is refused. Modules that joined before Studio started are unknown until reattached.
+`build_studio(real_device=True)` wires it with `UdpDiscovery`; the default stays the mock so tests and tools never touch the network by accident, and `ubx-gui` asks for real hardware unless given `--demo`. The UI remembers the last Core, tries its address before searching (anything on the network can answer a search, and ADB does not prove which device answered), offers a typed address, and shows the ADB risk wherever it offers the link.

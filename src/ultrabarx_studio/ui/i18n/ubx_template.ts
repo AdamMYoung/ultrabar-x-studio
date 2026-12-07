@@ -45,6 +45,32 @@
     </message>
 </context>
 <context>
+    <name>AdbNotice</name>
+    <message>
+        <location filename="../qml/AdbNotice.qml" line="19"/>
+        <source>Studio listens to your bar over ADB over Wi-Fi, which must be switched on in the Core&apos;s developer options. While it is on, anyone on your network can take full control of the Core: use it only on a network you trust, and switch it off when you do not need it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>AddressEntry</name>
+    <message>
+        <location filename="../qml/AddressEntry.qml" line="14"/>
+        <source>Or enter the Core&apos;s address, like 192.168.1.20</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/AddressEntry.qml" line="15"/>
+        <source>Core address</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/AddressEntry.qml" line="20"/>
+        <source>Connect</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>AutomatePage</name>
     <message>
         <location filename="../qml/AutomatePage.qml" line="17"/>
@@ -220,7 +246,7 @@
     </message>
     <message>
         <location filename="../qml/BarPage.qml" line="198"/>
-        <source>Demo device: this build cannot talk to a real Core yet.</source>
+        <source>Demo mode: this device is built in, not your bar.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -516,7 +542,7 @@
     <name>DemoNotice</name>
     <message>
         <location filename="../qml/DemoNotice.qml" line="19"/>
-        <source>This build cannot talk to a real Core yet. The device you see is a built-in demo.</source>
+        <source>Demo mode: the device you see is built in. Start Studio without --demo to use your bar.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -528,47 +554,62 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/DevicePage.qml" line="49"/>
+        <location filename="../qml/DevicePage.qml" line="50"/>
         <source>Connect</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/DevicePage.qml" line="56"/>
+        <location filename="../qml/DevicePage.qml" line="57"/>
         <source>Disconnect</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/DevicePage.qml" line="72"/>
+        <location filename="../qml/DevicePage.qml" line="68"/>
+        <source>Connect to %1 (%2, %3)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/DevicePage.qml" line="84"/>
         <source>Modules</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/DevicePage.qml" line="76"/>
+        <location filename="../qml/DevicePage.qml" line="88"/>
         <source>No modules are attached.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/DevicePage.qml" line="76"/>
+        <location filename="../qml/DevicePage.qml" line="88"/>
         <source>Connect to see the modules.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/DevicePage.qml" line="89"/>
+        <location filename="../qml/DevicePage.qml" line="88"/>
+        <source>No modules recognised yet.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/DevicePage.qml" line="96"/>
+        <source>A module missing from this list? Detach it and attach it again so Studio can recognise it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/DevicePage.qml" line="109"/>
         <source>%1, online</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/DevicePage.qml" line="89"/>
+        <location filename="../qml/DevicePage.qml" line="109"/>
         <source>%1, offline</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/DevicePage.qml" line="97"/>
+        <location filename="../qml/DevicePage.qml" line="117"/>
         <source>Online</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/DevicePage.qml" line="97"/>
+        <location filename="../qml/DevicePage.qml" line="117"/>
         <source>Offline</source>
         <translation type="unfinished"></translation>
     </message>
@@ -631,127 +672,127 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/FirstRun.qml" line="107"/>
+        <location filename="../qml/FirstRun.qml" line="108"/>
         <source>Looking…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/FirstRun.qml" line="116"/>
+        <location filename="../qml/FirstRun.qml" line="117"/>
         <source>Connected to %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/FirstRun.qml" line="117"/>
+        <location filename="../qml/FirstRun.qml" line="118"/>
         <source>Connect to %1 (%2, %3)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/FirstRun.qml" line="126"/>
+        <location filename="../qml/FirstRun.qml" line="127"/>
         <source>Nothing answered. Check the Core is on and on the same network, then search again.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/FirstRun.qml" line="129"/>
+        <location filename="../qml/FirstRun.qml" line="131"/>
         <source>Search again</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/FirstRun.qml" line="137"/>
+        <location filename="../qml/FirstRun.qml" line="139"/>
         <source>Pick a starting point</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/FirstRun.qml" line="138"/>
+        <location filename="../qml/FirstRun.qml" line="140"/>
         <source>This adds your first scene. You can change it later and add more.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/FirstRun.qml" line="145"/>
+        <location filename="../qml/FirstRun.qml" line="147"/>
         <source>%1 — %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/FirstRun.qml" line="157"/>
+        <location filename="../qml/FirstRun.qml" line="159"/>
         <source>Added the scene %1.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/FirstRun.qml" line="165"/>
+        <location filename="../qml/FirstRun.qml" line="167"/>
         <source>Connect your smart home</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/FirstRun.qml" line="166"/>
+        <location filename="../qml/FirstRun.qml" line="168"/>
         <source>Optional. Home Assistant lets keys control your lights. You can do this later in Integrations.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/FirstRun.qml" line="167"/>
+        <location filename="../qml/FirstRun.qml" line="169"/>
         <source>The Home Assistant plugin is not running.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/FirstRun.qml" line="184"/>
+        <location filename="../qml/FirstRun.qml" line="186"/>
         <source>Save and test</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/FirstRun.qml" line="195"/>
+        <location filename="../qml/FirstRun.qml" line="197"/>
         <source>You are set</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/FirstRun.qml" line="196"/>
+        <location filename="../qml/FirstRun.qml" line="198"/>
         <source>Scene changes can be undone from the top of the window.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/FirstRun.qml" line="199"/>
+        <location filename="../qml/FirstRun.qml" line="201"/>
         <source>Device</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/FirstRun.qml" line="199"/>
+        <location filename="../qml/FirstRun.qml" line="201"/>
         <source>Not connected</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/FirstRun.qml" line="200"/>
+        <location filename="../qml/FirstRun.qml" line="202"/>
         <source>Scene</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/FirstRun.qml" line="200"/>
+        <location filename="../qml/FirstRun.qml" line="202"/>
         <source>None yet</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/FirstRun.qml" line="201"/>
+        <location filename="../qml/FirstRun.qml" line="203"/>
         <source>Home Assistant</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/FirstRun.qml" line="201"/>
+        <location filename="../qml/FirstRun.qml" line="203"/>
         <source>Not available</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/FirstRun.qml" line="214"/>
+        <location filename="../qml/FirstRun.qml" line="216"/>
         <source>Back</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/FirstRun.qml" line="215"/>
+        <location filename="../qml/FirstRun.qml" line="217"/>
         <source>Skip</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/FirstRun.qml" line="219"/>
+        <location filename="../qml/FirstRun.qml" line="221"/>
         <source>Open Studio</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/FirstRun.qml" line="219"/>
+        <location filename="../qml/FirstRun.qml" line="221"/>
         <source>Continue</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1541,8 +1582,8 @@
     </message>
     <message>
         <location filename="../viewmodel.py" line="73"/>
-        <location filename="../viewmodel.py" line="942"/>
-        <location filename="../viewmodel.py" line="971"/>
+        <location filename="../viewmodel.py" line="989"/>
+        <location filename="../viewmodel.py" line="1018"/>
         <source>Not connected</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1552,253 +1593,256 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="220"/>
+        <location filename="../viewmodel.py" line="260"/>
         <source>Name</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="221"/>
+        <location filename="../viewmodel.py" line="261"/>
         <source>Serial</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="222"/>
+        <location filename="../viewmodel.py" line="262"/>
         <source>Address</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="223"/>
+        <location filename="../viewmodel.py" line="263"/>
         <source>Version</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="247"/>
+        <location filename="../viewmodel.py" line="287"/>
         <source>Reconnect {}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="253"/>
+        <location filename="../viewmodel.py" line="293"/>
         <source>Review {}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="257"/>
+        <location filename="../viewmodel.py" line="297"/>
         <source>Update {} available</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="300"/>
+        <location filename="../viewmodel.py" line="340"/>
         <source>Base</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="449"/>
+        <location filename="../viewmodel.py" line="489"/>
         <source>Not in this build</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="487"/>
+        <location filename="../viewmodel.py" line="527"/>
         <source>Go to {}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="491"/>
+        <location filename="../viewmodel.py" line="531"/>
         <source>Scene: {}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="564"/>
+        <location filename="../viewmodel.py" line="604"/>
         <source>Could not switch scene: {}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="592"/>
+        <location filename="../viewmodel.py" line="632"/>
         <source>{} copy</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="600"/>
+        <location filename="../viewmodel.py" line="640"/>
         <source>New scene</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="626"/>
+        <location filename="../viewmodel.py" line="666"/>
         <source>Development checkout: update it with git.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="628"/>
+        <location filename="../viewmodel.py" line="668"/>
         <source>Checking...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="637"/>
+        <location filename="../viewmodel.py" line="677"/>
         <source>Could not check: {}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="639"/>
+        <location filename="../viewmodel.py" line="679"/>
         <source>You are up to date.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="641"/>
-        <location filename="../viewmodel.py" line="949"/>
+        <location filename="../viewmodel.py" line="681"/>
+        <location filename="../viewmodel.py" line="996"/>
         <source>{} is available.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="682"/>
-        <location filename="../viewmodel.py" line="765"/>
+        <location filename="../viewmodel.py" line="722"/>
+        <location filename="../viewmodel.py" line="805"/>
         <source>Could not save: {}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="685"/>
+        <location filename="../viewmodel.py" line="725"/>
         <source>Saved.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="692"/>
+        <location filename="../viewmodel.py" line="732"/>
         <source>Removed.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="708"/>
+        <location filename="../viewmodel.py" line="748"/>
         <source>Press or turn a control on the device...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="723"/>
+        <location filename="../viewmodel.py" line="763"/>
         <source>Nothing was pressed. Pick a control from the list.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="725"/>
+        <location filename="../viewmodel.py" line="765"/>
         <source>That control is not in the list.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="727"/>
+        <location filename="../viewmodel.py" line="767"/>
         <source>Control selected.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="741"/>
-        <location filename="../viewmodel.py" line="777"/>
+        <location filename="../viewmodel.py" line="781"/>
+        <location filename="../viewmodel.py" line="817"/>
         <source>Test failed: {}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="744"/>
+        <location filename="../viewmodel.py" line="784"/>
         <source>Test ran.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="768"/>
+        <location filename="../viewmodel.py" line="808"/>
         <source>Testing...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="777"/>
+        <location filename="../viewmodel.py" line="817"/>
         <source>Connected.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="790"/>
+        <location filename="../viewmodel.py" line="830"/>
         <source>Disconnected.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="808"/>
+        <location filename="../viewmodel.py" line="848"/>
         <source>Search failed: {}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="843"/>
+        <location filename="../viewmodel.py" line="883"/>
         <source>Failed: {}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="847"/>
+        <location filename="../viewmodel.py" line="887"/>
         <source>Ran {}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../viewmodel.py" line="152"/>
-        <location filename="../viewmodel.py" line="864"/>
         <source>Searching...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../viewmodel.py" line="160"/>
-        <location filename="../viewmodel.py" line="869"/>
+        <location filename="../viewmodel.py" line="924"/>
         <source>No devices found</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="181"/>
-        <location filename="../viewmodel.py" line="875"/>
+        <location filename="../viewmodel.py" line="204"/>
         <source>Could not connect: {}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="887"/>
+        <location filename="../viewmodel.py" line="922"/>
+        <source>Choose which Core to connect to.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../viewmodel.py" line="934"/>
         <source>Could not disconnect: {}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="910"/>
+        <location filename="../viewmodel.py" line="957"/>
         <source>Report measurements about this computer</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="911"/>
+        <location filename="../viewmodel.py" line="958"/>
         <source>Add actions you can bind to controls</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="912"/>
+        <location filename="../viewmodel.py" line="959"/>
         <source>See your device and its modules</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="913"/>
+        <location filename="../viewmodel.py" line="960"/>
         <source>Send commands to your device</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="914"/>
+        <location filename="../viewmodel.py" line="961"/>
         <source>Connect to computers on your local network</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="915"/>
+        <location filename="../viewmodel.py" line="962"/>
         <source>Store its own passwords and tokens</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="916"/>
+        <location filename="../viewmodel.py" line="963"/>
         <source>Control this computer: open programs and change volume</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="939"/>
+        <location filename="../viewmodel.py" line="986"/>
         <source>Needs attention</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="941"/>
+        <location filename="../viewmodel.py" line="988"/>
         <source>Connected</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="942"/>
+        <location filename="../viewmodel.py" line="989"/>
         <source>Connecting</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="963"/>
+        <location filename="../viewmodel.py" line="1010"/>
         <source>Connected to {}</source>
         <translation type="unfinished"></translation>
     </message>

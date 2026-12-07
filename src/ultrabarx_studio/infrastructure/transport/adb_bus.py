@@ -35,10 +35,6 @@ from ultrabarx_studio.infrastructure.transport.canbus import (
 
 QUIET_AFTER = 12.0
 """Seconds without a frame before checking the link; the Core polls modules about every 5."""
-SECURITY_NOTE = (
-    "While ADB over Wi-Fi is on, anyone on your network can take full control of the Core. "
-    "Use it only on a network you trust, and switch it off when you do not need it."
-)
 _log = structlog.get_logger(__name__)
 
 

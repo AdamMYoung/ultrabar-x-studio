@@ -77,3 +77,19 @@ async def test_run_directly(bus, settings):
     _, service = make(bus, settings, handler)
     await service.run(ActionRequest("test.record", {"x": "y"}))
     assert handler.runs == [{"x": "y"}]
+
+
+async def test_wants_only_gestures_that_mean_something(bus, settings):
+    _, service = make(bus, settings, Recorder())
+    assert not service.wants(GESTURE)
+    service.bind(GESTURE, ActionRequest("test.record"))
+    assert service.wants(GESTURE)
+    service.unbind(GESTURE)
+    service.use_override(lambda _: ActionRequest("test.record"))
+    assert service.wants(GESTURE)
+    service.use_override(lambda _: None)
+    waiting = asyncio.create_task(service.capture())
+    await asyncio.sleep(0)
+    assert service.wants(GESTURE)  # so a double press can be captured
+    service.cancel_capture()
+    await waiting

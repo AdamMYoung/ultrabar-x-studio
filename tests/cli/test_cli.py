@@ -17,7 +17,7 @@ def test_version():
 
 def test_discover_lists_mock_device(tmp_path, monkeypatch):
     monkeypatch.setattr("ultrabarx_studio.app.config_dir", lambda: tmp_path)
-    result = runner.invoke(app, ["discover"])
+    result = runner.invoke(app, ["discover", "--demo"])
     assert result.exit_code == 0 and "MOCK0001" in result.stdout
 
 
@@ -125,7 +125,7 @@ def test_discover_on_the_network(monkeypatch):
 
     def run(result):
         monkeypatch.setattr("ultrabarx_studio.cli.main.network_discovery", lambda: Fake(result))
-        return runner.invoke(app, ["discover", "--network"])
+        return runner.invoke(app, ["discover"])
 
     found = run([DeviceInfo("S1", "192.168.1.20", version="1.0")])
     assert found.exit_code == 0 and "S1\t192.168.1.20\tCoreBAR\t1.0" in found.output

@@ -173,14 +173,54 @@ class StudioViewModel(QObject):
             return
         self._connecting, self._connect_failed = True, False
         self.changed.emit()
+        await self._connect(device)
+
+    @Slot(str)
+    def connectAddress(self, address: str) -> None:
+        """Connect to a Core at a typed address, for when a search finds nothing."""
+        self._spawn(self.connect_address(address))
+
+    async def connect_address(self, address: str) -> None:
+        """Awaitable form of :meth:`connectAddress`."""
+        address = address.strip()
+        if not address:
+            return
+        known = next((d for d in self._found if d.address == address), None)
+        await self._connect(known or DeviceInfo(address, address))
+
+    async def reconnect_last(self) -> None:
+        """At startup, go back to the Core used last time, if setup is done."""
+        if not self.demoDevice and self.onboarded and self._last_device() is not None:
+            await self.connect_device()
+
+    async def _connect(self, device: DeviceInfo) -> bool:
+        self._connecting, self._connect_failed = True, False
+        self.changed.emit()
         try:
             await self._studio.devices.connect(device)
         except Exception as exc:
-            _log.exception("connect_failed")
+            _log.warning("connect_failed", error=str(exc))
             self._connect_failed = True
             self._set_status(self.tr("Could not connect: {}").format(exc))
+        else:
+            if not self.demoDevice:
+                self._studio.settings.set(
+                    "device",
+                    "last",
+                    {"serial": device.serial, "address": device.address, "name": device.name},
+                )
         self._connecting = False
         self.changed.emit()
+        return not self._connect_failed
+
+    def _last_device(self) -> DeviceInfo | None:
+        raw = self._studio.settings.get("device", "last")
+        if self.demoDevice or not isinstance(raw, dict):
+            return None
+        serial, address = str(raw.get("serial", "")), str(raw.get("address", ""))
+        if not serial or not address:
+            return None
+        return DeviceInfo(serial, address, name=str(raw.get("name") or "CoreBAR"))
 
     @Property(bool, notify=changed)  # type: ignore[arg-type]
     def onboarded(self) -> bool:
@@ -859,23 +899,30 @@ class StudioViewModel(QObject):
         task.add_done_callback(self._tasks.discard)
 
     async def connect_device(self) -> None:
-        """Awaitable form of :meth:`connectDevice` (also used by tests)."""
-        self._connecting, self._connect_failed = True, False
-        self._set_status(self.tr("Searching..."))
-        try:
-            devices = await self._studio.devices.discover()
-            if not devices:
-                self._connect_failed = True
-                self._set_status(self.tr("No devices found"))
-                return
-            await self._studio.devices.connect(devices[0])
-        except Exception as exc:
-            _log.exception("connect_failed")
-            self._connect_failed = True
-            self._set_status(self.tr("Could not connect: {}").format(exc))
-        finally:
-            self._connecting = False
-            self.changed.emit()
+        """Awaitable form of :meth:`connectDevice` (also used by tests).
+
+        The last Core's address is tried before searching: anything on the network can answer
+        a search, so a reply is only followed when the known address no longer works.
+        """
+        last = self._last_device()
+        if last is not None and await self._connect(last):
+            return
+        await self.search_devices()
+        if self._connect_failed:
+            return
+        if last is not None:
+            moved = [d for d in self._found if d.serial == last.serial]
+        else:
+            moved = self._found
+        if len(moved) == 1:
+            await self._connect(moved[0])
+            return
+        self._connect_failed = True
+        if self._found:
+            self._set_status(self.tr("Choose which Core to connect to."))
+        else:
+            self._set_status(self.tr("No devices found"))
+        self.changed.emit()
 
     async def disconnect_device(self) -> None:
         """Awaitable form of :meth:`disconnectDevice`."""

@@ -9,7 +9,8 @@ from typing import Annotated
 import typer
 
 from ultrabarx_studio import __version__
-from ultrabarx_studio.app import build_studio
+from ultrabarx_studio.app import build_studio, network_discovery
+from ultrabarx_studio.domain.errors import TransportError
 from ultrabarx_studio.domain.models import InstallChannel
 from ultrabarx_studio.plugins.scaffold import create_plugin_project
 
@@ -71,14 +72,30 @@ def version() -> None:
 
 
 @app.command()
-def discover(timeout: float = typer.Option(3.0, help="Seconds to wait for replies.")) -> None:
-    """List Cores found on the network."""
+def discover(
+    timeout: float = typer.Option(3.0, help="Seconds to wait for replies."),
+    network: bool = typer.Option(
+        False, "--network", help="Search the local network instead of listing the demo device."
+    ),
+) -> None:
+    """List the demo device, or with --network the Cores found on the network."""
 
     async def run() -> None:
-        for device in await build_studio(plugin_classes=[]).devices.discover(timeout):
-            typer.echo(f"{device.serial}\t{device.address}\t{device.name}")
+        if network:
+            devices = await network_discovery().discover(timeout)
+        else:
+            devices = await build_studio(plugin_classes=[]).devices.discover(timeout)
+        for device in devices:
+            version = f"\t{device.version}" if device.version else ""
+            typer.echo(f"{device.serial}\t{device.address}\t{device.name}{version}")
+        if not devices:
+            typer.echo("No Core answered.", err=True)
 
-    asyncio.run(run())
+    try:
+        asyncio.run(run())
+    except TransportError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(1) from exc
 
 
 @app.command()

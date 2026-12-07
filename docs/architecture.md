@@ -157,3 +157,7 @@ Settings has General (start at login, run setup again), Appearance, Updates (wor
 A backup (`domain/backup.py`, format `ubx-backup`) holds the Base, scenes, key bindings and three preferences. It never holds secrets, integration settings, plugin approvals or allow-lists, so restoring someone else's file cannot widen what Studio may reach. It can still define actions that run, so opening one only creates a draft: the card lists every action with its parameters and the scenes that start by themselves, and nothing changes until Apply. A damaged file is rejected whole. `application/backup_service.py` keeps what Apply replaced so it can be put back until Studio closes.
 
 Diagnostics is an allow-list (versions, OS, channel, connection state, plugin states); do not add settings, addresses or paths to it.
+
+## Network discovery
+
+`infrastructure/transport/discovery.py` (`UdpDiscovery`) broadcasts on each private IPv4 network and, only if nothing answers, asks at most 254 addresses on at most four networks. Replies are parsed strictly (`docs/protocols.md`). It is reachable with `ubx discover --network`; the desktop app keeps the mock until there is a real transport to connect with (ticket L07).

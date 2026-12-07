@@ -33,6 +33,7 @@ from ultrabarx_studio.infrastructure.paths import config_dir
 from ultrabarx_studio.infrastructure.platform import detect_platform
 from ultrabarx_studio.infrastructure.storage.secrets import default_secret_store
 from ultrabarx_studio.infrastructure.storage.settings import JsonSettingsStore
+from ultrabarx_studio.infrastructure.transport.discovery import UdpDiscovery
 from ultrabarx_studio.infrastructure.transport.mock import MockDiscovery, MockTransport
 from ultrabarx_studio.infrastructure.updates import (
     GitHubReleaseSource,
@@ -90,6 +91,14 @@ def update_verification_problem() -> str | None:
     return verifier_problem()
 
 
+def network_discovery() -> DeviceDiscovery:
+    """Real discovery on the local network.
+
+    The desktop app does not use it yet: it has no real transport to connect with afterwards.
+    """
+    return UdpDiscovery()
+
+
 def build_studio(
     *,
     discovery: DeviceDiscovery | None = None,
@@ -109,7 +118,7 @@ def build_studio(
     root = data_dir or config_dir()
     settings = settings or JsonSettingsStore(root / "settings.json")
     secrets = secrets or default_secret_store(root / "secrets.json")
-    # Until the ADB/CoreBridge adapters land (tickets L03-L05) the mock device is the default.
+    # Until there is a real transport (tickets L04-L07) the mock device is the default.
     transport = transport or MockTransport()
     devices = DeviceManager(discovery or MockDiscovery(), transport, bus)
     action_registry = ActionRegistry()

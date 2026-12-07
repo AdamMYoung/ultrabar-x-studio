@@ -3,7 +3,8 @@ from typer.testing import CliRunner
 
 from ultrabarx_studio.app import build_studio as real_build
 from ultrabarx_studio.cli.main import app
-from ultrabarx_studio.domain.models import InstallChannel, ReleaseInfo
+from ultrabarx_studio.domain.errors import TransportError
+from ultrabarx_studio.domain.models import DeviceInfo, InstallChannel, ReleaseInfo
 from ultrabarx_studio.infrastructure.storage.settings import JsonSettingsStore
 
 runner = CliRunner()
@@ -110,3 +111,24 @@ def test_discovered_third_party_plugin_must_be_enabled_first(tmp_path, monkeypat
     assert "ok\tthird" in runner.invoke(app, ["plugins"]).stdout
     runner.invoke(app, ["plugin", "disable", "third"])
     assert "failed\tthird\tdisabled" in runner.invoke(app, ["plugins"]).stdout
+
+
+def test_discover_on_the_network(monkeypatch):
+    class Fake:
+        def __init__(self, result):
+            self.result = result
+
+        async def discover(self, timeout=3.0):
+            if isinstance(self.result, Exception):
+                raise self.result
+            return self.result
+
+    def run(result):
+        monkeypatch.setattr("ultrabarx_studio.cli.main.network_discovery", lambda: Fake(result))
+        return runner.invoke(app, ["discover", "--network"])
+
+    found = run([DeviceInfo("S1", "192.168.1.20", version="1.0")])
+    assert found.exit_code == 0 and "S1\t192.168.1.20\tCoreBAR\t1.0" in found.output
+    assert "No Core answered." in run([]).output
+    failed = run(TransportError("Could not search the network: denied"))
+    assert failed.exit_code == 1 and "denied" in failed.output

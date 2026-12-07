@@ -2,46 +2,68 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
-Item {
-    ColumnLayout {
-        anchors.fill: parent
-        anchors.margins: 28
-        spacing: Theme.spacing
-        SectionLabel { text: qsTr("Updates") }
-        Text { text: qsTr("Version %1 (%2)").arg(studio.updates.current).arg(studio.updates.channel); color: Theme.textMuted }
+// The Updates card on the Settings page.
+UCard {
+    implicitHeight: column.implicitHeight + 36
 
-        CheckBox {
+    ColumnLayout {
+        id: column
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.margins: 18
+        spacing: 10
+
+        SectionLabel { text: qsTr("Updates") }
+        UText { role: "muted"; text: qsTr("Version %1 (%2)").arg(studio.updates.current).arg(studio.updates.channel) }
+        Switch {
             objectName: "automaticUpdates"
             text: qsTr("Check GitHub for new releases automatically")
             checked: studio.updates.automatic
             enabled: !studio.updates.development
             onToggled: studio.setAutomaticUpdates(checked)
         }
-        CheckBox {
+        Switch {
             objectName: "prereleases"
             text: qsTr("Include pre-releases")
             checked: studio.updates.prerelease
             enabled: !studio.updates.development
             onToggled: studio.setPrereleases(checked)
         }
-        Button { objectName: "checkUpdates"; text: qsTr("Check now"); onClicked: studio.checkForUpdates() }
-        Text { objectName: "updateStatus"; text: studio.updates.status; color: Theme.text }
-        Text { objectName: "updateHint"; text: studio.updates.hint; color: Theme.accent }
-        // Release notes and links come from the network: always show them as plain text.
-        Text { text: studio.updates.url; textFormat: Text.PlainText; color: Theme.textMuted }
-        ScrollView {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            clip: true
-            TextArea {
-                objectName: "releaseNotes"
-                text: studio.updates.notes
-                textFormat: TextEdit.PlainText
-                readOnly: true
-                wrapMode: TextEdit.Wrap
-                color: Theme.textMuted
-                Accessible.name: qsTr("Release notes")
+        RowLayout {
+            spacing: 10
+            Button {
+                objectName: "checkUpdates"
+                text: qsTr("Check now")
+                enabled: !studio.updates.checking
+                onClicked: studio.checkForUpdates()
             }
+            StatusDot { visible: studio.updates.checking; pulsing: true; tone: Theme.accent }
+            UText {
+                objectName: "updateStatus"
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                color: studio.updates.failed ? Theme.danger : Theme.text
+                text: studio.updates.status
+            }
+        }
+        UText { objectName: "updateHint"; Layout.fillWidth: true; wrapMode: Text.Wrap; visible: text !== ""; color: Theme.accent; text: studio.updates.hint }
+        // Release notes and links come from the network: always show them as plain text.
+        UText { Layout.fillWidth: true; visible: text !== ""; role: "mono"; elide: Text.ElideRight; text: studio.updates.url }
+        TextEdit {
+            objectName: "releaseNotes"
+            Layout.fillWidth: true
+            visible: text !== ""
+            text: studio.updates.notes
+            textFormat: TextEdit.PlainText
+            readOnly: true
+            selectByMouse: true
+            wrapMode: TextEdit.Wrap
+            color: Theme.textMuted
+            selectionColor: Theme.accent
+            font.family: Theme.fontFamily
+            font.pixelSize: 13
+            Accessible.name: qsTr("Release notes")
         }
     }
 }

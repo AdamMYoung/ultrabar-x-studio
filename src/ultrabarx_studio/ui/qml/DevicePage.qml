@@ -3,59 +3,101 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 Item {
-    ColumnLayout {
+    ScrollView {
+        id: scroll
         anchors.fill: parent
-        anchors.margins: 28
-        spacing: Theme.spacing
+        clip: true
+        contentWidth: availableWidth
 
-        UText { role: "title"; text: qsTr("Device") }
-        Text {
-            objectName: "statusText"
-            text: studio.status
-            color: studio.connected ? Theme.ok : Theme.textMuted
-            font.pixelSize: 15
-        }
-        RowLayout {
-            spacing: 10
-            Button {
-                objectName: "connectButton"
-                text: qsTr("Connect")
-                enabled: !studio.connected
-                onClicked: studio.connectDevice()
-            }
-            Button {
-                objectName: "disconnectButton"
-                text: qsTr("Disconnect")
-                enabled: studio.connected
-                onClicked: studio.disconnectDevice()
-            }
-        }
-        ListView {
-            objectName: "moduleList"
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            model: studio.modules
-            spacing: 8
-            clip: true
-            delegate: Rectangle {
-                required property var modelData
-                width: ListView.view.width
-                height: 56
-                radius: Theme.radius
-                color: Theme.surface
-                border.color: Theme.border
-                Accessible.name: (modelData.online ? qsTr("%1, online") : qsTr("%1, offline")).arg(modelData.name)
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.margins: 14
-                    Text { text: modelData.name; color: Theme.text; font.pixelSize: 16; Layout.fillWidth: true }
-                    Text { text: modelData.serial; color: Theme.textMuted; font.family: "monospace" }
-                    Rectangle {
-                        width: 10; height: 10; radius: 5
-                        color: modelData.online ? Theme.ok : Theme.warn
+        ColumnLayout {
+            x: 28
+            y: 28
+            width: Math.min(900, scroll.availableWidth - 56)
+            spacing: Theme.spacing
+
+            UText { role: "title"; text: qsTr("Device") }
+
+            UCard {
+                Layout.fillWidth: true
+                Layout.preferredHeight: link.implicitHeight + 36
+                ColumnLayout {
+                    id: link
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.margins: 18
+                    spacing: 12
+                    RowLayout {
+                        spacing: 10
+                        StatusDot {
+                            tone: studio.connecting || studio.reconnecting ? Theme.accent
+                                  : studio.connected ? Theme.ok
+                                  : studio.connectFailed ? Theme.danger : Theme.textMuted
+                            pulsing: studio.connecting || studio.reconnecting
+                        }
+                        UText {
+                            objectName: "statusText"
+                            Layout.fillWidth: true
+                            wrapMode: Text.Wrap
+                            color: studio.connectFailed ? Theme.danger : Theme.text
+                            text: studio.status
+                        }
+                        Button {
+                            objectName: "connectButton"
+                            highlighted: true
+                            text: qsTr("Connect")
+                            visible: !studio.connected
+                            enabled: !studio.connecting
+                            onClicked: studio.connectDevice()
+                        }
+                        Button {
+                            objectName: "disconnectButton"
+                            text: qsTr("Disconnect")
+                            visible: studio.connected
+                            onClicked: studio.disconnectDevice()
+                        }
+                    }
+                    Repeater {
+                        model: studio.deviceFacts
+                        delegate: RowLayout {
+                            required property var modelData
+                            SectionLabel { text: modelData.label; Layout.preferredWidth: 100 }
+                            UText { role: "mono"; text: modelData.value; Layout.fillWidth: true; elide: Text.ElideRight }
+                        }
                     }
                 }
             }
+
+            SectionLabel { text: qsTr("Modules") }
+            UText {
+                visible: studio.modules.length === 0
+                role: "muted"
+                text: studio.connected ? qsTr("No modules are attached.") : qsTr("Connect to see the modules.")
+            }
+            ListView {
+                objectName: "moduleList"
+                Layout.fillWidth: true
+                Layout.preferredHeight: contentHeight
+                interactive: false
+                model: studio.modules
+                spacing: 8
+                delegate: UCard {
+                    required property var modelData
+                    width: ListView.view.width
+                    height: 60
+                    Accessible.name: (modelData.online ? qsTr("%1, online") : qsTr("%1, offline")).arg(modelData.name)
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.margins: 16
+                        spacing: 12
+                        UText { text: modelData.name; Layout.fillWidth: true }
+                        UText { role: "mono"; text: modelData.serial; color: Theme.textMuted }
+                        UText { visible: modelData.firmware !== ""; role: "mono"; text: modelData.firmware }
+                        Pill { tone: modelData.online ? "ok" : "warn"; text: modelData.online ? qsTr("Online") : qsTr("Offline") }
+                    }
+                }
+            }
+            Item { Layout.preferredHeight: 28 }
         }
     }
 }

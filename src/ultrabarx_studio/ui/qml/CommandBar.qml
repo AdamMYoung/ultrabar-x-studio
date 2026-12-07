@@ -12,7 +12,11 @@ Popup {
     height: 360
     anchors.centerIn: Overlay.overlay
     padding: 12
-    background: Rectangle { radius: Theme.radius; color: Theme.surfaceRaised; border.color: Theme.border }
+    background: Rectangle { radius: Theme.cardRadius; color: Theme.raised; border.color: Theme.border }
+    enter: Transition {
+        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.animationMs }
+        NumberAnimation { property: "scale"; from: 0.97; to: 1; duration: Theme.animationMs; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easing }
+    }
     onOpened: { query.text = ""; query.forceActiveFocus() }
 
     ColumnLayout {

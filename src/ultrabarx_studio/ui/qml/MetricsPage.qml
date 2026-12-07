@@ -9,7 +9,8 @@ Item {
         spacing: Theme.spacing
         UText { role: "title"; text: qsTr("Monitor") }
         RowLayout {
-            Text { text: qsTr("Highlight CPU at or above"); color: Theme.textMuted }
+            spacing: 10
+            UText { role: "muted"; text: qsTr("Highlight CPU at or above") }
             SpinBox {
                 objectName: "cpuThreshold"
                 from: 1
@@ -19,6 +20,13 @@ Item {
                 onValueModified: studio.setCpuThreshold(value)
                 Accessible.name: qsTr("CPU alert percentage")
             }
+            UText { role: "muted"; text: "%" }
+        }
+        RowLayout {
+            visible: studio.metrics.length === 0
+            spacing: 10
+            StatusDot { pulsing: true; tone: Theme.accent }
+            UText { role: "muted"; text: qsTr("Waiting for the first reading…") }
         }
         GridView {
             objectName: "metricList"
@@ -28,23 +36,24 @@ Item {
             cellWidth: 232
             cellHeight: 150
             clip: true
-            delegate: Rectangle {
+            boundsBehavior: Flickable.StopAtBounds
+            delegate: UCard {
                 required property var modelData
                 width: 220
                 height: 138
-                radius: Theme.radius
-                color: Theme.surface
                 border.width: modelData.alert ? 2 : 1
-                border.color: modelData.alert ? Theme.warn : Theme.border
+                border.color: modelData.alert ? Theme.warnBorder : Theme.cardBorder
+                color: modelData.alert ? Theme.warnSurface : Theme.surface
+                Behavior on color { ColorAnimation { duration: Theme.animationMs } }
                 Accessible.name: modelData.alert
                                  ? qsTr("%1 %2, above threshold").arg(modelData.key).arg(modelData.value)
                                  : qsTr("%1 %2").arg(modelData.key).arg(modelData.value)
                 ColumnLayout {
                     anchors.fill: parent
-                    anchors.margins: 12
+                    anchors.margins: 14
                     spacing: 4
-                    Text { text: modelData.key; color: Theme.textMuted; textFormat: Text.PlainText }
-                    Text { text: modelData.value; color: modelData.alert ? Theme.warn : Theme.accent; font.pixelSize: 24 }
+                    SectionLabel { text: modelData.key }
+                    UText { role: "title"; font.pixelSize: 24; color: modelData.alert ? Theme.warn : Theme.text; text: modelData.value }
                     Row {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 34
@@ -60,12 +69,13 @@ Item {
                             }
                         }
                     }
-                    Text {
+                    UText {
+                        Layout.fillWidth: true
+                        role: "muted"
+                        font.pixelSize: 11
+                        elide: Text.ElideRight
                         text: modelData.slot > 0 ? qsTr("%1 · bar slot %2").arg(modelData.source).arg(modelData.slot)
                                                  : modelData.source
-                        color: Theme.textMuted
-                        font.pixelSize: 11
-                        textFormat: Text.PlainText
                     }
                 }
             }

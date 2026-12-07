@@ -27,6 +27,7 @@ from ultrabarx_studio.domain.events import (
 )
 from ultrabarx_studio.domain.models import (
     ActionRequest,
+    DeviceInfo,
     InputEvent,
     InputKind,
     InstallChannel,
@@ -74,6 +75,11 @@ class StudioViewModel(QObject):
         self._metrics: list[dict[str, Any]] = []
         self._samples: tuple[MetricSample, ...] = ()
         self._device_name = ""
+        self._device: DeviceInfo | None = None
+        self._connecting = False
+        self._connect_failed = False
+        self._checking = False
+        self._update_failed = False
         self._reconnecting = False
         self._plugins: list[dict[str, Any]] = []
         self._actions: list[dict[str, Any]] = []
@@ -117,6 +123,30 @@ class StudioViewModel(QObject):
     def deviceName(self) -> str:
         """Name of the connected Core, or empty."""
         return self._device_name
+
+    @Property(bool, notify=changed)  # type: ignore[arg-type]
+    def connecting(self) -> bool:
+        """True while searching for and opening a Core."""
+        return self._connecting
+
+    @Property(bool, notify=changed)  # type: ignore[arg-type]
+    def connectFailed(self) -> bool:
+        """True when the last attempt to connect or disconnect did not work."""
+        return self._connect_failed
+
+    @Property("QVariantList", notify=changed)  # type: ignore[arg-type]
+    def deviceFacts(self) -> list[dict[str, str]]:
+        """What the connected Core reported, as ``{label, value}`` rows."""
+        device = self._device
+        if device is None:
+            return []
+        rows = [
+            (self.tr("Name"), device.name),
+            (self.tr("Serial"), device.serial),
+            (self.tr("Address"), device.address),
+            (self.tr("Version"), device.version or ""),
+        ]
+        return [{"label": label, "value": value} for label, value in rows if value]
 
     @Property(bool, notify=changed)  # type: ignore[arg-type]
     def reconnecting(self) -> bool:
@@ -222,6 +252,8 @@ class StudioViewModel(QObject):
             "notes": release.notes if release else "",
             "url": release.url if release else "",
             "hint": service.channel.upgrade_hint if release else "",
+            "checking": self._checking,
+            "failed": self._update_failed,
             "automatic": bool(service.enabled),
             "prerelease": service.prerelease,
         }
@@ -518,8 +550,13 @@ class StudioViewModel(QObject):
             self._update_status = self.tr("Development checkout: update it with git.")
         else:
             self._update_status = self.tr("Checking...")
+            self._checking, self._update_failed = True, False
             self.changed.emit()
-            release = await service.check(requested=True)
+            try:
+                release = await service.check(requested=True)
+            finally:
+                self._checking = False
+            self._update_failed = bool(service.last_error)
             if service.last_error:
                 self._update_status = self.tr("Could not check: {}").format(service.last_error)
             elif release is None:
@@ -741,15 +778,22 @@ class StudioViewModel(QObject):
 
     async def connect_device(self) -> None:
         """Awaitable form of :meth:`connectDevice` (also used by tests)."""
+        self._connecting, self._connect_failed = True, False
+        self._set_status(self.tr("Searching..."))
         try:
             devices = await self._studio.devices.discover()
             if not devices:
+                self._connect_failed = True
                 self._set_status(self.tr("No devices found"))
                 return
             await self._studio.devices.connect(devices[0])
         except Exception as exc:
             _log.exception("connect_failed")
+            self._connect_failed = True
             self._set_status(self.tr("Could not connect: {}").format(exc))
+        finally:
+            self._connecting = False
+            self.changed.emit()
 
     async def disconnect_device(self) -> None:
         """Awaitable form of :meth:`disconnectDevice`."""
@@ -757,6 +801,7 @@ class StudioViewModel(QObject):
             await self._studio.devices.disconnect()
         except Exception as exc:
             _log.exception("disconnect_failed")
+            self._connect_failed = True
             self._set_status(self.tr("Could not disconnect: {}").format(exc))
 
     def refresh_plugins(self) -> None:
@@ -832,11 +877,13 @@ class StudioViewModel(QObject):
     def _on_connected(self, event: DeviceConnected) -> None:
         self._connected = True
         self._device_name = event.device.name
+        self._device, self._connect_failed = event.device, False
         self._set_status(self.tr("Connected to {}").format(event.device.name))
 
     def _on_disconnected(self, _: DeviceDisconnected) -> None:
         self._connected = False
         self._device_name = ""
+        self._device = None
         self._modules = []
         self._kinds = {}
         self._set_status(self.tr("Not connected"))
@@ -878,6 +925,7 @@ def _module_row(module: Module) -> dict[str, Any]:
         "name": module_name(module.kind),
         "serial": module.serial,
         "online": module.online,
+        "firmware": module.firmware or "",
     }
 
 

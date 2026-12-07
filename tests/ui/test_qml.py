@@ -5,7 +5,7 @@ import pytest
 
 pytest.importorskip("PySide6")
 
-from PySide6.QtCore import QMetaObject, QObject
+from PySide6.QtCore import Q_ARG, QMetaObject, QObject
 from PySide6.QtGui import QFontDatabase
 from PySide6.QtQuickControls2 import QQuickStyle
 
@@ -787,3 +787,77 @@ async def test_integration_tests_and_searches_show_progress_then_a_result(studio
     slow.release.set()
     await searching
     assert vm.resourcesState == "empty" and not vm.integrationBusy
+
+
+async def test_device_page_shows_progress_failure_and_facts(settings, secrets, platform):
+    transport = MockTransport()
+    studio = build_studio(
+        settings=settings,
+        secrets=secrets,
+        platform=platform,
+        plugin_classes=[],
+        transport=transport,
+    )
+    vm = StudioViewModel(studio)
+    seen = []
+    vm.changed.connect(lambda: seen.append((vm.connecting, vm.status)))
+    try:
+        assert vm.deviceFacts == [] and not vm.connecting
+        await vm.connect_device()
+        assert (True, "Searching...") in seen and not vm.connecting and not vm.connectFailed
+        facts = {row["label"]: row["value"] for row in vm.deviceFacts}
+        assert facts["Name"] == vm.deviceName and facts["Serial"] and facts["Address"]
+        await vm.disconnect_device()
+        assert vm.deviceFacts == []
+
+        async def nothing(timeout=3.0):
+            return []
+
+        studio.devices.discover = nothing
+        await vm.connect_device()
+        assert vm.connectFailed and vm.status == "No devices found" and not vm.connecting
+    finally:
+        await studio.stop()
+
+
+async def test_update_check_reports_progress_and_failure(settings, secrets, platform, monkeypatch):
+    studio = build_studio(settings=settings, secrets=secrets, platform=platform, plugin_classes=[])
+    studio.updates.channel = InstallChannel.PYPI
+    seen = []
+
+    async def check(requested=False):
+        seen.append((vm.updates["checking"], vm.updates["failed"]))
+        studio.updates.last_error = "offline"
+
+    vm = StudioViewModel(studio)
+    monkeypatch.setattr(studio.updates, "check", check)
+    try:
+        await vm.check_for_updates()
+        assert seen == [(True, False)]
+        assert vm.updates["failed"] and not vm.updates["checking"]
+        assert vm.updates["status"] == "Could not check: offline"
+    finally:
+        await studio.stop()
+
+
+async def test_plugin_review_confirm_button_applies_the_choice(qtbot, settings, secrets, platform):
+    studio = build_studio(
+        settings=settings, secrets=secrets, platform=platform, plugin_classes=[PcActionsPlugin]
+    )
+    await studio.plugins.start(studio.plugin_classes)
+    engine, vm = load_engine(studio)
+    try:
+        studio.scenes.add(Scene("q", "Quiet", enter=(ActionRequest("pc.toggle_mute"),)))
+        vm.refresh_plugins()
+        root = engine.rootObjects()[0]
+        dialog = root.findChild(QObject, "pluginReview")
+        page = dialog.parent()
+        QMetaObject.invokeMethod(
+            page, "ask", Q_ARG("QVariant", vm.plugins[0]), Q_ARG("QVariant", False)
+        )
+        assert dialog.property("visible") is True and vm.plugins[0]["enabled"] is True
+        QMetaObject.invokeMethod(dialog, "accept")
+        assert vm.plugins[0]["enabled"] is False
+    finally:
+        engine.deleteLater()
+        await studio.stop()

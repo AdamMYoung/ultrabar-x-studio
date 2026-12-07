@@ -139,3 +139,7 @@ A list (the Base, then scenes in priority order) beside the selected setup. `Sce
 ## Automate and Integrations
 
 Keys and knobs lists every gesture as a row (control, gesture, what it runs, Test) with the editor beside it; a row says when the active scene replaces it or an integration needs reconnecting, and picking by pressing pulses while waiting and flashes the chosen row. Integrations is a card catalogue with the detail below. `StudioViewModel` exposes outcomes as state, not as text to be parsed: `bindingFailed`, `actionFailed`, `integrationBusy`, `integrationFailed` and `resourcesState` (`idle`, `loading`, `empty`, `results`, `error`). Choosing another integration clears the previous one's result and search. Module names come from `ui/names.py`.
+
+## Library, Monitor, Device and Settings
+
+Cards throughout; the plugin review dialog and the command bar use the app's own surfaces and fade in. Device shows searching, failure and the facts the Core reported (`connecting`, `connectFailed`, `deviceFacts`); the update card shows checking and failure (`updates.checking`, `updates.failed`). Monitor and Library have empty states.

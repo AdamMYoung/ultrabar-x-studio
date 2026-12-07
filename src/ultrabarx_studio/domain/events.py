@@ -85,3 +85,12 @@ class UpdateAvailable(DomainEvent):
 
     release: ReleaseInfo
     current: str
+
+
+@dataclass(frozen=True, slots=True)
+class UpdateDownloadProgress(DomainEvent):
+    """Bytes of an update received so far (``total`` is 0 when unknown)."""
+
+    name: str
+    received: int
+    total: int

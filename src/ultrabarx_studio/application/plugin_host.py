@@ -87,6 +87,11 @@ class PluginStatus:
     version: str
     running: bool
     detail: str = ""
+    description: str = ""
+    capabilities: tuple[str, ...] = ()
+    """Declared permissions (``Capability`` values), sorted."""
+    enabled: bool = True
+    """The saved choice; differs from ``running`` until Studio restarts."""
 
 
 @dataclass(slots=True)
@@ -148,7 +153,7 @@ class _Context:
 
     def register_action(self, action: ActionHandler) -> None:
         self._require(Capability.ACTIONS)
-        self._host.actions.register(action)
+        self._host.actions.register(action, self._id)
 
 
 class _Device:
@@ -189,10 +194,22 @@ class PluginHost:
     def statuses(self) -> list[PluginStatus]:
         """Every plugin the host has seen, running or refused, sorted by id."""
         rows = []
+        disabled = self.disabled_ids()
         for plugin_id, manifest in sorted(self._manifests.items()):
             running = plugin_id in self._running
             detail = "" if running else self._failed.get(plugin_id, "stopped")
-            rows.append(PluginStatus(plugin_id, manifest.name, manifest.version, running, detail))
+            rows.append(
+                PluginStatus(
+                    plugin_id,
+                    manifest.name,
+                    manifest.version,
+                    running,
+                    detail,
+                    manifest.description,
+                    tuple(sorted(c.value for c in manifest.capabilities)),
+                    plugin_id not in disabled,
+                )
+            )
         return rows
 
     def disabled_ids(self) -> set[str]:

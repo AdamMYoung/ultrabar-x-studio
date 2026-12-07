@@ -27,12 +27,18 @@ class ActionRegistry:
     def __init__(self) -> None:
         """Create an empty registry."""
         self._handlers: dict[str, ActionHandler] = {}
+        self._owners: dict[str, str] = {}
 
-    def register(self, handler: ActionHandler) -> None:
-        """Add ``handler``; ids must be unique."""
+    def register(self, handler: ActionHandler, owner: str = "") -> None:
+        """Add ``handler``; ids must be unique. ``owner`` is the registering plugin's id."""
         if handler.id in self._handlers:
             raise ActionError(f"Action already registered: {handler.id}")
         self._handlers[handler.id] = handler
+        self._owners[handler.id] = owner
+
+    def owned_by(self, plugin_id: str) -> set[str]:
+        """Ids of the actions a plugin registered."""
+        return {a for a, owner in self._owners.items() if owner == plugin_id}
 
     def get(self, action_id: str) -> ActionHandler:
         """Look up an action or raise ``ActionError``."""

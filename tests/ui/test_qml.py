@@ -540,3 +540,28 @@ async def test_integrations_catalogue_allow_list_usage_and_reconnect(
         FakeHomeAssistant.broken = False
         engine.deleteLater()
         await studio.stop()
+
+
+async def test_plugin_permissions_enable_disable_and_dependents(qtbot, settings, secrets, platform):
+    studio = build_studio(
+        settings=settings, secrets=secrets, platform=platform, plugin_classes=[PcActionsPlugin]
+    )
+    await studio.plugins.start(studio.plugin_classes)
+    engine, vm = load_engine(studio)
+    try:
+        studio.controls.bind(
+            InputEvent("M", "key1", InputKind.PRESS), ActionRequest("pc.toggle_mute")
+        )
+        studio.scenes.add(Scene("q", "Quiet", enter=(ActionRequest("pc.toggle_mute"),)))
+        vm.refresh_plugins()
+        row = vm.plugins[0]
+        assert row["enabled"] and row["running"] and row["usedBy"] == ["Quiet", "M/key1/press"]
+        assert "Add actions you can bind to controls" in row["permissions"]
+        assert any("Control this computer" in p for p in row["permissions"])
+        vm.setPluginEnabled(row["id"], False)
+        assert vm.plugins[0]["enabled"] is False and vm.plugins[0]["running"] is True
+        vm.setPluginEnabled(row["id"], True)
+        assert vm.plugins[0]["enabled"] is True
+    finally:
+        engine.deleteLater()
+        await studio.stop()

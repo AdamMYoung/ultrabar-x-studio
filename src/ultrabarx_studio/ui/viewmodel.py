@@ -13,7 +13,8 @@ from PySide6.QtCore import QT_TRANSLATE_NOOP, Property, QObject, Signal, Slot
 
 from ultrabarx_studio import __version__
 from ultrabarx_studio.app import Studio
-from ultrabarx_studio.application.integration_usage import usage_of
+from ultrabarx_studio.application.integration_usage import Usage, usage_of
+from ultrabarx_studio.application.plugin_host import PluginStatus
 from ultrabarx_studio.domain.events import (
     DeviceConnected,
     DeviceDisconnected,
@@ -119,7 +120,7 @@ class StudioViewModel(QObject):
 
     @Property("QVariantList", notify=changed)  # type: ignore[arg-type]
     def plugins(self) -> list[dict[str, Any]]:
-        """Plugin statuses as ``{name, version, running, detail}`` rows."""
+        """Plugins with status, permissions in plain language and what depends on them."""
         return self._plugins
 
     @Property("QVariantList", notify=changed)  # type: ignore[arg-type]
@@ -217,7 +218,7 @@ class StudioViewModel(QObject):
             if integration is None:
                 continue
             health = integration.integration_status()
-            usage = usage_of(status.id, self._studio.scenes, self._studio.controls)
+            usage = self._usage(status.id)
             rows.append(
                 {
                     "id": status.id,
@@ -251,8 +252,9 @@ class StudioViewModel(QObject):
     @Property("QVariantList", notify=changed)  # type: ignore[arg-type]
     def attentionActions(self) -> list[str]:
         """Ids of actions whose integration needs the user to reconnect."""
+        registry = self._studio.action_registry
         broken = [r["id"] for r in self.integrations if r["attention"]]
-        return [a["id"] for a in self._actions if a["id"].split(".")[0] in broken]
+        return sorted(a for plugin_id in broken for a in registry.owned_by(plugin_id))
 
     @Property("QVariantList", notify=changed)  # type: ignore[arg-type]
     def attentionScenes(self) -> list[str]:
@@ -621,10 +623,7 @@ class StudioViewModel(QObject):
 
     def refresh_plugins(self) -> None:
         """Re-read plugin statuses (they change only when plugins start or stop)."""
-        self._plugins = [
-            {"name": s.name, "version": s.version, "running": s.running, "detail": s.detail}
-            for s in self._studio.plugins.statuses()
-        ]
+        self._plugins = [self._plugin_row(s) for s in self._studio.plugins.statuses()]
         self._actions = [
             {
                 "id": a.id,
@@ -636,6 +635,39 @@ class StudioViewModel(QObject):
         self.changed.emit()
 
     # --- event handlers -----------------------------------------------------------------------
+    def _usage(self, plugin_id: str) -> Usage:
+        studio = self._studio
+        return usage_of(plugin_id, studio.scenes, studio.controls, studio.action_registry)
+
+    def _plugin_row(self, status: PluginStatus) -> dict[str, Any]:
+        usage = self._usage(status.id)
+        meanings = {
+            "metrics": self.tr("Report measurements about this computer"),
+            "actions": self.tr("Add actions you can bind to controls"),
+            "device:read": self.tr("See your device and its modules"),
+            "device:control": self.tr("Send commands to your device"),
+            "network:lan": self.tr("Connect to computers on your local network"),
+            "secrets": self.tr("Store its own passwords and tokens"),
+            "platform": self.tr("Control this computer: open programs and change volume"),
+        }
+        return {
+            "id": status.id,
+            "name": status.name,
+            "version": status.version,
+            "description": status.description,
+            "running": status.running,
+            "detail": status.detail,
+            "enabled": status.enabled,
+            "permissions": [meanings.get(c, c) for c in status.capabilities],
+            "usedBy": [*usage.scenes, *usage.bindings],
+        }
+
+    @Slot(str, bool)
+    def setPluginEnabled(self, plugin_id: str, enabled: bool) -> None:
+        """Save whether a plugin should run; applies the next time Studio starts."""
+        self._studio.plugins.set_enabled(plugin_id, enabled)
+        self.refresh_plugins()
+
     def _state_text(self, health: IntegrationStatus) -> str:
         if health.needs_attention:
             return self.tr("Needs attention")

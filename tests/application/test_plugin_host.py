@@ -260,3 +260,24 @@ async def test_lan_client_without_capability_fails_plugin(host):
 
     await plugin_host.start([plugin(manifest(), body)])
     assert "t" in plugin_host.failed
+
+
+async def test_actions_remember_their_plugin_and_status_describes_it(host):
+    plugin_host, services = host
+
+    class Act:
+        id, title = "short.name", "A"
+
+        async def run(self, params):
+            return None
+
+    async def body(ctx):
+        ctx.register_action(Act())
+
+    await plugin_host.start([plugin(manifest("long_plugin_id", {Capability.ACTIONS}), body)])
+    assert services.actions.owned_by("long_plugin_id") == {"short.name"}
+    assert services.actions.owned_by("short") == set()
+    status = plugin_host.statuses()[0]
+    assert status.capabilities == ("actions",) and status.enabled
+    plugin_host.set_enabled("long_plugin_id", False)
+    assert plugin_host.statuses()[0].enabled is False

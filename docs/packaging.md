@@ -1,7 +1,7 @@
 # Packaging & releases
 
 Publishing a **GitHub release** (tag `vX.Y.Z`) runs `.github/workflows/deploy.yml`:
-gate (`ci.yml`) → wheel/sdist → PyPI (trusted publishing) · Flatpak bundle · Windows/macOS
+gate (`ci.yml`) → wheel/sdist → PyPI, or TestPyPI for a pre-release (trusted publishing) · Flatpak bundle · Windows/macOS
 PyInstaller builds → everything + `SHA256SUMS` attached to the release.
 
 - **Bazzite**: install the Flatpak bundle (`flatpak install ultrabarx-studio.flatpak`) or
@@ -35,7 +35,30 @@ Set on GitHub (not in the code), 2026-12-07:
 Renaming a CI job means updating the required checks. To publish to PyPI, the project owner must
 add a *trusted publisher* in their PyPI account: project `ultrabarx-studio`, owner `AdamMYoung`,
 repository `ultrabar-x-studio`, workflow `deploy.yml`, environment `pypi`.
+For the pre-release dry run, add the same publisher on test.pypi.org with environment `testpypi`.
 
 ## Frozen builds (Windows, macOS)
 
 `packaging/pyinstaller/studio.spec` builds one file from `entry.py`. It drops the Qt Quick modules Studio does not import (web engine, 3D, charts, PDF, virtual keyboard, other control styles), which halves the size; after changing that list, open every page and both backup file dialogs in a frozen build, because a missing module only fails there. Icons come from the Flatpak SVG through `scripts/make_icons.py`. There is no macOS `.app`/dmg or Windows installer yet, and builds are unsigned.
+
+## Releasing
+
+1. Add a `<release version="X.Y.Z" date="YYYY-MM-DD">` entry to the Flatpak metainfo and commit.
+2. Dry run: publish a GitHub **pre-release** tagged `vX.Y.ZrcN`. It goes to TestPyPI, and installed
+   copies ignore it unless "Include pre-releases" is on.
+3. Publish the full release tagged `vX.Y.Z`. A version can never be uploaded to PyPI twice.
+
+Release notes are shown inside Studio as plain text, so write them without Markdown tables or
+links. Template:
+
+```text
+What's new
+- ...
+
+Fixed
+- ...
+
+Known limits
+- Which hardware features work, and which still use the built-in demo device.
+- Windows and macOS builds are not code-signed.
+```

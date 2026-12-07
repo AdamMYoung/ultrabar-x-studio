@@ -16,6 +16,8 @@ from ultrabarx_studio.app import Studio
 from ultrabarx_studio.application.integration_usage import Usage, usage_of
 from ultrabarx_studio.application.plugin_host import PluginStatus
 from ultrabarx_studio.domain.events import (
+    ConnectionState,
+    ConnectionStateChanged,
     DeviceConnected,
     DeviceDisconnected,
     MetricsSampled,
@@ -39,20 +41,16 @@ from ultrabarx_studio.ui.params import parse_params
 PLANNED = ("Philips Hue", "Sonos", "Spotify", "OBS Studio")
 """Services Studio does not support yet; listed so nobody assumes it does."""
 
-PAGES = tuple(
-    QT_TRANSLATE_NOOP("StudioViewModel", name)
-    for name in (
-        "Device",
-        "Metrics",
-        "Actions",
-        "Bindings",
-        "Scenes",
-        "Integrations",
-        "Plugins",
-        "Updates",
-    )
+PAGES = (
+    ("scenes", QT_TRANSLATE_NOOP("StudioViewModel", "Scenes")),
+    ("automate", QT_TRANSLATE_NOOP("StudioViewModel", "Automate")),
+    ("integrations", QT_TRANSLATE_NOOP("StudioViewModel", "Integrations")),
+    ("library", QT_TRANSLATE_NOOP("StudioViewModel", "Library")),
+    ("monitor", QT_TRANSLATE_NOOP("StudioViewModel", "Monitor")),
+    ("device", QT_TRANSLATE_NOOP("StudioViewModel", "Device")),
+    ("settings", QT_TRANSLATE_NOOP("StudioViewModel", "Settings")),
 )
-"""Page names in navigation order; Main.qml reads them from here."""
+"""``(key, name)`` in navigation order; Main.qml's StackLayout follows the same order."""
 
 _log = structlog.get_logger(__name__)
 
@@ -73,6 +71,8 @@ class StudioViewModel(QObject):
         self._modules: list[dict[str, Any]] = []
         self._metrics: list[dict[str, Any]] = []
         self._samples: tuple[MetricSample, ...] = ()
+        self._device_name = ""
+        self._reconnecting = False
         self._plugins: list[dict[str, Any]] = []
         self._actions: list[dict[str, Any]] = []
         self._action_result = ""
@@ -89,6 +89,7 @@ class StudioViewModel(QObject):
         bus = studio.bus
         bus.subscribe(DeviceConnected, self._on_connected)
         bus.subscribe(DeviceDisconnected, self._on_disconnected)
+        bus.subscribe(ConnectionStateChanged, self._on_state)
         bus.subscribe(ModulesChanged, self._on_modules)
         bus.subscribe(MetricsSampled, self._on_metrics)
         bus.subscribe(SceneChanged, self._on_scene)
@@ -98,7 +99,51 @@ class StudioViewModel(QObject):
     @Property("QVariantList", constant=True)  # type: ignore[arg-type]
     def pages(self) -> list[str]:
         """Page names in navigation order."""
-        return [self.tr(name) for name in PAGES]
+        return [self.tr(name) for _, name in PAGES]
+
+    @Property("QVariantList", constant=True)  # type: ignore[arg-type]
+    def pageKeys(self) -> list[str]:
+        """Stable ids of the pages, in the same order."""
+        return [key for key, _ in PAGES]
+
+    @Property(str, notify=changed)  # type: ignore[arg-type]
+    def deviceName(self) -> str:
+        """Name of the connected Core, or empty."""
+        return self._device_name
+
+    @Property(bool, notify=changed)  # type: ignore[arg-type]
+    def reconnecting(self) -> bool:
+        """True while Studio retries a link that dropped on its own."""
+        return self._reconnecting
+
+    @Property(int, notify=changed)  # type: ignore[arg-type]
+    def undoDepth(self) -> int:
+        """How many scene edits can be undone."""
+        return self._studio.scenes.undo_depth
+
+    @Slot()
+    def undoScene(self) -> None:
+        """Revert the last scene edit."""
+        if self._studio.scenes.undo():
+            self.changed.emit()
+
+    @Property("QVariantList", notify=changed)  # type: ignore[arg-type]
+    def alerts(self) -> list[dict[str, str]]:
+        """Things needing attention, as ``{label, page}`` rows for the header."""
+        rows = [
+            {"label": self.tr("Reconnect {}").format(r["name"]), "page": "integrations"}
+            for r in self.integrations
+            if r["attention"]
+        ]
+        waiting = [p for p in self._plugins if p["needsReview"]]
+        if waiting:
+            label = self.tr("Review {}").format(waiting[0]["name"])
+            rows.append({"label": label, "page": "library"})
+        release = self._studio.updates.latest
+        if release is not None:
+            label = self.tr("Update {} available").format(release.version)
+            rows.append({"label": label, "page": "settings"})
+        return rows
 
     @Property(bool, notify=changed)  # type: ignore[arg-type]
     def connected(self) -> bool:
@@ -282,8 +327,8 @@ class StudioViewModel(QObject):
     def commands(self) -> list[dict[str, str]]:
         """Command bar entries: pages, scenes and actions as ``{kind, id, title}``."""
         rows = [
-            {"kind": "page", "id": str(i), "title": self.tr("Go to {}").format(n)}
-            for i, n in enumerate(self.pages)
+            {"kind": "page", "id": key, "title": self.tr("Go to {}").format(n)}
+            for key, n in zip(self.pageKeys, self.pages, strict=True)
         ]
         rows += [
             {"kind": "scene", "id": s["id"], "title": self.tr("Scene: {}").format(s["name"])}
@@ -713,12 +758,18 @@ class StudioViewModel(QObject):
     def _on_scene(self, _: SceneChanged) -> None:
         self.changed.emit()
 
+    def _on_state(self, event: ConnectionStateChanged) -> None:
+        self._reconnecting = event.state is ConnectionState.RECONNECTING
+        self.changed.emit()
+
     def _on_connected(self, event: DeviceConnected) -> None:
         self._connected = True
+        self._device_name = event.device.name
         self._set_status(self.tr("Connected to {}").format(event.device.name))
 
     def _on_disconnected(self, _: DeviceDisconnected) -> None:
         self._connected = False
+        self._device_name = ""
         self._modules = []
         self._kinds = {}
         self._set_status(self.tr("Not connected"))

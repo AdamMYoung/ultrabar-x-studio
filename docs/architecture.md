@@ -96,19 +96,19 @@ Start at login is the `Autostart` port (`Studio.autostart`): an XDG autostart `.
 
 ## Bindings editor
 
-The Qt Quick Bindings page lists every control and gesture of the attached modules (`domain.controls_for`), and saves, tests and removes bindings through `ControlService`. Control names (`key1`.., `knob`) are provisional until the real device's events are decoded (L01/L06). An action can offer values for a parameter with an optional `async suggest(param) -> list[str]` method, read through `ActionRegistry.suggestions`; the Home Assistant actions use it to list allowed entities, so the page needs no knowledge of Home Assistant.
+Automate → Keys and knobs lists every control and gesture of the attached modules (`domain.controls_for`), and saves, tests and removes bindings through `ControlService`. Control names (`key1`.., `knob`) are provisional until the real device's events are decoded (L01/L06). An action can offer values for a parameter with an optional `async suggest(param) -> list[str]` method, read through `ActionRegistry.suggestions`; the Home Assistant actions use it to list allowed entities, so the page needs no knowledge of Home Assistant.
 
-**Pick by pressing:** `ControlService.capture(timeout)` returns the next gesture and does not run its binding; it returns `None` after the timeout (10 s) or `cancel_capture`, and a new capture replaces a pending one. The Bindings page uses it to select the matching row; leaving the page cancels. Choosing from the list remains the fallback.
+**Pick by pressing:** `ControlService.capture(timeout)` returns the next gesture and does not run its binding; it returns `None` after the timeout (10 s) or `cancel_capture`, and a new capture replaces a pending one. Keys and knobs uses it to select the matching row; leaving the page cancels. Choosing from the list remains the fallback.
 
 ## Integrations
 
 A plugin that connects to a service implements the `Integration` port (setup fields, health, connect/test/disconnect, resources and an allow-list); `PluginHost.integration(id)` returns it, so the UI never imports a plugin. The Integrations page lists those integrations and, separately, services marked "Not in this build". `application.usage_of` reports the scenes and bindings that run any action the plugin registered (`ActionRegistry.owned_by`); disconnecting something in use asks for a second click. When health says `needs_attention` (Home Assistant rejected the token) the page offers Reconnect, and the Bindings and Scenes pages mark affected rows. `ControlService.bindings()` lists saved bindings from an index that is maintained on `bind`/`unbind`; bindings written before the index existed are not listed until saved again. Widgets do not appear under "Used by" because there is no widget model yet.
 
-**Plugins page:** shows each plugin's declared capabilities in plain language. Enabling asks the user to review them; disabling a plugin whose actions are used by scenes or bindings lists what will stop working. The choice is saved and applies at the next start. Widgets, faces and in-app installation are not in this build.
+**Library page (plugins):** shows each plugin's declared capabilities in plain language. Enabling asks the user to review them; disabling a plugin whose actions are used by scenes or bindings lists what will stop working. The choice is saved and applies at the next start. Widgets, faces and in-app installation are not in this build.
 
 **Review before first run:** a plugin discovered from outside `plugins/builtin/` is not started until the user accepts its permissions (the Review button, or `ubx plugin enable <id>`). The acceptance (`plugins.approved`) is tied to the plugin's class and capability list, so a different class reusing the id, or an update asking for more, is held again. This is consent, not a sandbox: loading the entry point already imports the plugin's module, so installing a package still means trusting it.
 
-## Monitor (Metrics page)
+## Monitor page
 
 One tile per metric with its value, a bar history (`MetricsService.history`, last 60 readings), the plugin that reports it (`MetricsService.origin`) and the bar slot that shows it, taken from the active scene's resolved `slots`. A CPU tile is highlighted at or above the saved threshold (`monitor.cpu_threshold`, default 90). Studio has no on-screen preview of the bar, so only the tile is highlighted.
 
@@ -123,3 +123,7 @@ PyInstaller runs `ui/main.py` as a script, so it must keep its `__main__` guard.
 ## Design system (QML)
 
 `ui/qml/Theme.qml` holds the canvas's tokens, type sizes and motion durations. `UbxStyle/` is the app's own Qt Quick Controls style, selected by `qml_app.apply_design()`, so buttons, fields, dropdowns, switches, checkboxes and spin boxes look the same on every OS (`highlighted` = primary, `flat` = quiet). Building blocks: `UText` (type roles), `SectionLabel`, `UCard`, `Pill`, `StatusDot`, `Rise`. Inter Tight and JetBrains Mono are bundled (OFL); they are variable fonts, so weight is set with `font.variableAxes`, not `font.weight`. Qt has no reduce-motion hint, so it is a Studio setting (`ui.reduce_motion`) that sets every duration to zero.
+
+## Shell and navigation
+
+`Main.qml` is the shell: `NavRail` (Scenes, Automate, Integrations, Library, Monitor, Device, Settings), `HeaderBar` (scene switcher, search, alerts, undo, device pill) and the preview and reconnect banners. Pages are addressed by the stable keys in `viewmodel.PAGES`, whose order must match the `StackLayout`; never navigate by a literal index. Each page change plays `Rise`. Automate combines key bindings and one-off actions; Settings holds appearance and updates. Alerts list only what Studio knows: an integration needing reconnection, a plugin awaiting review, an available update.

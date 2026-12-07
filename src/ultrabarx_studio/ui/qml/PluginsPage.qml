@@ -18,7 +18,7 @@ Item {
         anchors.fill: parent
         anchors.margins: 28
         spacing: Theme.spacing
-        UText { role: "title"; text: qsTr("Plugins") }
+        UText { role: "title"; text: qsTr("Library") }
         Text { text: qsTr("Turning a plugin on or off applies the next time Studio starts."); color: Theme.textMuted }
         ListView {
             objectName: "pluginList"

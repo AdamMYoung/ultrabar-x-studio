@@ -7,7 +7,7 @@ Item {
         anchors.fill: parent
         anchors.margins: 28
         spacing: Theme.spacing
-        UText { role: "title"; text: qsTr("Metrics") }
+        UText { role: "title"; text: qsTr("Monitor") }
         RowLayout {
             Text { text: qsTr("Highlight CPU at or above"); color: Theme.textMuted }
             SpinBox {

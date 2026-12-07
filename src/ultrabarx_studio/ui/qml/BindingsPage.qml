@@ -33,7 +33,7 @@ Item {
         ColumnLayout {
             Layout.fillHeight: true
             Layout.preferredWidth: 420
-            UText { role: "title"; text: qsTr("Bindings") }
+            UText { role: "heading"; text: qsTr("Keys and knobs") }
             Text {
                 visible: studio.bindableControls.length === 0
                 text: qsTr("Connect a device to see its controls.")

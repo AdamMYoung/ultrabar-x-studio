@@ -4,12 +4,14 @@ import QtQuick.Layouts
 
 ApplicationWindow {
     id: window
-    width: 1100
-    height: 700
+    width: 1280
+    height: 800
+    minimumWidth: 960
+    minimumHeight: 620
     visible: true
     title: qsTr("UltraBar X Studio")
     color: Theme.background
-    // Controls follow the theme; without this, flat buttons draw dark text on the dark window.
+    // For the few controls the app style does not draw itself.
     palette.window: Theme.background
     palette.windowText: Theme.text
     palette.button: Theme.surfaceRaised
@@ -18,12 +20,20 @@ ApplicationWindow {
     palette.text: Theme.text
     palette.placeholderText: Theme.textMuted
     palette.highlight: Theme.accent
-    palette.highlightedText: "#1a1100"
+    palette.highlightedText: Theme.accentInk
 
     property int page: 0
+    readonly property var pages: studio.pages
+    readonly property var pageKeys: studio.pageKeys
+
+    function show(key) {
+        const index = pageKeys.indexOf(key)
+        if (index >= 0) page = index
+    }
+    onPageChanged: entrance.play()
+
     Binding { target: Theme; property: "highContrast"; value: studio.highContrast }
     Binding { target: Theme; property: "reduceMotion"; value: studio.reduceMotion }
-    readonly property var pages: studio.pages
 
     Shortcut { sequences: ["Ctrl+K", "Meta+K"]; onActivated: commandBar.open() }
     Repeater {
@@ -38,9 +48,9 @@ ApplicationWindow {
     CommandBar {
         id: commandBar
         onChosen: (kind, id) => {
-            if (kind === "page") window.page = parseInt(id)
+            if (kind === "page") window.show(id)
             else if (kind === "scene") studio.activateScene(id)
-            else if (kind === "action") { window.page = 2; studio.runAction(id, "") }
+            else if (kind === "action") { window.show("automate"); automate.tab = "run"; studio.runAction(id, "") }
         }
     }
 
@@ -48,108 +58,94 @@ ApplicationWindow {
         anchors.fill: parent
         spacing: 0
 
-        Rectangle {
+        NavRail {
             Layout.fillHeight: true
-            Layout.preferredWidth: 96
-            color: Theme.surface
-
-            ColumnLayout {
-                anchors.fill: parent
-                anchors.margins: 8
-                spacing: 4
-                Repeater {
-                    model: window.pages
-                    delegate: Button {
-                        required property int index
-                        required property string modelData
-                        Layout.fillWidth: true
-                        text: modelData
-                        flat: true
-                        checked: window.page === index
-                        Accessible.name: modelData
-                        onClicked: window.page = index
-                        contentItem: Text {
-                            text: parent.text
-                            color: parent.checked ? Theme.text : Theme.textMuted
-                            horizontalAlignment: Text.AlignHCenter
-                        }
-                        background: Rectangle {
-                            radius: Theme.radius
-                            border.width: parent.visualFocus ? 2 : 0
-                            border.color: Theme.accent
-                            color: parent.checked ? Theme.surfaceRaised : "transparent"
-                            Behavior on color { ColorAnimation { duration: Theme.animationMs } }
-                        }
-                    }
-                }
-                Item { Layout.fillHeight: true }
-            }
+            Layout.preferredWidth: 88
+            current: window.page
+            titles: window.pages
+            keys: window.pageKeys
+            onPicked: index => window.page = index
         }
+        Rectangle { Layout.fillHeight: true; Layout.preferredWidth: 1; color: Theme.divider }
 
         ColumnLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
             spacing: 0
 
-            RowLayout {
+            HeaderBar {
                 Layout.fillWidth: true
-                Layout.margins: 12
-                Text { text: qsTr("Scene"); color: Theme.textMuted }
-                ComboBox {
-                    id: sceneBox
-                    objectName: "sceneSwitcher"
-                    model: studio.scenes
-                    textRole: "name"
-                    currentIndex: Math.max(0, studio.scenes.findIndex(s => s.active))
-                    Accessible.name: qsTr("Scene")
-                    onActivated: studio.activateScene(studio.scenes[currentIndex].id)
-                }
-                Item { Layout.fillWidth: true }
-                CheckBox {
-                    objectName: "highContrast"
-                    text: qsTr("High contrast")
-                    checked: studio.highContrast
-                    onToggled: studio.setHighContrast(checked)
-                }
-                CheckBox {
-                    objectName: "reduceMotion"
-                    text: qsTr("Reduce motion")
-                    checked: studio.reduceMotion
-                    onToggled: studio.setReduceMotion(checked)
-                }
-                Button { text: qsTr("Search  Ctrl+K"); flat: true; onClicked: commandBar.open() }
+                onSearch: commandBar.open()
+                onNavigate: key => window.show(key)
             }
+            Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.divider }
 
             Rectangle {
                 objectName: "previewBanner"
                 property bool shown: studio.previewing
-                visible: shown
+                visible: Layout.preferredHeight > 0
                 Layout.fillWidth: true
-                height: visible ? 44 : 0
-                color: Theme.accent
+                Layout.preferredHeight: shown ? 52 : 0
+                Behavior on Layout.preferredHeight { NumberAnimation { duration: Theme.animationMs; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easing } }
+                clip: true
+                color: "#1a2230"
                 RowLayout {
                     anchors.fill: parent
-                    anchors.margins: 8
-                    Text { text: qsTr("Previewing a scene. It will revert on its own."); color: "#1a1100"; Layout.fillWidth: true }
+                    anchors.leftMargin: 24
+                    anchors.rightMargin: 24
+                    spacing: 12
+                    UText { text: qsTr("Previewing a scene. It will revert on its own."); Layout.fillWidth: true }
                     Button { text: qsTr("Keep"); onClicked: studio.keepPreview() }
-                    Button { text: qsTr("Revert"); onClicked: studio.revertPreview() }
+                    Button { text: qsTr("Revert now"); onClicked: studio.revertPreview() }
                 }
             }
 
-        StackLayout {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            currentIndex: window.page
+            Rectangle {
+                objectName: "offlineBanner"
+                property bool shown: studio.reconnecting
+                visible: Layout.preferredHeight > 0
+                Layout.fillWidth: true
+                Layout.preferredHeight: shown ? 52 : 0
+                Behavior on Layout.preferredHeight { NumberAnimation { duration: Theme.animationMs; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easing } }
+                clip: true
+                color: Theme.warnSurface
+                Accessible.role: Accessible.AlertMessage
+                Accessible.name: offlineText.text
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 24
+                    anchors.rightMargin: 24
+                    spacing: 12
+                    UText {
+                        id: offlineText
+                        text: qsTr("Core unreachable. Reconnecting; your scenes and bindings stay on this computer.")
+                        color: Theme.warn
+                        Layout.fillWidth: true
+                        elide: Text.ElideRight
+                    }
+                    Button { text: qsTr("Stop trying"); onClicked: studio.disconnectDevice() }
+                }
+            }
 
-            DevicePage {}
-            MetricsPage {}
-            ActionsPage {}
-            BindingsPage {}
-            ScenesPage {}
-            IntegrationsPage {}
-            PluginsPage {}
-            UpdatesPage {}
-        }
+            Rise {
+                id: entrance
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                clip: true
+
+                StackLayout {
+                    anchors.fill: parent
+                    currentIndex: window.page
+
+                    ScenesPage {}
+                    AutomatePage { id: automate }
+                    IntegrationsPage {}
+                    PluginsPage {}
+                    MetricsPage {}
+                    DevicePage {}
+                    SettingsPage {}
+                }
+            }
         }
     }
 }

@@ -207,6 +207,11 @@ class SceneService:
         """Replace the Base layer."""
         self._edit(lambda: setattr(self, "_base", base))
 
+    @property
+    def undo_depth(self) -> int:
+        """Number of edits that can be undone."""
+        return len(self._history)
+
     def undo(self) -> bool:
         """Revert the last edit; returns False when there is nothing to undo."""
         if not self._history:

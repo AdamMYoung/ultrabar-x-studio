@@ -7,7 +7,7 @@ Item {
         anchors.fill: parent
         anchors.margins: 28
         spacing: Theme.spacing
-        UText { role: "title"; text: qsTr("Updates") }
+        SectionLabel { text: qsTr("Updates") }
         Text { text: qsTr("Version %1 (%2)").arg(studio.updates.current).arg(studio.updates.channel); color: Theme.textMuted }
 
         CheckBox {
@@ -16,7 +16,6 @@ Item {
             checked: studio.updates.automatic
             enabled: !studio.updates.development
             onToggled: studio.setAutomaticUpdates(checked)
-            palette.windowText: Theme.text
         }
         CheckBox {
             objectName: "prereleases"
@@ -24,7 +23,6 @@ Item {
             checked: studio.updates.prerelease
             enabled: !studio.updates.development
             onToggled: studio.setPrereleases(checked)
-            palette.windowText: Theme.text
         }
         Button { objectName: "checkUpdates"; text: qsTr("Check now"); onClicked: studio.checkForUpdates() }
         Text { objectName: "updateStatus"; text: studio.updates.status; color: Theme.text }

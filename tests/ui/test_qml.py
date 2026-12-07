@@ -1,15 +1,20 @@
 import asyncio
+from types import SimpleNamespace
 
 import pytest
 
 pytest.importorskip("PySide6")
 
-from PySide6.QtCore import QObject
+from PySide6.QtCore import QMetaObject, QObject
 from PySide6.QtGui import QFontDatabase
 from PySide6.QtQuickControls2 import QQuickStyle
 
 from ultrabarx_studio.app import build_studio
-from ultrabarx_studio.domain.events import MetricsSampled
+from ultrabarx_studio.domain.events import (
+    ConnectionState,
+    ConnectionStateChanged,
+    MetricsSampled,
+)
 from ultrabarx_studio.domain.models import (
     ActionRequest,
     InputEvent,
@@ -148,16 +153,16 @@ async def test_scenes_commands_and_preview_banner(qtbot, studio):
     try:
         vm.refresh_plugins()
         assert [s["name"] for s in vm.scenes] == ["Base", "Developer"] and vm.scenes[0]["active"]
-        assert vm.pages == [
-            "Device",
-            "Metrics",
-            "Actions",
-            "Bindings",
-            "Scenes",
-            "Integrations",
-            "Plugins",
-            "Updates",
+        assert vm.pageKeys == [
+            "scenes",
+            "automate",
+            "integrations",
+            "library",
+            "monitor",
+            "device",
+            "settings",
         ]
+        assert len(vm.pages) == len(vm.pageKeys)
         kinds = {c["kind"] for c in vm.commands}
         assert {"page", "scene"} <= kinds
         assert "Scene: Developer" in [c["title"] for c in vm.commands]
@@ -631,3 +636,83 @@ async def test_design_system_loads_fonts_style_and_motion_setting(
     finally:
         engine.deleteLater()
         await studio.stop()
+
+
+async def test_shell_navigates_by_key_and_rail(qtbot, studio):
+    engine, vm = load_engine(studio)
+    try:
+        root = engine.rootObjects()[0]
+        assert root.property("page") == 0
+        for key in vm.pageKeys:
+            rail_item = _visual_child(root.contentItem(), f"nav_{key}")
+            assert rail_item is not None, key
+            QMetaObject.invokeMethod(rail_item, "click")
+            assert root.property("page") == vm.pageKeys.index(key)
+        pill = root.findChild(QObject, "devicePill")
+        QMetaObject.invokeMethod(pill, "click")
+        assert root.property("page") == vm.pageKeys.index("device")
+    finally:
+        engine.deleteLater()
+
+
+async def test_header_shows_device_undo_and_alerts(qtbot, studio):
+    from ultrabarx_studio.domain.scenes import Scene
+
+    engine, vm = load_engine(studio)
+    try:
+        root = engine.rootObjects()[0]
+        pill = root.findChild(QObject, "devicePill")
+        undo = root.findChild(QObject, "undoButton")
+        assert pill.property("text") == "No device" and vm.alerts == []
+        assert undo.property("enabled") is False
+        vm.undoScene()  # nothing to undo is not an error
+        await vm.connect_device()
+        assert vm.deviceName and pill.property("text") == vm.deviceName
+        studio.scenes.add(Scene("dev", "Developer"))
+        vm.refresh_plugins()
+        assert vm.undoDepth == 1 and undo.property("enabled") is True
+        vm.undoScene()
+        assert vm.undoDepth == 0 and [s["name"] for s in vm.scenes] == ["Base"]
+        await studio.devices.disconnect()
+        assert vm.deviceName == ""
+    finally:
+        engine.deleteLater()
+
+
+async def test_alerts_point_at_the_page_that_fixes_them(studio, monkeypatch):
+    vm = StudioViewModel(studio)
+    broken = [{"id": "x", "name": "Home Assistant", "attention": True}]
+    monkeypatch.setattr(StudioViewModel, "integrations", property(lambda _: broken))
+    vm._plugins = [{"name": "Extra", "needsReview": True}]
+    release = SimpleNamespace(version="9.9.9")
+    monkeypatch.setattr(type(studio.updates), "latest", property(lambda _: release))
+    assert vm.alerts == [
+        {"label": "Reconnect Home Assistant", "page": "integrations"},
+        {"label": "Review Extra", "page": "library"},
+        {"label": "Update 9.9.9 available", "page": "settings"},
+    ]
+
+
+def _visual_child(item, name):
+    """Find by objectName in the visual tree (Repeater delegates are not QObject children)."""
+    if item.objectName() == name:
+        return item
+    for child in item.childItems():
+        found = _visual_child(child, name)
+        if found is not None:
+            return found
+    return None
+
+
+async def test_a_dropped_link_shows_the_offline_banner(studio):
+    engine, vm = load_engine(studio)
+    try:
+        root = engine.rootObjects()[0]  # keep the wrapper alive
+        banner = root.findChild(QObject, "offlineBanner")
+        assert banner.property("shown") is False
+        await studio.bus.publish(ConnectionStateChanged(ConnectionState.RECONNECTING, 1))
+        assert vm.reconnecting and banner.property("shown") is True
+        await studio.bus.publish(ConnectionStateChanged(ConnectionState.CONNECTED))
+        assert not vm.reconnecting and banner.property("shown") is False
+    finally:
+        engine.deleteLater()

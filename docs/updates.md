@@ -23,7 +23,7 @@ Studio looks for new versions in this repository's GitHub Releases. See
 
 ## Where to see it
 
-- Qt Quick UI, Updates page: current version and channel, automatic checks on/off, pre-releases, Check now, status, upgrade hint and release notes (always rendered as plain text).
+- Qt Quick UI, Settings page (Updates section): current version and channel, automatic checks on/off, pre-releases, Check now, status, upgrade hint and release notes (always rendered as plain text).
 - CLI: `ubx update` (or `ubx update --check`) looks now, even with automatic checks off; `ubx update --no-auto` / `--auto` sets automatic checks.
 
 Installer builds are told to download from the release page until self-install exists (A06). The tray tooltip names an available update.

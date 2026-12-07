@@ -19,7 +19,7 @@ platform-tools) installed, and ADB over Wi-Fi switched on in the Core's develope
 
 Studio sends nothing to the Core, so it cannot change what the bar's screens show. The first
 time, detach and attach each module so Studio can recognise it; after that it remembers them. To try Studio without a bar, start it
-with `ubx-gui --demo`.
+with `ubx-gui --demo`. On Linux, see [connecting from Linux](docs/linux.md).
 
 ## Features (MVP)
 

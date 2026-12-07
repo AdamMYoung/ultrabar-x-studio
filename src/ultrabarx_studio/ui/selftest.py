@@ -18,7 +18,7 @@ from typing import NoReturn
 
 from PySide6.QtWidgets import QApplication
 
-from ultrabarx_studio.app import Studio, build_studio
+from ultrabarx_studio.app import Studio, build_studio, update_verification_problem
 from ultrabarx_studio.ui.main_window import MainWindow
 from ultrabarx_studio.ui.qml_app import load_engine
 
@@ -40,6 +40,9 @@ async def problems(studio: Studio) -> list[str]:
         if not engine.rootObjects():
             found.append("the QML interface did not load")
         engine.deleteLater()
+        # Only installer builds update themselves, so only they must be able to verify.
+        if getattr(sys, "frozen", False) and (problem := update_verification_problem()):
+            found.append(problem)
     finally:
         await studio.plugins.stop()
     return found

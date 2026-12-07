@@ -177,6 +177,15 @@ class UpdateSource(Protocol):
 
 
 @runtime_checkable
+class ProvenanceVerifier(Protocol):
+    """Confirms who built a downloaded file."""
+
+    async def verify(self, digest: str, tag: str) -> None:
+        """Raise ``UpdateError`` unless release ``tag``'s build produced this SHA-256."""
+        ...
+
+
+@runtime_checkable
 class UpdateInstaller(Protocol):
     """Installs a downloaded release (Windows/macOS handoff, see ticket A06)."""
 

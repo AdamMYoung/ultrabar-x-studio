@@ -28,6 +28,21 @@ def release(url=BASE + NAME, extra=()):
     )
 
 
+class Trusting:
+    """A provenance check that passes and remembers what it was asked."""
+
+    def __init__(self):
+        self.asked = []
+
+    async def verify(self, digest, tag):
+        self.asked.append((digest, tag))
+
+
+class Refusing:
+    async def verify(self, digest, tag):
+        raise UpdateError("not signed")
+
+
 @pytest.fixture(autouse=True)
 def temp_root(tmp_path, monkeypatch):
     monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
@@ -47,7 +62,7 @@ async def test_verified_download_follows_allowed_redirect_and_reports_progress(b
     respx.get(BASE + "SHA256SUMS").respond(200, text=GOOD)
     respx.get(BASE + NAME).respond(302, headers={"Location": cdn})
     respx.get(cdn).respond(200, content=DATA)
-    path = await AssetDownloader(bus).download(release(), NAME)
+    path = await AssetDownloader(bus, Trusting()).download(release(), NAME)
     assert path.read_bytes() == DATA
     assert seen[-1].received == len(DATA) and seen[-1].total == len(DATA)
 
@@ -65,7 +80,7 @@ async def test_verified_download_follows_allowed_redirect_and_reports_progress(b
 async def test_bad_downloads_leave_nothing_behind(bus, temp_root, sums, data, limit, message):
     serve(sums, data)
     with pytest.raises(UpdateError, match=message):
-        await AssetDownloader(bus, max_bytes=limit).download(release(), NAME)
+        await AssetDownloader(bus, Trusting(), max_bytes=limit).download(release(), NAME)
     assert list(temp_root.glob("ubx-update-*")) == []
 
 
@@ -83,7 +98,7 @@ async def test_bad_responses(bus, response, message):
     respx.get(BASE + "SHA256SUMS").respond(200, text=GOOD)
     respx.get(BASE + NAME).mock(return_value=response)
     with pytest.raises(UpdateError, match=message):
-        await AssetDownloader(bus).download(release(), NAME)
+        await AssetDownloader(bus, Trusting()).download(release(), NAME)
 
 
 @respx.mock
@@ -91,7 +106,7 @@ async def test_network_error_with_injected_client(bus, temp_root):
     respx.get(BASE + "SHA256SUMS").mock(side_effect=httpx.ConnectError("down"))
     async with httpx.AsyncClient() as client:
         with pytest.raises(UpdateError, match="Download failed"):
-            await AssetDownloader(bus, client=client).download(release(), NAME)
+            await AssetDownloader(bus, Trusting(), client=client).download(release(), NAME)
     assert list(temp_root.glob("ubx-update-*")) == []
 
 
@@ -105,7 +120,7 @@ async def test_cancel_cleans_up(bus, temp_root):
         await asyncio.sleep(10)
 
     bus.subscribe(UpdateDownloadProgress, stall)
-    task = asyncio.create_task(AssetDownloader(bus).download(release(), NAME))
+    task = asyncio.create_task(AssetDownloader(bus, Trusting()).download(release(), NAME))
     await asyncio.wait_for(started.wait(), 2)
     task.cancel()
     with pytest.raises(asyncio.CancelledError):
@@ -126,10 +141,22 @@ async def test_cancel_cleans_up(bus, temp_root):
 )
 async def test_refuses_untrusted_inputs(bus, url, name, message):
     with pytest.raises(UpdateError, match=message):
-        await AssetDownloader(bus).download(release(url), name)
+        await AssetDownloader(bus, Trusting()).download(release(url), name)
 
 
 def test_parse_checksums_handles_binary_marker_and_noise():
     digest = "a" * 64
     text = f"{digest} *dir/file\nzz  bad\n{'g' * 64}  nothex\n\n{digest}  file\n"
     assert parse_checksums(text) == {"file": digest}
+
+
+@respx.mock
+async def test_provenance_is_checked_and_a_refusal_leaves_nothing(bus, temp_root):
+    serve()
+    checker = Trusting()
+    await AssetDownloader(bus, checker).download(release(), NAME)
+    assert checker.asked == [(hashlib.sha256(DATA).hexdigest(), "v1")]
+    before = set(temp_root.iterdir())
+    with pytest.raises(UpdateError, match="not signed"):
+        await AssetDownloader(bus, Refusing()).download(release(), NAME)
+    assert set(temp_root.iterdir()) == before

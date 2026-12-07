@@ -1,6 +1,6 @@
 # Auto-update from GitHub Releases
 
-**Status:** proposed (A01-A04, A07 and A08 implemented; installer handoff and signing outstanding)
+**Status:** accepted for signing; A01-A05, A07 and A08 implemented, installer handoff (A06) outstanding
 
 ## Decision
 
@@ -23,9 +23,9 @@ into pre-releases. Version comparison uses `packaging.version`.
 
 Downloads are HTTPS from the pinned repo only, size-bounded, verified by SHA-256 against
 `SHA256SUMS` from the same release, and never executed before verification. Checksums alone do not
-defend against a compromised release, so ticket A05 adds signed artifacts (Sigstore/GitHub
-artifact attestations, verified client-side) before installer self-update ships enabled by
-default. Updates are never silent: the user confirms, and settings/drafts live outside the
+defend against a compromised release, so every release file also carries a GitHub artifact
+attestation, verified in the client with Sigstore before the file may be used (decided
+2026-12-07 over a self-managed signing key: there is no private key to store or leak). Updates are never silent: the user confirms, and settings/drafts live outside the
 program directory so an update cannot touch them.
 
 ## Consequences

@@ -79,6 +79,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write # upload release assets
+      id-token: write # sign the attestations
+      attestations: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -88,6 +90,11 @@ jobs:
         run: find . -type f ! -name SHA256SUMS -exec sha256sum {} \; > SHA256SUMS
       - name: Check asset names
         run: python3 scripts/check_release_assets.py artifacts
+      # Signed provenance for every file; installed copies refuse an update without it.
+      # Must stay in this workflow file: its path is the signer identity Studio expects.
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: artifacts/**/*
       - name: Upload to the release
         env:
           GH_TOKEN: ${{ github.token }}

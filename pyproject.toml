@@ -40,6 +40,9 @@ windows = ["pycaw>=20240210; sys_platform == 'win32'"]
 gpu = ["nvidia-ml-py>=12"]
 # Only if a spike proves the Core widget channel needs it (see tickets/90-post-mvp).
 frida = ["frida>=16"]
+verify = [
+    "sigstore>=3.6",
+]
 
 [project.scripts]
 ubx = "ultrabarx_studio.cli.main:app"

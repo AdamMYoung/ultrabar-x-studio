@@ -1,4 +1,4 @@
-"""Download a release asset and verify its SHA-256 before anyone may use it."""
+"""Download a release asset; check its SHA-256 and who built it before anyone may use it."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ import httpx
 from ultrabarx_studio.domain.errors import UpdateError
 from ultrabarx_studio.domain.events import UpdateDownloadProgress
 from ultrabarx_studio.domain.models import ReleaseAsset, ReleaseInfo
-from ultrabarx_studio.domain.ports import EventBus
+from ultrabarx_studio.domain.ports import EventBus, ProvenanceVerifier
 from ultrabarx_studio.infrastructure.updates.github import REPOSITORY
 
 CHECKSUMS = "SHA256SUMS"
@@ -50,6 +50,7 @@ class AssetDownloader:
     def __init__(
         self,
         bus: EventBus,
+        provenance: ProvenanceVerifier,
         repository: str = REPOSITORY,
         *,
         max_bytes: int = MAX_BYTES,
@@ -57,6 +58,7 @@ class AssetDownloader:
     ) -> None:
         """Only assets of ``repository`` are accepted."""
         self._bus = bus
+        self._provenance = provenance
         self._prefix = f"/{repository}/releases/download/"
         self._max_bytes = max_bytes
         self._client = client
@@ -77,6 +79,7 @@ class AssetDownloader:
             actual = await self._fetch(client, asset, target, self._max_bytes, progress=True)
             if actual != expected:
                 raise UpdateError(f"{asset.name} does not match its checksum.")
+            await self._provenance.verify(actual, release.version)
         except BaseException as exc:
             shutil.rmtree(folder, ignore_errors=True)
             if isinstance(exc, httpx.HTTPError | OSError):

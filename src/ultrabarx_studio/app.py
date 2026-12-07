@@ -33,7 +33,11 @@ from ultrabarx_studio.infrastructure.platform import detect_platform
 from ultrabarx_studio.infrastructure.storage.secrets import default_secret_store
 from ultrabarx_studio.infrastructure.storage.settings import JsonSettingsStore
 from ultrabarx_studio.infrastructure.transport.mock import MockDiscovery, MockTransport
-from ultrabarx_studio.infrastructure.updates import GitHubReleaseSource, detect_channel
+from ultrabarx_studio.infrastructure.updates import (
+    GitHubReleaseSource,
+    detect_channel,
+    verifier_problem,
+)
 from ultrabarx_studio.plugins.api import Plugin
 from ultrabarx_studio.plugins.loader import discover_plugins
 
@@ -75,6 +79,11 @@ class Studio:
 
 def _third_party(cls: type[Plugin]) -> bool:
     return not cls.__module__.startswith("ultrabarx_studio.plugins.builtin.")
+
+
+def update_verification_problem() -> str | None:
+    """Why an installer build could not verify an update, or ``None``."""
+    return verifier_problem()
 
 
 def build_studio(

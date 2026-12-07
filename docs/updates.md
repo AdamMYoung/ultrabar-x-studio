@@ -27,3 +27,25 @@ Studio looks for new versions in this repository's GitHub Releases. See
 - CLI: `ubx update` (or `ubx update --check`) looks now, even with automatic checks off; `ubx update --no-auto` / `--auto` sets automatic checks.
 
 Installer builds are told to download from the release page until self-install exists (A06). The tray tooltip names an available update.
+
+## Verification
+
+A downloaded file is used only if **both** hold:
+
+1. its SHA-256 matches the release's `SHA256SUMS`;
+2. GitHub holds an attestation for that digest whose Sigstore signature verifies, was issued to
+   `.github/workflows/deploy.yml` of this repository running on that release's tag, and states
+   build provenance for exactly that file (`infrastructure/updates/attestation.py`).
+
+There is no way to skip the second check, and anything that prevents it (no attestation,
+network trouble, no trust root) refuses the file. Installer builds include the `verify` extra
+and `--self-test` fails a frozen build that cannot verify. GitHub returns bundles as
+Snappy-compressed files, decoded by `updates/snappy.py`.
+
+**Protects against:** a release file swapped or uploaded by hand, a stolen token that can edit
+releases, a tampered download. **Does not protect against:** someone who can push a malicious
+commit or workflow change and tag it, or a compromise of GitHub Actions or Sigstore themselves.
+Branch and tag protection are the defence for the first (ticket F10).
+
+Renaming `deploy.yml`, moving the attest step to another workflow or changing the repository
+name breaks updates for already-installed copies.

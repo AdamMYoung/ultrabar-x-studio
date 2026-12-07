@@ -44,3 +44,15 @@ def test_data_dir_keeps_the_real_configuration_untouched(tmp_path, secrets, plat
     studio = build_studio(secrets=secrets, platform=platform, plugin_classes=[], data_dir=tmp_path)
     studio.settings.set("a", "b", 1)
     assert (tmp_path / "settings.json").exists()
+
+
+def test_installer_builds_must_be_able_to_verify_updates(
+    qapp, secrets, platform, capsys, monkeypatch
+):
+    def build(**kwargs):
+        return build_studio(secrets=secrets, platform=platform, **kwargs)
+
+    monkeypatch.setattr(selftest.sys, "frozen", True, raising=False)
+    monkeypatch.setattr(selftest, "update_verification_problem", lambda: "cannot verify")
+    assert selftest.main(build=build) == 1
+    assert "cannot verify" in capsys.readouterr().err

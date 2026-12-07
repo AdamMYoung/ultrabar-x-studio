@@ -27,6 +27,7 @@ with `ubx-gui --demo`.
 - Live host metrics (CPU, memory, disk)
 - Bind module gestures (press, turn…) to actions: open a website or program, volume, mute
 - **Home Assistant** control of lights, switches and covers
+- **Spotify** play, skip, volume and now playing, through the desktop app on Linux and macOS
 - A real **plugin ecosystem**: built-in features use the same public SDK as yours
 
 ## Install

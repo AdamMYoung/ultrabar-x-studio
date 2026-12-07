@@ -5,11 +5,46 @@ from __future__ import annotations
 import shlex
 from pathlib import Path
 
-from ultrabarx_studio.infrastructure.platform.base import SubprocessPlatform
+from ultrabarx_studio.domain.models import NowPlaying
+from ultrabarx_studio.infrastructure.platform.base import SubprocessPlatform, not_running
+
+_COMMANDS = {"play_pause": "playpause", "next": "next track", "previous": "previous track"}
 
 
 class MacPlatform(SubprocessPlatform):
     """Volume control through ``osascript``; programs from the Applications folders."""
+
+    async def now_playing(self, player: str) -> NowPlaying | None:
+        """Ask the player through AppleScript, without starting it."""
+        if not await self._is_running(player):
+            return None
+        report = await self._tell(
+            player,
+            "(player state as string) & linefeed & name of current track"
+            " & linefeed & artist of current track",
+        )
+        state, title, artist, *_ = [*report.rstrip("\n").split("\n"), "", "", ""]
+        return NowPlaying(state == "playing", title, artist)
+
+    async def media_command(self, player: str, command: str) -> None:
+        """Play, pause or skip."""
+        if not await self._is_running(player):
+            raise not_running(player)
+        await self._tell(player, _COMMANDS[command])
+
+    async def media_change_volume(self, player: str, step: int) -> None:
+        """Step the player's own volume."""
+        if not await self._is_running(player):
+            raise not_running(player)
+        await self._tell(player, f"set sound volume to (sound volume + {int(step)})")
+
+    async def _is_running(self, player: str) -> bool:
+        script = f'application "{player.capitalize()}" is running'
+        return (await self._run("osascript", "-e", script) or "").strip() == "true"
+
+    async def _tell(self, player: str, what: str) -> str:
+        script = f'tell application "{player.capitalize()}" to {what}'
+        return await self._run("osascript", "-e", script) or ""
 
     app_dirs = (Path("/Applications"), Path("/System/Applications"))
 

@@ -18,6 +18,7 @@ finish-args:
   - --socket=pulseaudio   # volume actions
   - --talk-name=org.freedesktop.secrets           # keyring
   - --talk-name=org.kde.StatusNotifierWatcher     # tray icon
+  - --talk-name=org.mpris.MediaPlayer2.spotify    # play, pause and now playing
 modules:
   - python-deps.json
   - name: ultrabarx-studio

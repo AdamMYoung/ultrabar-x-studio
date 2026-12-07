@@ -1124,7 +1124,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/MetricsPage.qml" line="77"/>
+        <location filename="../qml/MetricsPage.qml" line="87"/>
         <source>%1 · bar slot %2</source>
         <translation type="unfinished"></translation>
     </message>

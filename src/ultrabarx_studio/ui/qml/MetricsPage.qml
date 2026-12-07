@@ -53,7 +53,17 @@ Item {
                     anchors.margins: 14
                     spacing: 4
                     SectionLabel { text: modelData.name }
-                    UText { role: "title"; font.pixelSize: 24; color: modelData.alert ? Theme.warn : Theme.text; text: modelData.value }
+                    UText {
+                        Layout.fillWidth: true
+                        role: "title"
+                        font.pixelSize: modelData.words ? 15 : 24
+                        wrapMode: Text.Wrap
+                        maximumLineCount: modelData.words ? 2 : 1
+                        elide: Text.ElideRight
+                        textFormat: Text.PlainText  // track titles come from elsewhere
+                        color: modelData.alert ? Theme.warn : Theme.text
+                        text: modelData.value
+                    }
                     Row {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 34

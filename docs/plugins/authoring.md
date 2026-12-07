@@ -88,6 +88,8 @@ To appear on the Integrations page, a plugin implements the `Integration` protoc
 
 ## Naming readings
 
+A reading that is words rather than a quantity (a track title) sets `MetricSample.text`, which is shown instead of the number.
+
 A `MetricSample` may carry a `name` to show on screen, for example
 `MetricSample("fan.case_front", 900, "rpm", name="Front fan")`. Keep `key` stable: saved slots
 refer to it. Without a name, one is made from the key. Names are shown as one short line of

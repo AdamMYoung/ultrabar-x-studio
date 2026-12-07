@@ -205,6 +205,10 @@ One dial report is one step. Turns do not hold up other input: while a dial's ac
 
 `ui/forms.py` turns `ParamSpec`s and suggestions into fields; `ParamForm.qml` is used by the Bar inspector, Automate, scene start actions and the run-once page. Answers are saved in the same form as before. Installed programs come from `PlatformServices.applications()` (Linux menu entries, macOS Applications folders; none on Windows yet, or inside the Flatpak, where the field is plain text).
 
+## Spotify
+
+The `spotify` plugin controls the running desktop app through `PlatformServices` (`now_playing`, `media_command`, `media_change_volume`): MPRIS via `gdbus` on Linux, AppleScript on macOS, not yet on Windows. No account, no network. Its reading uses `MetricSample.text`; use `sample.display()` anywhere a reading is shown.
+
 ## Module order
 
 `domain/layout.py` orders the Core and modules left to right from `layout.order`; the Bar page moves the selected module and flashes a module when it is used. The order is not part of backups.

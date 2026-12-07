@@ -14,6 +14,7 @@ from ultrabarx_studio.domain.models import (
     IntegrationStatus,
     MetricSample,
     Module,
+    NowPlaying,
     ParamSpec,
     ReleaseInfo,
     Resource,
@@ -138,6 +139,21 @@ class PlatformServices(Protocol):
 
     async def launch_program(self, command: str, args: list[str]) -> None:
         """Start a program detached from Studio."""
+        ...
+
+    async def now_playing(self, player: str) -> NowPlaying | None:
+        """What a media player such as ``spotify`` is doing; ``None`` if it is not running.
+
+        This and the two below raise ``ActionError`` where media control is unsupported.
+        """
+        ...
+
+    async def media_command(self, player: str, command: str) -> None:
+        """Send ``play_pause``, ``next`` or ``previous`` to a running player."""
+        ...
+
+    async def media_change_volume(self, player: str, step: int) -> None:
+        """Step the player's own volume by ``step`` percent, within 0-100."""
         ...
 
     async def audio_devices(self, *, mic: bool = False) -> list[tuple[str, str]]:

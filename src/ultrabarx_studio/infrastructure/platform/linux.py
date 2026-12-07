@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 import configparser
 import json
 import os
@@ -10,7 +11,21 @@ import shlex
 from pathlib import Path
 
 from ultrabarx_studio.domain.errors import ActionError
-from ultrabarx_studio.infrastructure.platform.base import SubprocessPlatform
+from ultrabarx_studio.domain.models import NowPlaying
+from ultrabarx_studio.infrastructure.platform.base import SubprocessPlatform, not_running
+
+_PLAYER = "org.mpris.MediaPlayer2.Player"
+_METHODS = {"play_pause": "PlayPause", "next": "Next", "previous": "Previous"}
+_QUOTED = r"""'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*\""""
+
+
+def variant_text(output: str, key: str) -> str:
+    """The first string stored under ``key`` in ``gdbus``'s printed dictionary."""
+    found = re.search(rf"'{re.escape(key)}': <\[?({_QUOTED})", output)
+    try:
+        return str(ast.literal_eval(found[1])) if found else ""
+    except (SyntaxError, ValueError):
+        return ""
 
 
 def application_dirs() -> list[Path]:
@@ -56,7 +71,58 @@ def _target(device: str, mic: bool) -> tuple[str, str]:
 
 
 class LinuxPlatform(SubprocessPlatform):
-    """Volume control through ``pactl``; programs from the desktop menu entries."""
+    """Volume through ``pactl``, players over MPRIS, programs from the menu entries."""
+
+    async def now_playing(self, player: str) -> NowPlaying | None:
+        """Read the player's status and track over MPRIS."""
+        status = await self._property(player, "PlaybackStatus")
+        if status is None:
+            return None
+        track = await self._property(player, "Metadata") or ""
+        return NowPlaying(
+            "'Playing'" in status,
+            variant_text(track, "xesam:title"),
+            variant_text(track, "xesam:artist"),
+        )
+
+    async def media_command(self, player: str, command: str) -> None:
+        """Call the matching MPRIS method."""
+        if await self._mpris(player, f"{_PLAYER}.{_METHODS[command]}") is None:
+            raise not_running(player)
+
+    async def media_change_volume(self, player: str, step: int) -> None:
+        """Move the MPRIS ``Volume`` property, which runs from 0 to 1."""
+        report = await self._property(player, "Volume")
+        if report is None:
+            raise not_running(player)
+        found = re.search(r"<(\d+(?:\.\d+)?(?:e-?\d+)?)>", report)
+        if found is None:
+            raise ActionError(f"Could not read {player.capitalize()}'s volume.")
+        level = max(0.0, min(1.0, float(found[1]) + step / 100))
+        await self._mpris(
+            player, "org.freedesktop.DBus.Properties.Set", _PLAYER, "Volume", f"<{level:.3f}>"
+        )
+
+    async def _property(self, player: str, name: str) -> str | None:
+        return await self._mpris(player, "org.freedesktop.DBus.Properties.Get", _PLAYER, name)
+
+    async def _mpris(self, player: str, method: str, *args: str) -> str | None:
+        """Call the player over the session bus; ``None`` means it is not there."""
+        try:
+            return await self._run(
+                "gdbus",
+                "call",
+                "--session",
+                "--timeout=3",
+                f"--dest=org.mpris.MediaPlayer2.{player}",
+                "--object-path=/org/mpris/MediaPlayer2",
+                f"--method={method}",
+                *args,
+            )
+        except ActionError as exc:
+            if "ServiceUnknown" in str(exc) or "was not provided" in str(exc):
+                return None
+            raise
 
     def _find_applications(self) -> dict[str, str]:
         found: dict[str, str] = {}

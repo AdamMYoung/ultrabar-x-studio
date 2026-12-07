@@ -52,6 +52,17 @@ class FakePlatform:
     async def toggle_mute(self, device="", *, mic=False):
         self.calls.append(("mute", *_extra(device, mic)))
 
+    playing = None
+
+    async def now_playing(self, player):
+        return self.playing
+
+    async def media_command(self, player, command):
+        self.calls.append((player, command))
+
+    async def media_change_volume(self, player, step):
+        self.calls.append((player, "volume", step))
+
     async def audio_devices(self, *, mic=False):
         return [("mic1", "Desk mic")] if mic else [("hdmi", "Monitor speakers")]
 

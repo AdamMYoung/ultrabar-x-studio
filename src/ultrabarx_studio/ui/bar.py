@@ -148,7 +148,7 @@ class BarViewModel(QObject):
     def slots(self) -> list[dict[str, Any]]:
         """The Core's slots as ``{widget, name, value}``; ``value`` is the live reading if any."""
         widgets = self._studio.scenes.effective().slots
-        readings = {s.key: f"{s.value:.0f}{s.unit}" for s in self._samples}
+        readings = {s.key: s.display() for s in self._samples}
         rows = []
         for index in range(CORE_SLOTS):
             widget = widgets[index] if index < len(widgets) else ""

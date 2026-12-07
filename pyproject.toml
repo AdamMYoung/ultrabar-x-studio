@@ -53,6 +53,7 @@ ubx-gui = "ultrabarx_studio.ui.qml_app:run"
 system_metrics = "ultrabarx_studio.plugins.builtin.system_metrics:SystemMetricsPlugin"
 home_assistant = "ultrabarx_studio.plugins.builtin.home_assistant:HomeAssistantPlugin"
 pc_actions = "ultrabarx_studio.plugins.builtin.pc_actions:PcActionsPlugin"
+spotify = "ultrabarx_studio.plugins.builtin.spotify:SpotifyPlugin"
 
 [project.urls]
 Homepage = "https://github.com/AdamMYoung/ultrabar-x-studio"

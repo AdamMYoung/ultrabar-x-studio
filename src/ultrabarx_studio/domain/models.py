@@ -88,6 +88,21 @@ class MetricSample:
     taken_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     name: str = ""
     """What to call it on screen; leave empty for a name made from ``key``."""
+    text: str = ""
+    """Words to show instead of the number, for readings that are not a quantity."""
+
+    def display(self, decimals: int = 0) -> str:
+        """The reading as shown to people."""
+        return self.text or f"{self.value:.{decimals}f}{self.unit}"
+
+
+@dataclass(frozen=True, slots=True)
+class NowPlaying:
+    """What a media player is doing."""
+
+    playing: bool
+    title: str = ""
+    artist: str = ""
 
 
 class InputKind(StrEnum):

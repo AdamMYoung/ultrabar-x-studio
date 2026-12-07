@@ -7,6 +7,14 @@ import asyncio.subprocess
 import webbrowser
 
 from ultrabarx_studio.domain.errors import ActionError
+from ultrabarx_studio.domain.models import NowPlaying
+
+NO_MEDIA = "Media control is not supported on this system yet."
+
+
+def not_running(player: str) -> ActionError:
+    """The player has to be open first; Studio does not start it."""
+    return ActionError(f"{player.capitalize()} is not running.")
 
 
 class SubprocessPlatform:
@@ -37,6 +45,18 @@ class SubprocessPlatform:
 
     def _find_applications(self) -> dict[str, str]:
         return {}
+
+    async def now_playing(self, player: str) -> NowPlaying | None:
+        """Unsupported on this platform."""
+        raise ActionError(NO_MEDIA)
+
+    async def media_command(self, player: str, command: str) -> None:
+        """Unsupported on this platform."""
+        raise ActionError(NO_MEDIA)
+
+    async def media_change_volume(self, player: str, step: int) -> None:
+        """Unsupported on this platform."""
+        raise ActionError(NO_MEDIA)
 
     async def audio_devices(self, *, mic: bool = False) -> list[tuple[str, str]]:
         """Devices cannot be chosen here."""

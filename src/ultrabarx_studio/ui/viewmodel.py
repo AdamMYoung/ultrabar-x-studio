@@ -41,7 +41,7 @@ from ultrabarx_studio.domain.scenes import LAYER_FIELDS, Scene
 from ultrabarx_studio.ui.names import module_name, reading_name
 from ultrabarx_studio.ui.params import parse_params
 
-PLANNED = ("Philips Hue", "Sonos", "Spotify", "OBS Studio")
+PLANNED = ("Philips Hue", "Sonos", "OBS Studio")
 """Services Studio does not support yet; listed so nobody assumes it does."""
 
 PAGES = (
@@ -1042,7 +1042,8 @@ class StudioViewModel(QObject):
                 {
                     "key": sample.key,
                     "name": reading_name(sample.key, sample.name),
-                    "value": f"{sample.value:.1f}{sample.unit}",
+                    "value": sample.display(1),
+                    "words": bool(sample.text),
                     "source": names.get(origin, origin),
                     "slot": slots.index(sample.key) + 1 if sample.key in slots else 0,
                     "history": [max(0.0, min(1.0, v / top)) for v in history],

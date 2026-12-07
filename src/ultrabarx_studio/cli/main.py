@@ -122,7 +122,7 @@ def metrics() -> None:
         await studio.plugins.start(studio.plugin_classes)
         for sample in await studio.metrics.sample_once():
             name = metric_name(sample.key, sample.name)
-            typer.echo(f"{sample.key}\t{sample.value:.1f}{sample.unit}\t{name}")
+            typer.echo(f"{sample.key}\t{sample.display(1)}\t{name}")
         await studio.plugins.stop()
 
     asyncio.run(run())

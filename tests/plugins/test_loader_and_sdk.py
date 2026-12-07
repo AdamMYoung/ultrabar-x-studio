@@ -8,7 +8,7 @@ from ultrabarx_studio.plugins.builtin.system_metrics import SystemMetricsPlugin
 
 def test_builtin_plugins_are_discovered_through_entry_points():
     found = {p.manifest.id for p in loader.discover_plugins()}
-    assert {"system_metrics", "home_assistant", "pc_actions"} <= found
+    assert {"system_metrics", "home_assistant", "pc_actions", "spotify"} <= found
 
 
 def test_builtin_plugins_conform():

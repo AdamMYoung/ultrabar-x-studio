@@ -16,6 +16,7 @@ UCard {
 
         SectionLabel { text: qsTr("Updates") }
         UText { role: "muted"; text: qsTr("Version %1 (%2)").arg(studio.updates.current).arg(studio.updates.channel) }
+        UText { objectName: "updateNote"; Layout.fillWidth: true; role: "muted"; wrapMode: Text.Wrap; text: settingsModel.updateNote }
         Switch {
             objectName: "automaticUpdates"
             text: qsTr("Check GitHub for new releases automatically")

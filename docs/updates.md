@@ -4,7 +4,7 @@ Studio looks for new versions in this repository's GitHub Releases. See
 [ADR 0005](adr/0005-auto-update-from-github-releases.md) for the design.
 
 - **Flatpak / PyPI installs** are told when a new version exists and shown how to update.
-- **Windows / macOS installers** can download, verify (SHA-256) and install the update after you confirm.
+- **Windows / macOS installers** are told too and sent to the release page. Downloading, verifying and installing from inside Studio is built only as far as the verified download, and is not offered yet.
 - Turn checks off, or opt into pre-releases, in Settings → Updates (`updates.check`, `updates.prerelease`).
 
 ## Internals

@@ -103,6 +103,19 @@ class ControlService:
         self._settings.set(_NAMESPACE, key, None)
         self._set_index(self._index() - {key})
 
+    def replace_all(self, bindings: dict[str, ActionRequest]) -> None:
+        """Swap in a whole set of bindings, keyed as :func:`binding_key` writes them.
+
+        Actions no plugin provides are kept (running them reports "unknown action"), so a
+        restore loses nothing when a plugin is not installed yet.
+        """
+        for key in self._index() - set(bindings):
+            self._settings.set(_NAMESPACE, key, None)
+        for key, request in bindings.items():
+            value = {"action": request.action_id, "params": dict(request.params)}
+            self._settings.set(_NAMESPACE, key, value)
+        self._set_index(set(bindings))
+
     def bindings(self) -> dict[str, ActionRequest]:
         """Every saved binding by key, including modules that are not attached."""
         found = {}

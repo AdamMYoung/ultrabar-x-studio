@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ultrabarx_studio import __version__
+from ultrabarx_studio.application.backup_service import BackupService
 from ultrabarx_studio.application.control_service import ActionRegistry, ControlService
 from ultrabarx_studio.application.device_manager import DeviceManager
 from ultrabarx_studio.application.event_bus import InProcessEventBus
@@ -60,6 +61,7 @@ class Studio:
     plugins: PluginHost
     action_registry: ActionRegistry
     plugin_classes: list[type[Plugin]]
+    backups: BackupService
     demo_device: bool = False
     """True when no real device link is wired: the Core shown is the built-in stand-in."""
 
@@ -133,6 +135,7 @@ def build_studio(
         bus=bus,
         devices=devices,
         controls=controls,
+        backups=BackupService(scenes, controls, settings),
         scenes=scenes,
         triggers=triggers,
         focus=focus or detect_focus_source(),

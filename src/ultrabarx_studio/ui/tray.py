@@ -58,6 +58,7 @@ class TrayController(QObject):
         self.quit_action.triggered.connect(lambda: quit_app())
         for action in (self.open_action, self.autostart_action, self.quit_action):
             self.menu.addAction(action)
+        self.menu.aboutToShow.connect(self._show_autostart)  # Settings can change it too
 
         self.icon = QSystemTrayIcon(_icon(), self)
         self.icon.setContextMenu(self.menu)
@@ -99,6 +100,9 @@ class TrayController(QObject):
             self._studio.autostart.set_enabled(enabled)
         except OSError:
             _log.exception("autostart_failed")
+        self._show_autostart()
+
+    def _show_autostart(self) -> None:
         actual = self._studio.autostart.is_enabled()
         self.autostart_action.blockSignals(True)
         self.autostart_action.setChecked(actual)

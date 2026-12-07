@@ -149,3 +149,11 @@ Cards throughout; the plugin review dialog and the command bar use the app's own
 `FirstRun.qml` replaces the shell until `ui.onboarded` is set: find and connect a device (required), add a starting scene (skippable), connect Home Assistant (skippable), then the Bar page with a one-line hint. Settings can run it again. Pairing is not part of it yet (ticket U02). `Studio.demo_device` is true while `app.py` wires the mock transport; `DemoNotice` and the Bar page say so wherever someone could mistake it for hardware.
 
 The window is built before the asyncio loop runs, so QML must not start asynchronous work from `Component.onCompleted`; use a timer that retries, and note the view-model drops work asked for with no running loop. `tests/ui/test_first_run.py` fails on any QML warning while visiting every page.
+
+## Settings and backups
+
+Settings has General (start at login, run setup again), Appearance, Updates (wording depends on the install channel), Backups and Diagnostics; `ui/settings_model.py` backs the cards the main view-model does not.
+
+A backup (`domain/backup.py`, format `ubx-backup`) holds the Base, scenes, key bindings and three preferences. It never holds secrets, integration settings, plugin approvals or allow-lists, so restoring someone else's file cannot widen what Studio may reach. It can still define actions that run, so opening one only creates a draft: the card lists every action with its parameters and the scenes that start by themselves, and nothing changes until Apply. A damaged file is rejected whole. `application/backup_service.py` keeps what Apply replaced so it can be put back until Studio closes.
+
+Diagnostics is an allow-list (versions, OS, channel, connection state, plugin states); do not add settings, addresses or paths to it.

@@ -63,6 +63,90 @@
     </message>
 </context>
 <context>
+    <name>BackupCard</name>
+    <message>
+        <location filename="../qml/BackupCard.qml" line="9"/>
+        <source>Backups</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/BackupCard.qml" line="17"/>
+        <source>Scenes, key bindings and appearance. Passwords, integration settings and plugin permissions are never included.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/BackupCard.qml" line="21"/>
+        <source>Save backup…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/BackupCard.qml" line="22"/>
+        <source>Open backup…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/BackupCard.qml" line="23"/>
+        <source>Undo restore</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/BackupCard.qml" line="37"/>
+        <source>In this backup</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/BackupCard.qml" line="42"/>
+        <source>Scenes: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/BackupCard.qml" line="42"/>
+        <source>none</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/BackupCard.qml" line="44"/>
+        <source>Key bindings: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/BackupCard.qml" line="50"/>
+        <source>Check these. Your keys and scenes will be able to run them:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/BackupCard.qml" line="67"/>
+        <source>These start by themselves and run actions: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/BackupCard.qml" line="74"/>
+        <source>Not installed here, so they will not run: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/BackupCard.qml" line="80"/>
+        <source>Applying replaces your current scenes and bindings.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/BackupCard.qml" line="84"/>
+        <source>Apply</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/BackupCard.qml" line="85"/>
+        <source>Discard</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/BackupCard.qml" line="93"/>
+        <location filename="../qml/BackupCard.qml" line="99"/>
+        <source>Studio backup (*.json)</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>BarPage</name>
     <message>
         <location filename="../qml/BarPage.qml" line="37"/>
@@ -1260,23 +1344,116 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="29"/>
-        <source>Appearance</source>
+        <location filename="../qml/SettingsPage.qml" line="20"/>
+        <source>General</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="32"/>
-        <source>High contrast</source>
+        <location filename="../qml/SettingsPage.qml" line="23"/>
+        <source>Start at login</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="33"/>
+        <source>This kind of installation cannot add itself to your login items.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../qml/SettingsPage.qml" line="38"/>
+        <source>Appearance</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="41"/>
+        <source>High contrast</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="47"/>
         <source>Reduce motion</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="45"/>
+        <location filename="../qml/SettingsPage.qml" line="55"/>
+        <source>Diagnostics</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="60"/>
+        <source>For bug reports. Contains no passwords, addresses or file paths.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="63"/>
+        <source>Copy</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="35"/>
         <source>Run setup again</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>SettingsViewModel</name>
+    <message>
+        <location filename="../settings_model.py" line="55"/>
+        <source>Could not change start at login: {}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../settings_model.py" line="64"/>
+        <source>Installed with Flatpak: new versions arrive through your software centre or flatpak update.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../settings_model.py" line="68"/>
+        <source>Installed as a Python package: Studio tells you about releases and you upgrade with your package tool.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../settings_model.py" line="72"/>
+        <source>Studio tells you about releases and you install them from the release page. It cannot install them itself yet.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../settings_model.py" line="75"/>
+        <source>Development checkout: update it with git.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../settings_model.py" line="124"/>
+        <source>Could not save: {}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../settings_model.py" line="126"/>
+        <source>Saved to {}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../settings_model.py" line="137"/>
+        <source>Could not open: {}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../settings_model.py" line="139"/>
+        <source>Review the backup, then apply or discard it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../settings_model.py" line="149"/>
+        <source>Backup restored.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../settings_model.py" line="162"/>
+        <source>Restore undone.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../settings_model.py" line="188"/>
+        <source>Diagnostics copied.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -1590,7 +1767,7 @@
     <name>TrayController</name>
     <message>
         <location filename="../tray.py" line="46"/>
-        <location filename="../tray.py" line="116"/>
+        <location filename="../tray.py" line="120"/>
         <source>Not connected</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1610,12 +1787,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../tray.py" line="112"/>
+        <location filename="../tray.py" line="116"/>
         <source>Connected to {}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../tray.py" line="120"/>
+        <location filename="../tray.py" line="124"/>
         <source>Update available: {}</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1633,22 +1810,22 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/UpdatesPage.qml" line="21"/>
+        <location filename="../qml/UpdatesPage.qml" line="22"/>
         <source>Check GitHub for new releases automatically</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/UpdatesPage.qml" line="28"/>
+        <location filename="../qml/UpdatesPage.qml" line="29"/>
         <source>Include pre-releases</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/UpdatesPage.qml" line="37"/>
+        <location filename="../qml/UpdatesPage.qml" line="38"/>
         <source>Check now</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/UpdatesPage.qml" line="66"/>
+        <location filename="../qml/UpdatesPage.qml" line="67"/>
         <source>Release notes</source>
         <translation type="unfinished"></translation>
     </message>

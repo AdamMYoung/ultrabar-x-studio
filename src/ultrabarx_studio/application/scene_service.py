@@ -224,6 +224,17 @@ class SceneService:
         """Replace the Base layer."""
         self._edit(lambda: setattr(self, "_base", base))
 
+    def replace_all(self, base: Layer, scenes: Iterable[Scene]) -> None:
+        """Swap in a whole setup (one undo step); the Base stays active if the scene is gone."""
+        new = list(scenes)
+
+        def apply() -> None:
+            self._base, self._scenes = base, new
+            if self._active not in {s.id for s in new}:
+                self._active = None
+
+        self._edit(apply)
+
     @property
     def undo_depth(self) -> int:
         """Number of edits that can be undone."""

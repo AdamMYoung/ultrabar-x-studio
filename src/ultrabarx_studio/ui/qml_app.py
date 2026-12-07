@@ -15,6 +15,7 @@ from ultrabarx_studio.app import Studio, build_studio
 from ultrabarx_studio.ui.bar import BarViewModel
 from ultrabarx_studio.ui.event_loop import run_app
 from ultrabarx_studio.ui.scene_editor import SceneEditorViewModel
+from ultrabarx_studio.ui.settings_model import SettingsViewModel
 from ultrabarx_studio.ui.tray import TrayController
 from ultrabarx_studio.ui.viewmodel import StudioViewModel
 
@@ -58,6 +59,10 @@ def load_engine(studio: Studio) -> tuple[QQmlApplicationEngine, StudioViewModel]
     viewmodel.changed.connect(bar.refresh)
     engine.rootContext().setContextProperty("studio", viewmodel)
     engine.rootContext().setContextProperty("barModel", bar)
+    settings = SettingsViewModel(studio, viewmodel.changed.emit)
+    settings.setParent(engine)
+    viewmodel.changed.connect(settings.changed)
+    engine.rootContext().setContextProperty("settingsModel", settings)
     engine.rootContext().setContextProperty("sceneEditor", editor)
     engine.load(QUrl.fromLocalFile(str(QML_DIR / "Main.qml")))
     return engine, viewmodel

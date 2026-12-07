@@ -297,6 +297,17 @@ class StudioViewModel(QObject):
         """True when the user asked for the high-contrast palette."""
         return bool(self._studio.settings.get("ui", "high_contrast", False))
 
+    @Property(bool, notify=changed)  # type: ignore[arg-type]
+    def reduceMotion(self) -> bool:
+        """True when the user turned animation off (Qt exposes no system preference)."""
+        return self._studio.settings.get("ui", "reduce_motion", False) is True
+
+    @Slot(bool)
+    def setReduceMotion(self, reduce: bool) -> None:
+        """Save the motion preference."""
+        self._studio.settings.set("ui", "reduce_motion", reduce)
+        self.changed.emit()
+
     @Slot(bool)
     def setHighContrast(self, enabled: bool) -> None:
         """Switch the high-contrast palette on or off."""

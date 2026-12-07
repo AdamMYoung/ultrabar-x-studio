@@ -42,7 +42,7 @@ Popup {
             }
             Text { objectName: "editorError"; text: sceneEditor.error; color: Theme.warn; textFormat: Text.PlainText; wrapMode: Text.Wrap; Layout.fillWidth: true }
 
-            Text { text: qsTr("Settings"); color: Theme.text; font.pixelSize: 16 }
+            UText { role: "heading"; text: qsTr("Settings") }
             Repeater {
                 model: editor.scene.fields || []
                 delegate: RowLayout {
@@ -63,7 +63,7 @@ Popup {
                 }
             }
 
-            Text { text: qsTr("Triggers"); color: Theme.text; font.pixelSize: 16 }
+            UText { role: "heading"; text: qsTr("Triggers") }
             Repeater {
                 model: editor.scene.triggers || []
                 delegate: RowLayout {
@@ -83,7 +83,7 @@ Popup {
                 Button { text: qsTr("Add trigger"); onClicked: sceneEditor.addTrigger(kind.currentText, triggerValue.text) }
             }
 
-            Text { text: qsTr("Run when the scene starts"); color: Theme.text; font.pixelSize: 16 }
+            UText { role: "heading"; text: qsTr("Run when the scene starts") }
             Repeater {
                 model: editor.scene.enter || []
                 delegate: RowLayout {

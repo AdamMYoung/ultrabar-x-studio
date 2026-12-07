@@ -22,6 +22,7 @@ ApplicationWindow {
 
     property int page: 0
     Binding { target: Theme; property: "highContrast"; value: studio.highContrast }
+    Binding { target: Theme; property: "reduceMotion"; value: studio.reduceMotion }
     readonly property var pages: studio.pages
 
     Shortcut { sequences: ["Ctrl+K", "Meta+K"]; onActivated: commandBar.open() }
@@ -109,7 +110,12 @@ ApplicationWindow {
                     text: qsTr("High contrast")
                     checked: studio.highContrast
                     onToggled: studio.setHighContrast(checked)
-                    palette.windowText: Theme.text
+                }
+                CheckBox {
+                    objectName: "reduceMotion"
+                    text: qsTr("Reduce motion")
+                    checked: studio.reduceMotion
+                    onToggled: studio.setReduceMotion(checked)
                 }
                 Button { text: qsTr("Search  Ctrl+K"); flat: true; onClicked: commandBar.open() }
             }

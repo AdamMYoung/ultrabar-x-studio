@@ -7,7 +7,7 @@ Item {
         anchors.fill: parent
         anchors.margins: 28
         spacing: Theme.spacing
-        Text { text: qsTr("Updates"); color: Theme.text; font.pixelSize: 30; font.weight: Font.DemiBold }
+        UText { role: "title"; text: qsTr("Updates") }
         Text { text: qsTr("Version %1 (%2)").arg(studio.updates.current).arg(studio.updates.channel); color: Theme.textMuted }
 
         CheckBox {

@@ -119,3 +119,7 @@ PyInstaller runs `ui/main.py` as a script, so it must keep its `__main__` guard.
 **Event loop:** both desktop interfaces start through `ui/event_loop.run_app`. Startup runs as a task inside `run_forever`; running it with qasync's `run_until_complete` let background tasks take their first step with no running loop, which broke network work such as the update check.
 
 **Flatpak:** `packaging/flatpak/` uses the KDE runtime with the PySide base app. `python-deps.json` is generated from `uv.lock` (`make flatpak-deps`; `make lint` fails if it is stale) and the app's own wheel is installed from `dist/`. `make build-linux-run` builds, installs and launches it; `.github/workflows/flatpak.yml` builds it and runs `--self-test` inside the sandbox. A Flathub submission would need a from-source build.
+
+## Design system (QML)
+
+`ui/qml/Theme.qml` holds the canvas's tokens, type sizes and motion durations. `UbxStyle/` is the app's own Qt Quick Controls style, selected by `qml_app.apply_design()`, so buttons, fields, dropdowns, switches, checkboxes and spin boxes look the same on every OS (`highlighted` = primary, `flat` = quiet). Building blocks: `UText` (type roles), `SectionLabel`, `UCard`, `Pill`, `StatusDot`, `Rise`. Inter Tight and JetBrains Mono are bundled (OFL); they are variable fonts, so weight is set with `font.variableAxes`, not `font.weight`. Qt has no reduce-motion hint, so it is a Studio setting (`ui.reduce_motion`) that sets every duration to zero.

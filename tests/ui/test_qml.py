@@ -5,6 +5,8 @@ import pytest
 pytest.importorskip("PySide6")
 
 from PySide6.QtCore import QObject
+from PySide6.QtGui import QFontDatabase
+from PySide6.QtQuickControls2 import QQuickStyle
 
 from ultrabarx_studio.app import build_studio
 from ultrabarx_studio.domain.events import MetricsSampled
@@ -23,7 +25,7 @@ from ultrabarx_studio.infrastructure.transport.mock import MockTransport
 from ultrabarx_studio.plugins.builtin.home_assistant import HomeAssistantPlugin
 from ultrabarx_studio.plugins.builtin.pc_actions import PcActionsPlugin
 from ultrabarx_studio.plugins.builtin.system_metrics import SystemMetricsPlugin
-from ultrabarx_studio.ui.qml_app import load_engine, load_translator
+from ultrabarx_studio.ui.qml_app import apply_design, load_engine, load_translator
 from ultrabarx_studio.ui.viewmodel import StudioViewModel
 
 
@@ -607,6 +609,25 @@ async def test_monitor_shows_source_slot_history_and_cpu_alert(qtbot, settings, 
         assert vm.cpuThreshold == 90
         root = engine.rootObjects()[0]
         assert root.findChild(QObject, "metricList").property("count") == 2
+    finally:
+        engine.deleteLater()
+        await studio.stop()
+
+
+async def test_design_system_loads_fonts_style_and_motion_setting(
+    qtbot, settings, secrets, platform
+):
+    studio = build_studio(settings=settings, secrets=secrets, platform=platform, plugin_classes=[])
+    engine, vm = load_engine(studio)
+    try:
+        assert QQuickStyle.name() == "UbxStyle"
+        assert {"Inter Tight", "JetBrains Mono"} <= set(QFontDatabase.families())
+        apply_design()  # a second call changes nothing
+        assert vm.reduceMotion is False
+        vm.setReduceMotion(True)
+        assert vm.reduceMotion is True and settings.get("ui", "reduce_motion") is True
+        root = engine.rootObjects()[0]
+        assert root.findChild(QObject, "reduceMotion").property("checked") is True
     finally:
         engine.deleteLater()
         await studio.stop()

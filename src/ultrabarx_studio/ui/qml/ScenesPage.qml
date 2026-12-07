@@ -9,7 +9,7 @@ Item {
         anchors.fill: parent
         anchors.margins: 28
         spacing: Theme.spacing
-        Text { text: qsTr("Scenes"); color: Theme.text; font.pixelSize: 30; font.weight: Font.DemiBold }
+        UText { role: "title"; text: qsTr("Scenes") }
         Text { text: qsTr("Higher scenes win when several triggers match."); color: Theme.textMuted }
 
         RowLayout {
@@ -88,7 +88,7 @@ Item {
             }
         }
 
-        Text { text: qsTr("Trigger simulator"); color: Theme.text; font.pixelSize: 18 }
+        UText { role: "heading"; text: qsTr("Trigger simulator") }
         RowLayout {
             ComboBox { id: kind; objectName: "simKind"; model: ["app", "presence", "time", "ha", "key"]; Accessible.name: qsTr("Trigger kind") }
             TextField { id: value; objectName: "simValue"; placeholderText: qsTr("value"); Accessible.name: qsTr("Trigger value") }

@@ -8,7 +8,7 @@ Item {
         anchors.margins: 28
         spacing: Theme.spacing
 
-        Text { text: qsTr("Device"); color: Theme.text; font.pixelSize: 30; font.weight: Font.DemiBold }
+        UText { role: "title"; text: qsTr("Device") }
         Text {
             objectName: "statusText"
             text: studio.status

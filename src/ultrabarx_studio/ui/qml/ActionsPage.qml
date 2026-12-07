@@ -7,7 +7,7 @@ Item {
         anchors.fill: parent
         anchors.margins: 28
         spacing: Theme.spacing
-        Text { text: qsTr("Actions"); color: Theme.text; font.pixelSize: 30; font.weight: Font.DemiBold }
+        UText { role: "title"; text: qsTr("Actions") }
         ComboBox {
             id: picker
             objectName: "actionPicker"

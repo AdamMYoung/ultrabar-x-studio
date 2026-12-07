@@ -27,7 +27,7 @@ Item {
         ColumnLayout {
             Layout.preferredWidth: 300
             Layout.fillHeight: true
-            Text { text: qsTr("Integrations"); color: Theme.text; font.pixelSize: 30; font.weight: Font.DemiBold }
+            UText { role: "title"; text: qsTr("Integrations") }
             ListView {
                 objectName: "integrationList"
                 Layout.fillWidth: true

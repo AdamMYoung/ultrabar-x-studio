@@ -4,3 +4,8 @@ Copyright 2026 UltraBar X Studio contributors
 This product is an independent community project. It is not affiliated with,
 endorsed by or supported by Sanyron or the makers of UltraBarX / CoreBAR.
 Product names and trademarks belong to their respective owners.
+
+This product bundles fonts under the SIL Open Font License 1.1
+(see src/ultrabarx_studio/ui/qml/fonts/OFL-*.txt):
+- Inter Tight, Copyright 2022 The Inter Project Authors
+- JetBrains Mono, Copyright 2020 The JetBrains Mono Project Authors

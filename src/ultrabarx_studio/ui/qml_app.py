@@ -6,8 +6,9 @@ import sys
 from pathlib import Path
 
 from PySide6.QtCore import QLocale, QTranslator, QUrl
-from PySide6.QtGui import QWindow
+from PySide6.QtGui import QFont, QFontDatabase, QGuiApplication, QWindow
 from PySide6.QtQml import QQmlApplicationEngine
+from PySide6.QtQuickControls2 import QQuickStyle
 from PySide6.QtWidgets import QApplication
 
 from ultrabarx_studio.app import Studio, build_studio
@@ -18,6 +19,7 @@ from ultrabarx_studio.ui.viewmodel import StudioViewModel
 
 APP_ID = "io.github.AdamMYoung.UltraBarXStudio"
 QML_DIR = Path(__file__).parent / "qml"
+STYLE = "UbxStyle"
 I18N_DIR = Path(__file__).parent / "i18n"
 
 
@@ -27,8 +29,22 @@ def load_translator(locale: QLocale, directory: Path = I18N_DIR) -> QTranslator 
     return translator if translator.load(locale, "ubx", "_", str(directory)) else None
 
 
+def apply_design() -> None:
+    """Load the bundled fonts and select the app's Qt Quick Controls style (once per process)."""
+    if QQuickStyle.name() == STYLE:
+        return
+    for font in sorted((QML_DIR / "fonts").glob("*.ttf")):
+        QFontDatabase.addApplicationFont(str(font))
+    default = QFont("Inter Tight")
+    default.setPixelSize(14)
+    QGuiApplication.setFont(default)
+    QQuickStyle.setStyle(STYLE)
+    QQuickStyle.setFallbackStyle("Basic")
+
+
 def load_engine(studio: Studio) -> tuple[QQmlApplicationEngine, StudioViewModel]:
     """Create the QML engine with the view-model exposed as ``studio`` and load ``Main.qml``."""
+    apply_design()
     viewmodel = StudioViewModel(studio)
     engine = QQmlApplicationEngine()
     viewmodel.setParent(engine)  # the view-model must outlive every QML binding

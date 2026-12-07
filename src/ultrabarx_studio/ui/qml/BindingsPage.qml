@@ -19,6 +19,12 @@ Item {
     }
     function actionId() { return actionBox.currentIndex >= 0 ? studio.actions[actionBox.currentIndex].id : "" }
 
+    Connections {
+        target: studio
+        function onCaptured(index) { page.select(index); controls.positionViewAtIndex(index, ListView.Contain) }
+    }
+    onVisibleChanged: if (!visible && studio.capturing) studio.cancelCapture()
+
     RowLayout {
         anchors.fill: parent
         anchors.margins: 28
@@ -33,7 +39,14 @@ Item {
                 text: qsTr("Connect a device to see its controls.")
                 color: Theme.textMuted
             }
+            Button {
+                objectName: "captureControl"
+                text: studio.capturing ? qsTr("Cancel") : qsTr("Pick by pressing")
+                enabled: studio.bindableControls.length > 0
+                onClicked: studio.capturing ? studio.cancelCapture() : studio.captureControl()
+            }
             ListView {
+                id: controls
                 objectName: "controlList"
                 Layout.fillWidth: true
                 Layout.fillHeight: true

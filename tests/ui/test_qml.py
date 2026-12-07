@@ -16,6 +16,7 @@ from ultrabarx_studio.domain.models import (
     ReleaseInfo,
 )
 from ultrabarx_studio.domain.scenes import Scene
+from ultrabarx_studio.infrastructure.transport.mock import MockTransport
 from ultrabarx_studio.plugins.builtin.home_assistant import HomeAssistantPlugin
 from ultrabarx_studio.plugins.builtin.pc_actions import PcActionsPlugin
 from ultrabarx_studio.plugins.builtin.system_metrics import SystemMetricsPlugin
@@ -401,6 +402,50 @@ async def test_background_updates_do_not_reset_dropdown_selections(
         vm.saveBinding(row["serial"], row["control"], row["gesture"], "pc.toggle_mute", "")
         await studio.scenes.activate("dev")
         assert [box.property("currentIndex") for box in boxes] == [2, 2]
+    finally:
+        engine.deleteLater()
+        await studio.stop()
+
+
+async def test_pick_control_by_pressing_it(qtbot, settings, secrets, platform):
+    transport = MockTransport()
+    studio = build_studio(
+        settings=settings,
+        secrets=secrets,
+        platform=platform,
+        plugin_classes=[],
+        transport=transport,
+    )
+    engine, vm = load_engine(studio)
+    try:
+        await vm.connect_device()
+        picked = []
+        vm.captured.connect(picked.append)
+        task = asyncio.create_task(vm.capture_control())
+        await asyncio.sleep(0.01)
+        assert vm.capturing and "Press or turn" in vm.bindingStatus
+        row = vm.bindableControls[4]
+        await transport.emit(InputEvent(row["serial"], row["control"], InputKind(row["gesture"])))
+        await asyncio.wait_for(task, 2)
+        assert picked == [4] and not vm.capturing and vm.bindingStatus == "Control selected."
+
+        await vm.capture_control(timeout=0.01)
+        assert vm.bindingStatus.startswith("Nothing was pressed")
+
+        task = asyncio.create_task(vm.capture_control())
+        await asyncio.sleep(0.01)
+        await transport.emit(InputEvent("unknown", "key9", InputKind.PRESS))
+        await asyncio.wait_for(task, 2)
+        assert vm.bindingStatus == "That control is not in the list."
+
+        vm.captureControl()
+        await asyncio.sleep(0.01)
+        replacement = asyncio.create_task(vm.capture_control())
+        await asyncio.sleep(0.01)
+        assert vm.capturing
+        vm.cancelCapture()
+        await asyncio.wait_for(replacement, 2)
+        assert not vm.capturing
     finally:
         engine.deleteLater()
         await studio.stop()

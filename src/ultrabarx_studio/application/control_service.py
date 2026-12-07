@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+
 import structlog
 
 from ultrabarx_studio.domain.errors import ActionError
@@ -74,6 +76,7 @@ class ControlService:
         """Subscribe to input events on ``bus``."""
         self._registry = registry
         self._settings = settings
+        self._capture: asyncio.Future[InputEvent | None] | None = None
         bus.subscribe(InputReceived, self._on_input)
 
     def bind(self, event: InputEvent, request: ActionRequest) -> None:
@@ -95,6 +98,33 @@ class ControlService:
             return None
         return ActionRequest(str(raw["action"]), dict(raw.get("params", {})))
 
+    @property
+    def capturing(self) -> bool:
+        """True while waiting for the user to touch a control."""
+        return self._capture is not None
+
+    async def capture(self, timeout: float = 10.0) -> InputEvent | None:
+        """Wait for the next gesture without running its binding.
+
+        Returns ``None`` on timeout or cancellation. Starting a new capture cancels the old one.
+        """
+        self.cancel_capture()
+        future: asyncio.Future[InputEvent | None] = asyncio.get_running_loop().create_future()
+        self._capture = future
+        try:
+            return await asyncio.wait_for(future, timeout)
+        except TimeoutError:
+            return None
+        finally:
+            if self._capture is future:
+                self._capture = None
+
+    def cancel_capture(self) -> None:
+        """End a pending capture; its caller gets ``None``."""
+        pending, self._capture = self._capture, None
+        if pending is not None and not pending.done():
+            pending.set_result(None)
+
     async def run(self, request: ActionRequest) -> None:
         """Run an action directly (also used by the UI's *Test* button)."""
         handler = self._registry.get(request.action_id)
@@ -102,6 +132,9 @@ class ControlService:
         await handler.run(request.params)
 
     async def _on_input(self, received: InputReceived) -> None:
+        if self._capture is not None and not self._capture.done():
+            self._capture.set_result(received.event)
+            return  # the gesture was only meant to pick the control
         request = self.binding_for(received.event)
         if request is None:
             return

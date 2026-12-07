@@ -95,3 +95,5 @@ Start at login is the `Autostart` port (`Studio.autostart`): an XDG autostart `.
 ## Bindings editor
 
 The Qt Quick Bindings page lists every control and gesture of the attached modules (`domain.controls_for`), and saves, tests and removes bindings through `ControlService`. Control names (`key1`.., `knob`) are provisional until the real device's events are decoded (L01/L06). An action can offer values for a parameter with an optional `async suggest(param) -> list[str]` method, read through `ActionRegistry.suggestions`; the Home Assistant actions use it to list allowed entities, so the page needs no knowledge of Home Assistant.
+
+**Pick by pressing:** `ControlService.capture(timeout)` returns the next gesture and does not run its binding; it returns `None` after the timeout (10 s) or `cancel_capture`, and a new capture replaces a pending one. The Bindings page uses it to select the matching row; leaving the page cancels. Choosing from the list remains the fallback.

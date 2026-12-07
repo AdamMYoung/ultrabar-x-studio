@@ -45,6 +45,8 @@ class StudioViewModel(QObject):
     """What the QML pages bind to; every user intent forwards to an application service."""
 
     changed = Signal()
+    captured = Signal(int)
+    """A control was touched; the argument is its row in ``bindableControls``."""
 
     def __init__(self, studio: Studio) -> None:
         """Subscribe to the event bus."""
@@ -59,6 +61,8 @@ class StudioViewModel(QObject):
         self._action_result = ""
         self._simulation = ""
         self._binding_status = ""
+        self._captured = -1
+        self._capturing = False
         self._suggestions: dict[str, list[str]] = {}
         self._kinds: dict[str, Module] = {}
         self._update_status = ""
@@ -182,6 +186,11 @@ class StudioViewModel(QObject):
     def suggestions(self) -> dict[str, list[str]]:
         """Proposed values per parameter name for the action last asked about."""
         return self._suggestions
+
+    @Property(bool, notify=changed)  # type: ignore[arg-type]
+    def capturing(self) -> bool:
+        """True while waiting for the user to press or turn something."""
+        return self._capturing
 
     @Property(bool, notify=changed)  # type: ignore[arg-type]
     def previewing(self) -> bool:
@@ -366,6 +375,41 @@ class StudioViewModel(QObject):
         """Remove a gesture's binding."""
         self._studio.controls.unbind(InputEvent(serial, control, InputKind(gesture)))
         self._binding_status = self.tr("Removed.")
+        self.changed.emit()
+
+    @Slot()
+    def captureControl(self) -> None:
+        """Select a control by pressing or turning it on the device."""
+        self._spawn(self.capture_control())
+
+    @Slot()
+    def cancelCapture(self) -> None:
+        """Stop waiting for a control."""
+        self._studio.controls.cancel_capture()
+
+    async def capture_control(self, timeout: float = 10.0) -> None:
+        """Awaitable form of :meth:`captureControl`."""
+        self._capturing = True
+        self._binding_status = self.tr("Press or turn a control on the device...")
+        self.changed.emit()
+        event = await self._studio.controls.capture(timeout)
+        if self._studio.controls.capturing:
+            return  # a newer capture took over
+        self._capturing = False
+        index = -1
+        if event is not None:
+            wanted = (event.module_serial, event.control, event.kind.value)
+            for number, row in enumerate(self.bindableControls):
+                if (row["serial"], row["control"], row["gesture"]) == wanted:
+                    index = number
+                    break
+        if event is None:
+            self._binding_status = self.tr("Nothing was pressed. Pick a control from the list.")
+        elif index < 0:
+            self._binding_status = self.tr("That control is not in the list.")
+        else:
+            self._binding_status = self.tr("Control selected.")
+            self.captured.emit(index)
         self.changed.emit()
 
     @Slot(str, str)

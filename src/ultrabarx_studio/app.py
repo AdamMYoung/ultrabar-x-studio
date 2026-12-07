@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
 
 from ultrabarx_studio import __version__
 from ultrabarx_studio.application.control_service import ActionRegistry, ControlService
@@ -88,11 +89,13 @@ def build_studio(
     update_source: UpdateSource | None = None,
     channel: InstallChannel | None = None,
     autostart: Autostart | None = None,
+    data_dir: Path | None = None,
 ) -> Studio:
     """Wire the application. Every argument overrides one default adapter (used by tests)."""
     bus = InProcessEventBus()
-    settings = settings or JsonSettingsStore(config_dir() / "settings.json")
-    secrets = secrets or default_secret_store(config_dir() / "secrets.json")
+    root = data_dir or config_dir()
+    settings = settings or JsonSettingsStore(root / "settings.json")
+    secrets = secrets or default_secret_store(root / "secrets.json")
     # Until the ADB/CoreBridge adapters land (tickets L03-L05) the mock device is the default.
     devices = DeviceManager(discovery or MockDiscovery(), transport or MockTransport(), bus)
     action_registry = ActionRegistry()

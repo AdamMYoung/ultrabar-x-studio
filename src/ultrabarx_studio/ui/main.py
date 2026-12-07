@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import sys
+from pathlib import Path
 
 import qasync
 from PySide6.QtWidgets import QApplication
@@ -14,7 +15,13 @@ from ultrabarx_studio.ui.presenter import Presenter
 
 
 def run() -> None:
-    """Launch Studio."""
+    """Launch Studio, or only check the installation with ``--self-test [report-file]``."""
+    if "--self-test" in sys.argv:
+        rest = sys.argv[sys.argv.index("--self-test") + 1 :]
+        # Imported here so a normal launch does not load Qt Quick.
+        from ultrabarx_studio.ui import selftest
+
+        sys.exit(selftest.main(Path(rest[0]) if rest else None))
     app = QApplication(sys.argv)
     loop = qasync.QEventLoop(app)
     asyncio.set_event_loop(loop)
@@ -31,3 +38,7 @@ def run() -> None:
         loop.run_until_complete(start())
         app.aboutToQuit.connect(lambda: asyncio.ensure_future(studio.stop()))
         loop.run_forever()
+
+
+if __name__ == "__main__":
+    run()

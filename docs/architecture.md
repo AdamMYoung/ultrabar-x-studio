@@ -111,3 +111,7 @@ A plugin that connects to a service implements the `Integration` port (setup fie
 ## Monitor (Metrics page)
 
 One tile per metric with its value, a bar history (`MetricsService.history`, last 60 readings), the plugin that reports it (`MetricsService.origin`) and the bar slot that shows it, taken from the active scene's resolved `slots`. A CPU tile is highlighted at or above the saved threshold (`monitor.cpu_threshold`, default 90). Studio has no on-screen preview of the bar, so only the tile is highlighted.
+
+## Packaged builds
+
+PyInstaller runs `ui/main.py` as a script, so it must keep its `__main__` guard. `--self-test [report-file]` (`ui/selftest.py`) starts the built-in plugins and loads both interfaces against a throwaway configuration without opening a window. `deploy.yml` runs it on the frozen executable and requires the "self-test passed" report, because a build that does nothing also exits successfully.

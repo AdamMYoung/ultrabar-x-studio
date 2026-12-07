@@ -29,6 +29,9 @@ ubx-gui             # desktop app
 Flatpak (Bazzite) and Windows/macOS installers are attached to each
 [GitHub release](https://github.com/AdamMYoung/ultrabar-x-studio/releases).
 
+The Windows and macOS builds are not code-signed yet, so Windows SmartScreen and macOS
+Gatekeeper will warn before running them. Each release lists SHA-256 checksums in `SHA256SUMS`.
+
 ## Develop
 
 ```bash

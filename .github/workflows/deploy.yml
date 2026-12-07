@@ -67,6 +67,14 @@ jobs:
         with: { python-version: "3.13" }
       - run: uv sync --all-extras --frozen
       - run: uv run --with pyinstaller pyinstaller packaging/pyinstaller/studio.spec --noconfirm
+      # The frozen app must find its plugins and Qt modules; fails the release if not.
+      - name: Self-test the build
+        shell: bash
+        run: |
+          exe=dist/UltraBarXStudio
+          if [ -f "$exe.exe" ]; then exe="$exe.exe"; fi
+          "$exe" --self-test selftest.txt || { cat selftest.txt; exit 1; }
+          grep "self-test passed" selftest.txt
       # Names the updater relies on; scripts/check_release_assets.py enforces them.
       - name: Name the installer by OS and CPU
         shell: bash

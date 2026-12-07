@@ -1,0 +1,161 @@
+"""The Bar page: preview, inspector edits to Base or scene, and the activity log."""
+
+import pytest
+
+pytest.importorskip("PySide6")
+
+from PySide6.QtCore import QObject
+
+from ultrabarx_studio.app import build_studio
+from ultrabarx_studio.domain.events import InputReceived, MetricsSampled, ModulesChanged
+from ultrabarx_studio.domain.models import (
+    ActionRequest,
+    InputEvent,
+    InputKind,
+    MetricSample,
+    Module,
+    ModuleKind,
+)
+from ultrabarx_studio.domain.scenes import Scene
+from ultrabarx_studio.ui.bar import BarViewModel
+from ultrabarx_studio.ui.qml_app import load_engine
+
+DOT, KNOB = "MOD00001", "MOD00002"
+
+
+@pytest.fixture
+async def studio(settings, secrets, platform):
+    studio = build_studio(settings=settings, secrets=secrets, platform=platform)
+    await studio.plugins.start(studio.plugin_classes)
+    yield studio
+    await studio.stop()
+
+
+@pytest.fixture
+async def bar(studio):
+    model = BarViewModel(studio, lambda: None)
+    await studio.devices.connect((await studio.devices.discover())[0])
+    return model
+
+
+async def press(studio, serial, control, kind=InputKind.PRESS):
+    await studio.bus.publish(InputReceived(InputEvent(serial, control, kind)))
+
+
+async def test_preview_follows_modules_and_live_metrics(studio, bar):
+    assert [m["name"] for m in bar.modules] == ["DotKey", "KnobKey"]
+    assert len(bar.modules[0]["keys"]) == 3 and bar.modules[1]["hasKnob"]
+    assert bar.context == {"scene": "", "name": "Base"}
+    bar.select("slot", "", 1)
+    bar.setWidget("cpu.usage")
+    await studio.bus.publish(MetricsSampled((MetricSample("cpu.usage", 41.6, "%"),)))
+    assert bar.slots[1] == {"widget": "cpu.usage", "value": "42%"}
+    assert bar.slots[0] == {"widget": "", "value": ""}
+    assert bar.inspector["choices"] == ["", "cpu.usage"]
+
+
+async def test_base_press_edits_are_bindings(studio, bar):
+    bar.select("key", DOT, 0)
+    assert bar.inspector["title"] == "DotKey key 1" and bar.inspector["action"] == ""
+    bar.setAction("pc.toggle_mute", "")
+    assert bar.inspector["action"] == "pc.toggle_mute"
+    assert studio.controls.binding_for(InputEvent(DOT, "key1", InputKind.PRESS)) is not None
+    assert bar.modules[0]["keys"][0]
+    bar.setAction("", "")
+    assert studio.controls.bindings() == {}
+
+
+async def test_a_scene_edit_wins_only_while_the_scene_is_active(studio, bar, monkeypatch):
+    ran = []
+
+    async def run(request):
+        ran.append((request.action_id, dict(request.params)))
+
+    bar.select("key", DOT, 1)
+    bar.setAction("pc.toggle_mute", "")
+    studio.scenes.add(Scene("dev", "Developer"))
+    await studio.scenes.activate("dev")
+    bar.refresh()
+    bar.setAction("pc.open_url", "url=https://example.com")
+    assert bar.inspector["overridden"] and bar.inspector["scene"] == "Developer"
+    monkeypatch.setattr(studio.controls, "run", run)
+
+    await press(studio, DOT, "key2")
+    await studio.scenes.activate(None)
+    await press(studio, DOT, "key2")
+    assert [a for a, _ in ran] == ["pc.open_url", "pc.toggle_mute"]
+
+    await studio.scenes.activate("dev")
+    bar.resetToBase()
+    assert not bar.inspector["overridden"] and bar.inspector["action"] == "pc.toggle_mute"
+
+
+async def test_knob_press_and_slots_follow_the_scene(studio, bar):
+    studio.scenes.add(Scene("dev", "Developer"))
+    await studio.scenes.activate("dev")
+    bar.select("knob", KNOB, 0)
+    bar.setAction("pc.toggle_mute", "")
+    assert studio.scenes.get("dev").overrides["knob_press"].action_id == "pc.toggle_mute"
+    assert studio.scenes.base.knob_press is None
+    bar.select("slot", "", 2)
+    bar.setWidget("memory.usage")
+    assert studio.scenes.get("dev").overrides["slots"] == ("", "", "memory.usage")
+    bar.resetToBase()
+    assert "slots" not in studio.scenes.get("dev").overrides
+
+
+async def test_bad_input_is_explained_and_nothing_changes(studio, bar):
+    bar.setWidget("cpu.usage")  # nothing selected
+    bar.setAction("pc.toggle_mute", "")
+    bar.resetToBase()
+    assert bar.inspector == {}
+    bar.select("key", DOT, 0)
+    bar.setWidget("cpu.usage")  # not a slot
+    bar.setAction("pc.open_url", "")
+    assert "url" in bar.inspector["error"]
+    assert studio.controls.bindings() == {} and studio.scenes.undo_depth == 0
+
+
+async def test_activity_log_reports_what_each_gesture_did(studio, bar, monkeypatch):
+    bar.select("key", DOT, 0)
+    bar.setAction("pc.toggle_mute", "")
+
+    async def boom(_):
+        raise RuntimeError("no mixer")
+
+    monkeypatch.setattr(studio.controls, "run", boom)
+    await press(studio, DOT, "key1")
+    await press(studio, KNOB, "knob", InputKind.TURN_CW)
+    newest, older = bar.activity
+    assert newest["control"] == "KnobKey · knob · turn cw" and newest["result"] == "nothing bound"
+    assert older["failed"] and "no mixer" in older["result"]
+
+
+async def test_disconnect_clears_modules_and_key_selection(studio, bar):
+    bar.select("key", DOT, 0)
+    await studio.devices.disconnect()
+    assert bar.modules == [] and bar.inspector == {}
+
+
+async def test_modules_without_controls_and_missing_plugins(studio, bar):
+    modules = (Module("V1", ModuleKind.VIVO_CUBE), Module("U1", ModuleKind.UNKNOWN))
+    await studio.bus.publish(ModulesChanged(modules))
+    assert [m["name"] for m in bar.modules] == ["VivoCube", "Unknown module"]
+    assert bar.modules[0]["keys"] == [] and bar.modules[0]["knob"] == ""
+    assert bar._title(ActionRequest("gone.x")) == "gone.x"
+
+
+async def test_bar_page_is_first_and_editable(qtbot, studio):
+    engine, vm = load_engine(studio)
+    try:
+        root = engine.rootObjects()[0]
+        assert vm.pageKeys[0] == "bar" and root.property("page") == 0
+        await vm.connect_device()
+        model = engine.rootContext().contextProperty("barModel")
+        model.select("slot", "", 0)
+        assert root.findChild(QObject, "inspectorTitle").property("text") == "Core slot 1"
+        studio.scenes.add(Scene("dev", "Developer"))
+        await vm.activate_scene("dev")
+        assert root.findChild(QObject, "editingContext").property("text") == "Editing Developer"
+    finally:
+        engine.deleteLater()

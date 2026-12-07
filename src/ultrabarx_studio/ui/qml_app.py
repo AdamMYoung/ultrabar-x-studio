@@ -12,6 +12,7 @@ from PySide6.QtQuickControls2 import QQuickStyle
 from PySide6.QtWidgets import QApplication
 
 from ultrabarx_studio.app import Studio, build_studio
+from ultrabarx_studio.ui.bar import BarViewModel
 from ultrabarx_studio.ui.event_loop import run_app
 from ultrabarx_studio.ui.scene_editor import SceneEditorViewModel
 from ultrabarx_studio.ui.tray import TrayController
@@ -52,7 +53,11 @@ def load_engine(studio: Studio) -> tuple[QQmlApplicationEngine, StudioViewModel]
     editor = SceneEditorViewModel(studio, viewmodel.changed.emit)
     editor.setParent(engine)
     viewmodel.changed.connect(editor.refresh)
+    bar = BarViewModel(studio, viewmodel.changed.emit)
+    bar.setParent(engine)
+    viewmodel.changed.connect(bar.refresh)
     engine.rootContext().setContextProperty("studio", viewmodel)
+    engine.rootContext().setContextProperty("barModel", bar)
     engine.rootContext().setContextProperty("sceneEditor", editor)
     engine.load(QUrl.fromLocalFile(str(QML_DIR / "Main.qml")))
     return engine, viewmodel

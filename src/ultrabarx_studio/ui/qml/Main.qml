@@ -137,6 +137,7 @@ ApplicationWindow {
                     anchors.fill: parent
                     currentIndex: window.page
 
+                    BarPage { onNavigate: key => window.show(key) }
                     ScenesPage {}
                     AutomatePage { id: automate }
                     IntegrationsPage {}

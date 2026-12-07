@@ -112,6 +112,7 @@ def build_studio(
     controls = ControlService(action_registry, settings, bus)
     metrics = MetricsService(metric_registry, bus)
     scenes = SceneService(bus, settings, controls.run)
+    controls.use_override(scenes.request_for)
     triggers = TriggerEngine(bus, scenes, SystemClock())
     host = HostServices(
         bus=bus,

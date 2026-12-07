@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 from typing import Any
 
-from ultrabarx_studio.domain.models import ActionRequest
+from ultrabarx_studio.domain.models import ActionRequest, InputEvent, InputKind
 
 LAYER_FIELDS = ("slots", "face", "keys", "knob_target", "knob_press")
 """Every setting a scene may override; also the order they appear in the UI."""
@@ -170,6 +170,44 @@ class Scene:
 def _check_field(name: str) -> None:
     if name not in LAYER_FIELDS:
         raise ValueError(f"Unknown scene setting: {name!r}")
+
+
+CORE_SLOTS = 3
+"""Widget slots on the Core's screen."""
+
+
+def with_slot(layer: Layer, index: int, widget: str) -> tuple[str, ...]:
+    """The layer's slots with one position set (empty string clears it)."""
+    slots = [*layer.slots, *[""] * CORE_SLOTS][: max(CORE_SLOTS, len(layer.slots))]
+    slots[index] = widget
+    return tuple(slots)
+
+
+def with_key(
+    layer: Layer, serial: str, index: int, request: ActionRequest | None
+) -> dict[str, tuple[ActionRequest | None, ...]]:
+    """The layer's keys with one key of one module set (``None`` leaves it to the binding)."""
+    row = list(layer.keys.get(serial, ()))
+    row += [None] * (index + 1 - len(row))
+    row[index] = request
+    return {**layer.keys, serial: tuple(row)}
+
+
+def layer_request(layer: Layer, event: InputEvent) -> ActionRequest | None:
+    """The action a layer gives a gesture, or ``None`` to use the ordinary binding.
+
+    Layers only cover single presses: of ``keyN`` and of the knob.
+    """
+    if event.kind is not InputKind.PRESS:
+        return None
+    if event.control == "knob":
+        return layer.knob_press
+    number = event.control.removeprefix("key")
+    if not number.isdigit():
+        return None
+    row = layer.keys.get(event.module_serial, ())
+    index = int(number) - 1
+    return row[index] if 0 <= index < len(row) else None
 
 
 def resolve(base: Layer, scene: Scene | None) -> Layer:

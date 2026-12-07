@@ -54,6 +54,15 @@ class InputReceived(DomainEvent):
     event: InputEvent
 
 
+@dataclass(frozen=True, slots=True)
+class GestureHandled(DomainEvent):
+    """A gesture was routed. ``action_id`` is empty when nothing is bound to it."""
+
+    event: InputEvent
+    action_id: str = ""
+    error: str = ""
+
+
 class ConnectionState(StrEnum):
     """Lifecycle of the link to a Core."""
 

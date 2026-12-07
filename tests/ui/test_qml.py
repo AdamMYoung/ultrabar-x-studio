@@ -154,6 +154,7 @@ async def test_scenes_commands_and_preview_banner(qtbot, studio):
         vm.refresh_plugins()
         assert [s["name"] for s in vm.scenes] == ["Base", "Developer"] and vm.scenes[0]["active"]
         assert vm.pageKeys == [
+            "bar",
             "scenes",
             "automate",
             "integrations",

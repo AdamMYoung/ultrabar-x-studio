@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Callable
 
 import structlog
 
 from ultrabarx_studio.domain.errors import ActionError
-from ultrabarx_studio.domain.events import InputReceived
+from ultrabarx_studio.domain.events import GestureHandled, InputReceived
 from ultrabarx_studio.domain.models import ActionRequest, InputEvent, ParamSpec
 from ultrabarx_studio.domain.ports import ActionHandler, EventBus, SettingsStore
 
@@ -84,6 +85,8 @@ class ControlService:
         self._registry = registry
         self._settings = settings
         self._capture: asyncio.Future[InputEvent | None] | None = None
+        self._bus = bus
+        self._override: Callable[[InputEvent], ActionRequest | None] = lambda _: None
         bus.subscribe(InputReceived, self._on_input)
 
     def bind(self, event: InputEvent, request: ActionRequest) -> None:
@@ -123,6 +126,10 @@ class ControlService:
             return None
         return ActionRequest(str(raw["action"]), dict(raw.get("params", {})))
 
+    def use_override(self, override: Callable[[InputEvent], ActionRequest | None]) -> None:
+        """Let ``override`` replace the binding of a gesture (the active scene does this)."""
+        self._override = override
+
     @property
     def capturing(self) -> bool:
         """True while waiting for the user to touch a control."""
@@ -160,10 +167,15 @@ class ControlService:
         if self._capture is not None and not self._capture.done():
             self._capture.set_result(received.event)
             return  # the gesture was only meant to pick the control
-        request = self.binding_for(received.event)
+        event = received.event
+        request = self._override(event) or self.binding_for(event)
         if request is None:
+            await self._bus.publish(GestureHandled(event))
             return
+        error = ""
         try:
             await self.run(request)
-        except Exception:
+        except Exception as exc:
             _log.exception("action_failed", action=request.action_id)
+            error = str(exc)
+        await self._bus.publish(GestureHandled(event, request.action_id, error))

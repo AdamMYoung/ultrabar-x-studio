@@ -42,6 +42,7 @@ PLANNED = ("Philips Hue", "Sonos", "Spotify", "OBS Studio")
 """Services Studio does not support yet; listed so nobody assumes it does."""
 
 PAGES = (
+    ("bar", QT_TRANSLATE_NOOP("StudioViewModel", "Bar")),
     ("scenes", QT_TRANSLATE_NOOP("StudioViewModel", "Scenes")),
     ("automate", QT_TRANSLATE_NOOP("StudioViewModel", "Automate")),
     ("integrations", QT_TRANSLATE_NOOP("StudioViewModel", "Integrations")),

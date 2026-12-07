@@ -1,0 +1,300 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+
+Item {
+    id: page
+    signal navigate(string key)
+    readonly property var item: barModel.inspector
+    property string now: ""
+
+    function isSelected(kind, serial, index) {
+        return item.kind === kind && item.serial === serial && item.index === index
+    }
+
+    Timer {
+        interval: 1000
+        running: page.visible
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: page.now = Qt.formatTime(new Date(), "hh:mm")
+    }
+
+    RowLayout {
+        anchors.fill: parent
+        anchors.margins: 28
+        spacing: 24
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            spacing: Theme.spacing
+
+            RowLayout {
+                spacing: 12
+                UText { role: "title"; text: qsTr("Bar") }
+                Pill {
+                    objectName: "editingContext"
+                    tone: barModel.context.scene ? "accent" : "neutral"
+                    text: qsTr("Editing %1").arg(barModel.context.name)
+                }
+            }
+            UText {
+                Layout.fillWidth: true
+                role: "muted"
+                wrapMode: Text.Wrap
+                text: barModel.context.scene
+                      ? qsTr("Changes apply to this scene only. Everything else follows the Base.")
+                      : qsTr("Changes become the Base, which every scene follows unless it overrides it.")
+            }
+
+            UCard {
+                Layout.fillWidth: true
+                id: stage
+                // Shrink a long bar to fit; past this it scrolls instead.
+                readonly property real fit: Math.max(0.6, Math.min(1, (width - 48) / modulesRow.implicitWidth))
+                Layout.preferredHeight: modulesRow.implicitHeight * fit + 48
+                Flickable {
+                    anchors.fill: parent
+                    anchors.margins: 24
+                    contentWidth: modulesRow.implicitWidth * stage.fit
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+
+                    RowLayout {
+                        id: modulesRow
+                        objectName: "barPreview"
+                        scale: stage.fit
+                        transformOrigin: Item.TopLeft
+                        spacing: 6
+
+                        ModuleBody {
+                            name: qsTr("Core")
+                            bodyWidth: 300
+                            Layout.alignment: Qt.AlignTop
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.margins: 8
+                                spacing: 6
+                                Repeater {
+                                    model: barModel.slots
+                                    delegate: BarTarget {
+                                        required property var modelData
+                                        required property int index
+                                        objectName: "slot" + index
+                                        Layout.fillWidth: true
+                                        Layout.fillHeight: true
+                                        Layout.preferredWidth: 1
+                                        detail: modelData.value || (modelData.widget ? "—" : "+")
+                                        caption: modelData.widget || qsTr("empty")
+                                        selected: page.isSelected("slot", "", index)
+                                        onClicked: barModel.select("slot", "", index)
+                                    }
+                                }
+                            }
+                        }
+
+                        Repeater {
+                            model: barModel.modules
+                            delegate: ModuleBody {
+                                id: module
+                                required property var modelData
+                                name: modelData.name
+                                online: modelData.online
+                                bodyWidth: modelData.keys.length > 1 ? 70 * modelData.keys.length + 20
+                                           : modelData.hasKnob ? 170 : 128
+                                Layout.alignment: Qt.AlignTop
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.margins: 8
+                                    spacing: 6
+                                    Repeater {
+                                        model: module.modelData.keys
+                                        delegate: BarTarget {
+                                            required property string modelData
+                                            required property int index
+                                            objectName: "key_" + module.modelData.serial + "_" + index
+                                            Layout.fillWidth: true
+                                            Layout.fillHeight: true
+                                            Layout.preferredWidth: 1
+                                            detail: modelData || "+"
+                                            caption: qsTr("key %1").arg(index + 1)
+                                            selected: page.isSelected("key", module.modelData.serial, index)
+                                            onClicked: barModel.select("key", module.modelData.serial, index)
+                                        }
+                                    }
+                                    BarTarget {
+                                        objectName: "knob_" + module.modelData.serial
+                                        visible: module.modelData.hasKnob
+                                        round: true
+                                        Layout.preferredWidth: 76
+                                        Layout.preferredHeight: 76
+                                        detail: module.modelData.knob || "+"
+                                        caption: qsTr("knob")
+                                        selected: page.isSelected("knob", module.modelData.serial, 0)
+                                        onClicked: barModel.select("knob", module.modelData.serial, 0)
+                                    }
+                                }
+                                UText {
+                                    anchors.centerIn: parent
+                                    visible: module.modelData.kind === "vivo_cube"
+                                    role: "title"
+                                    text: page.now
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            UText {
+                Layout.fillWidth: true
+                role: "muted"
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.textSmall
+                text: studio.connected
+                      ? qsTr("Preview of your setup. Studio cannot send the layout to the Core's screens yet.")
+                      : qsTr("Connect a device to see its modules.")
+            }
+            Button {
+                visible: !studio.connected
+                highlighted: true
+                text: qsTr("Connect a device")
+                onClicked: page.navigate("device")
+            }
+
+            SectionLabel { text: qsTr("Activity") }
+            UText {
+                visible: activityList.count === 0
+                role: "muted"
+                text: qsTr("Press a key or turn the knob to see what it runs.")
+            }
+            ListView {
+                id: activityList
+                objectName: "activityList"
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                clip: true
+                spacing: 6
+                model: barModel.activity
+                delegate: RowLayout {
+                    required property var modelData
+                    width: ListView.view.width
+                    spacing: 12
+                    UText { role: "mono"; text: modelData.time; color: Theme.textMuted }
+                    UText { text: modelData.control }
+                    UText {
+                        Layout.fillWidth: true
+                        text: modelData.result
+                        color: modelData.failed ? Theme.danger : Theme.textMuted
+                        elide: Text.ElideRight
+                    }
+                }
+            }
+        }
+
+        UCard {
+            Layout.preferredWidth: page.width < 960 ? 280 : 340
+            Layout.fillHeight: true
+
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 18
+                spacing: 12
+                enabled: page.item.kind !== undefined
+
+                SectionLabel { text: qsTr("Inspector") }
+                UText {
+                    objectName: "inspectorTitle"
+                    role: "heading"
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
+                    text: page.item.title || qsTr("Select something on the bar")
+                }
+
+                // A screen slot.
+                ColumnLayout {
+                    visible: page.item.kind === "slot"
+                    Layout.fillWidth: true
+                    SectionLabel { text: qsTr("Shows") }
+                    ComboBox {
+                        objectName: "slotWidget"
+                        Layout.fillWidth: true
+                        model: page.item.choices || []
+                        displayText: currentText || qsTr("Nothing")
+                        currentIndex: page.item.choices ? page.item.choices.indexOf(page.item.widget) : -1
+                        Accessible.name: qsTr("Slot content")
+                        onActivated: barModel.setWidget(currentText)
+                    }
+                }
+
+                // A key or the knob press.
+                ColumnLayout {
+                    visible: page.item.kind === "key" || page.item.kind === "knob"
+                    Layout.fillWidth: true
+                    spacing: 10
+                    SectionLabel { text: qsTr("When pressed") }
+                    ComboBox {
+                        id: action
+                        objectName: "barAction"
+                        Layout.fillWidth: true
+                        model: studio.actions
+                        textRole: "title"
+                        currentIndex: studio.actions.findIndex(a => a.id === page.item.action)
+                        displayText: currentIndex >= 0 ? currentText : qsTr("Choose an action")
+                        Accessible.name: qsTr("Action")
+                    }
+                    TextField {
+                        id: params
+                        objectName: "barParams"
+                        Layout.fillWidth: true
+                        text: page.item.params || ""
+                        placeholderText: qsTr("key=value key2=value2")
+                        Accessible.name: qsTr("Parameters")
+                    }
+                    RowLayout {
+                        Button {
+                            objectName: "barSave"
+                            highlighted: true
+                            text: qsTr("Save")
+                            enabled: action.currentIndex >= 0
+                            onClicked: barModel.setAction(studio.actions[action.currentIndex].id, params.text)
+                        }
+                        Button {
+                            objectName: "barClear"
+                            text: qsTr("Clear")
+                            enabled: (page.item.action || "") !== ""
+                            onClicked: barModel.setAction("", "")
+                        }
+                    }
+                    Button {
+                        flat: true
+                        text: qsTr("Long press, double press and turning")
+                        onClicked: page.navigate("automate")
+                    }
+                }
+
+                UText {
+                    objectName: "inspectorError"
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
+                    visible: text !== ""
+                    color: Theme.warn
+                    text: page.item.error || ""
+                }
+                Button {
+                    objectName: "resetToBase"
+                    visible: page.item.overridden === true
+                    readonly property var labels: ({
+                        "slot": qsTr("Use the Base slots"),
+                        "key": qsTr("Use the Base keys"),
+                        "knob": qsTr("Use the Base knob press")
+                    })
+                    text: labels[page.item.kind] || ""
+                    onClicked: barModel.resetToBase()
+                }
+                Item { Layout.fillHeight: true }
+            }
+        }
+    }
+}

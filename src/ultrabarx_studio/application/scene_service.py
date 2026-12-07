@@ -6,15 +6,16 @@ import asyncio
 import contextlib
 from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass, replace
+from typing import Any
 
 import structlog
 
 from ultrabarx_studio.domain.errors import ActionError
 from ultrabarx_studio.domain.events import SceneChanged
-from ultrabarx_studio.domain.models import ActionRequest
+from ultrabarx_studio.domain.models import ActionRequest, InputEvent
 from ultrabarx_studio.domain.ports import EventBus, SettingsStore
 from ultrabarx_studio.domain.scene_io import ImportResult, export_scene, import_scene
-from ultrabarx_studio.domain.scenes import Layer, Scene, capture, resolve
+from ultrabarx_studio.domain.scenes import Layer, Scene, capture, layer_request, resolve
 
 _log = structlog.get_logger(__name__)
 _NAMESPACE = "scenes"
@@ -84,6 +85,22 @@ class SceneService:
     def effective(self) -> Layer:
         """The layer currently in force."""
         return resolve(self._base, None if self._active is None else self.get(self._active))
+
+    def request_for(self, event: InputEvent) -> ActionRequest | None:
+        """What the setup in force gives a gesture, if it overrides the ordinary binding."""
+        return layer_request(self.effective(), event)
+
+    def set_field(self, name: str, value: Any) -> None:
+        """Set a layer field where the user is working: the active scene, else the Base."""
+        if self._active is None:
+            self.set_base(replace(self._base, **{name: value}))
+        else:
+            self.update(self.get(self._active).with_override(name, value))
+
+    def reset_field(self, name: str) -> None:
+        """Make the active scene follow the Base for ``name`` again."""
+        if self._active is not None:
+            self.update(self.get(self._active).without_override(name))
 
     # --- activation --------------------------------------------------------------------
     async def activate(self, scene_id: str | None, reason: str = "manual") -> None:

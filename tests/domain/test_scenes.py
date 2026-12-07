@@ -77,3 +77,24 @@ def test_capture_keeps_only_differences():
     assert scene.overrides == {"face": "ring"}
     assert resolve(BASE, scene) == current
     assert capture(BASE, BASE, "c2", "Same").overrides == {}
+
+
+def test_layer_request_only_covers_single_presses_of_known_controls():
+    from ultrabarx_studio.domain.models import ActionRequest, InputEvent, InputKind
+    from ultrabarx_studio.domain.scenes import Layer, layer_request, with_key, with_slot
+
+    act = ActionRequest("a.b")
+    keys = with_key(Layer(), "S", 1, act)
+    layer = Layer(keys=keys, knob_press=act)
+    assert keys == {"S": (None, act)}
+    assert layer_request(layer, InputEvent("S", "key2", InputKind.PRESS)) == act
+    assert layer_request(layer, InputEvent("S", "knob", InputKind.PRESS)) == act
+    for serial, control, kind in (
+        ("S", "key1", InputKind.PRESS),
+        ("S", "key3", InputKind.PRESS),
+        ("X", "key2", InputKind.PRESS),
+        ("S", "dial", InputKind.PRESS),
+        ("S", "key2", InputKind.LONG_PRESS),
+    ):
+        assert layer_request(layer, InputEvent(serial, control, kind)) is None
+    assert with_slot(Layer(slots=("a",)), 2, "c") == ("a", "", "c")

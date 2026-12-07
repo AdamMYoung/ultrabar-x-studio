@@ -1,0 +1,285 @@
+"""View-model of the Bar page: the preview, the inspector and the activity log."""
+
+from __future__ import annotations
+
+import shlex
+import time
+from collections.abc import Callable
+from typing import Any
+
+from PySide6.QtCore import Property, QObject, Signal, Slot
+
+from ultrabarx_studio.app import Studio
+from ultrabarx_studio.domain.events import (
+    DeviceDisconnected,
+    GestureHandled,
+    MetricsSampled,
+    ModulesChanged,
+)
+from ultrabarx_studio.domain.models import (
+    ActionRequest,
+    InputEvent,
+    InputKind,
+    MetricSample,
+    Module,
+    ModuleKind,
+)
+from ultrabarx_studio.domain.scenes import CORE_SLOTS, Layer, with_key, with_slot
+from ultrabarx_studio.ui.params import parse_params
+
+LOG_LENGTH = 20
+
+
+class BarViewModel(QObject):
+    """What the bar shows and the one item being edited.
+
+    Edits go to the active scene, or to the Base when none is active. The preview changes with
+    every metric sample, so it has its own signal and never disturbs the inspector.
+    """
+
+    previewChanged = Signal()
+    inspectorChanged = Signal()
+    activityChanged = Signal()
+
+    def __init__(self, studio: Studio, notify: Callable[[], None]) -> None:
+        """``notify`` tells the rest of the UI that saved setups changed."""
+        super().__init__()
+        self._studio = studio
+        self._notify = notify
+        self._modules: tuple[Module, ...] = ()
+        self._samples: tuple[MetricSample, ...] = ()
+        self._activity: list[dict[str, Any]] = []
+        self._selection: tuple[str, str, int] = ("", "", 0)  # kind, module serial, index
+        self._error = ""
+        self._shown: tuple[Any, Any] = (None, None)
+        bus = studio.bus
+        bus.subscribe(ModulesChanged, self._on_modules)
+        bus.subscribe(DeviceDisconnected, self._on_disconnected)
+        bus.subscribe(MetricsSampled, self._on_metrics)
+        bus.subscribe(GestureHandled, self._on_gesture)
+
+    @Slot()
+    def refresh(self) -> None:
+        """Re-read the setup, emitting only what actually differs (keeps half-typed text)."""
+        preview = (self.context, self.slots, self.modules)
+        inspector = self.inspector
+        if preview != self._shown[0]:
+            self.previewChanged.emit()
+        if inspector != self._shown[1]:
+            self.inspectorChanged.emit()
+        self._shown = (preview, inspector)
+
+    # --- preview ------------------------------------------------------------------------------
+    @Property("QVariantMap", notify=previewChanged)  # type: ignore[arg-type]
+    def context(self) -> dict[str, Any]:
+        """Where edits go: ``{scene, name}``; ``scene`` is empty for the Base."""
+        active = self._studio.scenes.active_id
+        if active is None:
+            return {"scene": "", "name": self.tr("Base")}
+        return {"scene": active, "name": self._studio.scenes.get(active).name}
+
+    @Property("QVariantList", notify=previewChanged)  # type: ignore[arg-type]
+    def slots(self) -> list[dict[str, Any]]:
+        """The Core's slots as ``{widget, value}``; ``value`` is the live reading if any."""
+        widgets = self._studio.scenes.effective().slots
+        readings = {s.key: f"{s.value:.0f}{s.unit}" for s in self._samples}
+        rows = []
+        for index in range(CORE_SLOTS):
+            widget = widgets[index] if index < len(widgets) else ""
+            rows.append({"widget": widget, "value": readings.get(widget, "")})
+        return rows
+
+    @Property("QVariantList", notify=previewChanged)  # type: ignore[arg-type]
+    def modules(self) -> list[dict[str, Any]]:
+        """Attached modules: ``{serial, kind, name, online, keys, knob}``."""
+        layer = self._studio.scenes.effective()
+        rows = []
+        for module in self._modules:
+            keys = [
+                self._title(self._request_for(layer, module.serial, f"key{n}"))
+                for n in range(1, module.capabilities.buttons + 1)
+            ]
+            knob = module.capabilities.has_knob
+            rows.append(
+                {
+                    "serial": module.serial,
+                    "kind": module.kind.value,
+                    "name": self._module_name(module.kind),
+                    "online": module.online,
+                    "keys": keys,
+                    "knob": self._title(self._request_for(layer, module.serial, "knob"))
+                    if knob
+                    else "",
+                    "hasKnob": knob,
+                }
+            )
+        return rows
+
+    # --- inspector ----------------------------------------------------------------------------
+    @Property("QVariantMap", notify=inspectorChanged)  # type: ignore[arg-type]
+    def inspector(self) -> dict[str, Any]:
+        """The selected item; empty when nothing is selected."""
+        kind, serial, index = self._selection
+        if not kind:
+            return {}
+        scene = self._studio.scenes.active_id
+        layer = self._studio.scenes.effective()
+        field = {"slot": "slots", "key": "keys", "knob": "knob_press"}[kind]
+        row: dict[str, Any] = {
+            "kind": kind,
+            "serial": serial,
+            "index": index,
+            "scene": self.context["name"] if scene else "",
+            "overridden": scene is not None
+            and self._studio.scenes.get(scene).overrides_field(field),
+            "error": self._error,
+        }
+        if kind == "slot":
+            widget = layer.slots[index] if index < len(layer.slots) else ""
+            choices = sorted({s.key for s in self._samples} | ({widget} - {""}))
+            return {
+                **row,
+                "title": self.tr("Core slot {}").format(index + 1),
+                "widget": widget,
+                "choices": ["", *choices],
+            }
+        control = "knob" if kind == "knob" else f"key{index + 1}"
+        request = self._request_for(layer, serial, control)
+        module = next((m for m in self._modules if m.serial == serial), None)
+        name = self._module_name(module.kind) if module else serial
+        title = (
+            self.tr("{} knob press").format(name)
+            if kind == "knob"
+            else self.tr("{} key {}").format(name, index + 1)
+        )
+        return {
+            **row,
+            "title": title,
+            "action": request.action_id if request else "",
+            "params": shlex.join(f"{k}={v}" for k, v in request.params.items()) if request else "",
+        }
+
+    @Slot(str, str, int)
+    def select(self, kind: str, serial: str, index: int) -> None:
+        """Choose a ``slot``, ``key`` or ``knob`` to edit."""
+        self._selection, self._error = (kind, serial, index), ""
+        self.refresh()
+
+    @Slot(str)
+    def setWidget(self, widget: str) -> None:
+        """Put a metric in the selected slot (empty clears it)."""
+        kind, _, index = self._selection
+        if kind != "slot":
+            return
+        layer = self._studio.scenes.effective()
+        self._apply(lambda: self._studio.scenes.set_field("slots", with_slot(layer, index, widget)))
+
+    @Slot(str, str)
+    def setAction(self, action_id: str, params_text: str) -> None:
+        """Give the selected key or knob press an action (empty id removes it)."""
+        kind, serial, index = self._selection
+        if kind not in ("key", "knob"):
+            return
+
+        def apply() -> None:
+            request = None
+            if action_id:
+                request = ActionRequest(action_id, parse_params(params_text))
+                self._studio.action_registry.get(action_id)
+                self._studio.action_registry.validate(request)
+            scenes = self._studio.scenes
+            if scenes.active_id is None:  # the Base's presses are the ordinary bindings
+                event = _press(serial, "knob" if kind == "knob" else f"key{index + 1}")
+                if request is None:
+                    self._studio.controls.unbind(event)
+                else:
+                    self._studio.controls.bind(event, request)
+            elif kind == "knob":
+                scenes.set_field("knob_press", request)
+            else:
+                scenes.set_field("keys", with_key(scenes.effective(), serial, index, request))
+
+        self._apply(apply)
+
+    @Slot()
+    def resetToBase(self) -> None:
+        """Let the active scene follow the Base again for the selected kind of setting."""
+        field = {"slot": "slots", "key": "keys", "knob": "knob_press"}.get(self._selection[0])
+        if field:
+            self._apply(lambda: self._studio.scenes.reset_field(field))
+
+    # --- activity -----------------------------------------------------------------------------
+    @Property("QVariantList", notify=activityChanged)  # type: ignore[arg-type]
+    def activity(self) -> list[dict[str, Any]]:
+        """Newest first: ``{time, control, result, failed}``."""
+        return self._activity
+
+    # --- helpers ------------------------------------------------------------------------------
+    def _apply(self, change: Callable[[], None]) -> None:
+        try:
+            change()
+        except Exception as exc:
+            self._error = str(exc)
+        else:
+            self._error = ""
+        self._notify()
+        self.refresh()
+
+    def _request_for(self, layer: Layer, serial: str, control: str) -> ActionRequest | None:
+        event = _press(serial, control)
+        return self._studio.scenes.request_for(event) or self._studio.controls.binding_for(event)
+
+    def _title(self, request: ActionRequest | None) -> str:
+        if request is None:
+            return ""
+        try:
+            return self._studio.action_registry.get(request.action_id).title
+        except Exception:  # its plugin is not loaded
+            return request.action_id
+
+    def _module_name(self, kind: ModuleKind) -> str:
+        return {
+            ModuleKind.DOT_KEY: "DotKey",
+            ModuleKind.KNOB_KEY: "KnobKey",
+            ModuleKind.VIVO_CUBE: "VivoCube",
+            ModuleKind.SENSE_CUBE: "SenseCube",
+            ModuleKind.PC_BOOT_CARD: self.tr("PC boot card"),
+            ModuleKind.EXTERNAL_SCREEN: self.tr("External screen"),
+        }.get(kind, self.tr("Unknown module"))
+
+    def _on_modules(self, event: ModulesChanged) -> None:
+        self._modules = tuple(event.modules)
+        self.refresh()
+
+    def _on_disconnected(self, _: DeviceDisconnected) -> None:
+        self._modules = ()
+        if self._selection[0] in ("key", "knob"):
+            self._selection = ("", "", 0)
+        self.refresh()
+
+    def _on_metrics(self, event: MetricsSampled) -> None:
+        self._samples = event.samples
+        self.refresh()
+
+    def _on_gesture(self, handled: GestureHandled) -> None:
+        event = handled.event
+        module = next((m for m in self._modules if m.serial == event.module_serial), None)
+        name = self._module_name(module.kind) if module else event.module_serial
+        if not handled.action_id:
+            result = self.tr("nothing bound")
+        elif handled.error:
+            result = self.tr("{} failed: {}").format(handled.action_id, handled.error)
+        else:
+            result = self._title(ActionRequest(handled.action_id))
+        row = {
+            "time": time.strftime("%H:%M:%S"),
+            "control": f"{name} · {event.control} · {event.kind.value.replace('_', ' ')}",
+            "result": result,
+            "failed": bool(handled.error),
+        }
+        self._activity = [row, *self._activity][:LOG_LENGTH]
+        self.activityChanged.emit()
+
+
+def _press(serial: str, control: str) -> InputEvent:
+    return InputEvent(serial, control, InputKind.PRESS)

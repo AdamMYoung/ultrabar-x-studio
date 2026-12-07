@@ -127,3 +127,7 @@ PyInstaller runs `ui/main.py` as a script, so it must keep its `__main__` guard.
 ## Shell and navigation
 
 `Main.qml` is the shell: `NavRail` (Scenes, Automate, Integrations, Library, Monitor, Device, Settings), `HeaderBar` (scene switcher, search, alerts, undo, device pill) and the preview and reconnect banners. Pages are addressed by the stable keys in `viewmodel.PAGES`, whose order must match the `StackLayout`; never navigate by a literal index. Each page change plays `Rise`. Automate combines key bindings and one-off actions; Settings holds appearance and updates. Alerts list only what Studio knows: an integration needing reconnection, a plugin awaiting review, an available update.
+
+## Bar page
+
+`ui/bar.py` (`BarViewModel`, QML name `barModel`) draws the Core's three slots and each attached module, edits one selected item and keeps a short gesture log. Edits go to the active scene, otherwise to the Base: slots are layer fields; a Base key or knob press is an ordinary binding; a scene's key or knob press is a layer override. At run time `SceneService.request_for` (wired into `ControlService.use_override` in `app.py`) lets the active setup replace the binding for single presses; long press, double press and turning always use bindings. `ControlService` publishes `GestureHandled` for the log. The preview is local: Studio cannot yet send a layout to the Core, and the page says so. `face` and `knob_target` are stored but have no editor here because nothing acts on them yet.

@@ -13,6 +13,7 @@ from ultrabarx_studio.domain.ports import ActionHandler, EventBus, SettingsStore
 
 _log = structlog.get_logger(__name__)
 _NAMESPACE = "bindings"
+_INDEX = "_index"
 
 
 def binding_key(event: InputEvent) -> str:
@@ -83,13 +84,31 @@ class ControlService:
         """Bind a gesture to an action (replacing any previous binding)."""
         self._registry.get(request.action_id)
         self._registry.validate(request)
-        self._settings.set(
-            _NAMESPACE, binding_key(event), {"action": request.action_id, "params": request.params}
-        )
+        key = binding_key(event)
+        self._settings.set(_NAMESPACE, key, {"action": request.action_id, "params": request.params})
+        self._set_index({*self._index(), key})
 
     def unbind(self, event: InputEvent) -> None:
         """Remove the binding of a gesture, if any."""
-        self._settings.set(_NAMESPACE, binding_key(event), None)
+        key = binding_key(event)
+        self._settings.set(_NAMESPACE, key, None)
+        self._set_index(self._index() - {key})
+
+    def bindings(self) -> dict[str, ActionRequest]:
+        """Every saved binding by key, including modules that are not attached."""
+        found = {}
+        for key in sorted(self._index()):
+            raw = self._settings.get(_NAMESPACE, key)
+            if isinstance(raw, dict):
+                found[key] = ActionRequest(str(raw["action"]), dict(raw.get("params", {})))
+        return found
+
+    def _index(self) -> set[str]:
+        raw = self._settings.get(_NAMESPACE, _INDEX, [])
+        return {str(k) for k in raw} if isinstance(raw, list) else set()
+
+    def _set_index(self, keys: set[str]) -> None:
+        self._settings.set(_NAMESPACE, _INDEX, sorted(keys))
 
     def binding_for(self, event: InputEvent) -> ActionRequest | None:
         """Return the binding for a gesture, if any."""

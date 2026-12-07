@@ -9,11 +9,14 @@ from PySide6.QtCore import QObject
 from ultrabarx_studio.app import build_studio
 from ultrabarx_studio.domain.events import MetricsSampled
 from ultrabarx_studio.domain.models import (
+    ActionRequest,
     InputEvent,
     InputKind,
     InstallChannel,
+    IntegrationStatus,
     MetricSample,
     ReleaseInfo,
+    Resource,
 )
 from ultrabarx_studio.domain.scenes import Scene
 from ultrabarx_studio.infrastructure.transport.mock import MockTransport
@@ -149,6 +152,7 @@ async def test_scenes_commands_and_preview_banner(qtbot, studio):
             "Actions",
             "Bindings",
             "Scenes",
+            "Integrations",
             "Plugins",
             "Updates",
         ]
@@ -447,5 +451,92 @@ async def test_pick_control_by_pressing_it(qtbot, settings, secrets, platform):
         await asyncio.wait_for(replacement, 2)
         assert not vm.capturing
     finally:
+        engine.deleteLater()
+        await studio.stop()
+
+
+class FakeHomeAssistant(HomeAssistantPlugin):
+    broken = False
+
+    def _start_stream(self, *, restart=False):
+        return None
+
+    async def test_connection(self):
+        return "token expired" if self.broken else ""
+
+    async def resources(self, query=""):
+        if self.broken:
+            raise RuntimeError("offline")
+        return [Resource("light.desk", "Desk lamp"), Resource("light.hall", "Hall")]
+
+    def integration_status(self):
+        configured = self._configuration() is not None
+        return IntegrationStatus(configured, configured and not self.broken, self.broken)
+
+
+async def test_integrations_catalogue_allow_list_usage_and_reconnect(
+    qtbot, settings, secrets, platform
+):
+    studio = build_studio(
+        settings=settings,
+        secrets=secrets,
+        platform=platform,
+        plugin_classes=[FakeHomeAssistant, PcActionsPlugin],
+    )
+    await studio.plugins.start(studio.plugin_classes)
+    engine, vm = load_engine(studio)
+    try:
+        vm.refresh_plugins()
+        ha, *others = vm.integrations
+        assert ha["id"] == "home_assistant" and ha["state"] == "Not connected"
+        assert [f["name"] for f in ha["fields"]] == ["url", "token"]
+        assert others and all(
+            not o["available"] and o["state"] == "Not in this build" for o in others
+        )
+
+        await vm.connect_integration("home_assistant", {"url": "nope", "token": ""})
+        assert vm.integrationStatus.startswith("Could not save")
+        await vm.connect_integration("home_assistant", {"url": "http://ha.local", "token": "t"})
+        assert vm.integrationStatus == "Connected." and vm.integrations[0]["state"] == "Connected"
+
+        await vm.search_resources("home_assistant", "")
+        vm.allowResource("home_assistant", "light.desk", True)
+        assert [r["allowed"] for r in vm.resources] == [True, False]
+        assert vm.integrations[0]["allowed"] == ["light.desk"]
+        vm.allowResource("home_assistant", "light.desk", False)
+        assert vm.integrations[0]["allowed"] == []
+
+        toggle = ActionRequest("home_assistant.call_service", {"entity_id": "light.desk"})
+        studio.controls.bind(InputEvent("M", "key1", InputKind.PRESS), toggle)
+        studio.scenes.add(Scene("eve", "Evening", enter=(toggle,)))
+        row = vm.integrations[0]
+        assert row["usedByScenes"] == ["Evening"] and row["usedByBindings"] == ["M/key1/press"]
+        assert vm.attentionActions == [] and vm.attentionScenes == []
+
+        FakeHomeAssistant.broken = True
+        vm.refreshIntegrations()
+        assert vm.integrations[0]["state"] == "Needs attention"
+        assert "home_assistant.call_service" in vm.attentionActions
+        assert vm.attentionScenes == ["Evening"]
+        await vm.connect_integration("home_assistant", {"url": "http://ha.local", "token": "t2"})
+        assert vm.integrationStatus == "Test failed: token expired"
+        await vm.search_resources("home_assistant", "x")
+        assert vm.integrationStatus == "Search failed: offline" and vm.resources == []
+
+        vm.disconnectIntegration("home_assistant")
+        assert vm.integrationStatus == "Disconnected."
+        assert vm.integrations[0]["configured"] is False
+
+        vm.disconnectIntegration("pc_actions")
+        vm.allowResource("missing", "x", True)
+        await vm.search_resources("missing", "")
+        await vm.connect_integration("missing", {})
+        vm.connectIntegration("missing", {})
+        vm.searchResources("missing", "")
+        await asyncio.sleep(0.02)
+        root = engine.rootObjects()[0]
+        assert root.findChild(QObject, "integrationList").property("count") == len(vm.integrations)
+    finally:
+        FakeHomeAssistant.broken = False
         engine.deleteLater()
         await studio.stop()

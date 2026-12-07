@@ -73,7 +73,7 @@ ADR 0006 moves the UI to Qt Quick. `ui/viewmodel.py` (`StudioViewModel`) is a `Q
 
 ### Shell: scene switcher and command bar
 
-The QML shell shows a scene switcher (Base plus every scene), a preview banner with Keep/Revert while `SceneService.previewing`, and a command bar (Ctrl/Cmd+K) listing pages, scenes and actions from `StudioViewModel.commands`. Ctrl+1..7 jump to pages. `SceneService.preview` now marks itself as previewing before it publishes `SceneChanged`, so listeners see the right state. The draft-mode banner waits for S05.
+The QML shell shows a scene switcher (Base plus every scene), a preview banner with Keep/Revert while `SceneService.previewing`, and a command bar (Ctrl/Cmd+K) listing pages, scenes and actions from `StudioViewModel.commands`. Ctrl+1..8 jump to pages. `SceneService.preview` now marks itself as previewing before it publishes `SceneChanged`, so listeners see the right state. The draft-mode banner waits for S05.
 
 The Scenes page lists scenes in priority order with trigger summary, hold time and per-field Overridden/Inherited state, and offers raise/lower, preview, copy, delete, capture-from-current and a trigger simulator that shows `decide`'s explanation. Editing a scene's fields, triggers and enter actions in the UI is not built yet.
 
@@ -97,3 +97,7 @@ Start at login is the `Autostart` port (`Studio.autostart`): an XDG autostart `.
 The Qt Quick Bindings page lists every control and gesture of the attached modules (`domain.controls_for`), and saves, tests and removes bindings through `ControlService`. Control names (`key1`.., `knob`) are provisional until the real device's events are decoded (L01/L06). An action can offer values for a parameter with an optional `async suggest(param) -> list[str]` method, read through `ActionRegistry.suggestions`; the Home Assistant actions use it to list allowed entities, so the page needs no knowledge of Home Assistant.
 
 **Pick by pressing:** `ControlService.capture(timeout)` returns the next gesture and does not run its binding; it returns `None` after the timeout (10 s) or `cancel_capture`, and a new capture replaces a pending one. The Bindings page uses it to select the matching row; leaving the page cancels. Choosing from the list remains the fallback.
+
+## Integrations
+
+A plugin that connects to a service implements the `Integration` port (setup fields, health, connect/test/disconnect, resources and an allow-list); `PluginHost.integration(id)` returns it, so the UI never imports a plugin. The Integrations page lists those integrations and, separately, services marked "Not in this build". `application.usage_of` reports the scenes and bindings that run `<plugin id>.*` actions; disconnecting something in use asks for a second click. When health says `needs_attention` (Home Assistant rejected the token) the page offers Reconnect, and the Bindings and Scenes pages mark affected rows. `ControlService.bindings()` lists saved bindings from an index that is maintained on `bind`/`unbind`; bindings written before the index existed are not listed until saved again. Widgets do not appear under "Used by" because there is no widget model yet.

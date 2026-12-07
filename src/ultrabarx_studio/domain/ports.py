@@ -11,9 +11,12 @@ from ultrabarx_studio.domain.models import (
     CoreCommand,
     DeviceInfo,
     InputEvent,
+    IntegrationStatus,
     MetricSample,
     Module,
+    ParamSpec,
     ReleaseInfo,
+    Resource,
 )
 
 type EventHandler[E: DomainEvent] = Callable[[E], Awaitable[None] | None]
@@ -197,4 +200,39 @@ class Autostart(Protocol):
 
     def set_enabled(self, enabled: bool) -> None:
         """Add or remove the login entry; raises ``OSError`` if that fails."""
+        ...
+
+
+@runtime_checkable
+class Integration(Protocol):
+    """A plugin that connects to a service the user sets up and grants access to."""
+
+    setup_fields: tuple[ParamSpec, ...]
+
+    def integration_status(self) -> IntegrationStatus:
+        """Current health."""
+        ...
+
+    def configure_fields(self, values: dict[str, str]) -> None:
+        """Save the values of :attr:`setup_fields` and (re)connect."""
+        ...
+
+    async def test_connection(self) -> str:
+        """Empty string when the service answers, otherwise why not."""
+        ...
+
+    def disconnect_service(self) -> None:
+        """Forget the credentials and stop talking to the service."""
+        ...
+
+    async def resources(self, query: str = "") -> list[Resource]:
+        """Things that can be allowed, filtered by ``query``."""
+        ...
+
+    def allowed(self) -> set[str]:
+        """Ids the user allowed Studio to control."""
+        ...
+
+    def set_allowed(self, entity_ids: set[str] | list[str]) -> None:
+        """Replace the allow-list."""
         ...

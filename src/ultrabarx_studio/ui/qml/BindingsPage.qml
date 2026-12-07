@@ -56,7 +56,9 @@ Item {
                     required property var modelData
                     required property int index
                     width: ListView.view.width
-                    text: modelData.action ? qsTr("%1  →  %2").arg(modelData.label).arg(modelData.action) : modelData.label
+                    text: studio.attentionActions.indexOf(modelData.action) >= 0
+                          ? qsTr("%1  →  %2 (reconnect needed)").arg(modelData.label).arg(modelData.action)
+                          : modelData.action ? qsTr("%1  →  %2").arg(modelData.label).arg(modelData.action) : modelData.label
                     highlighted: page.selected === index
                     onClicked: page.select(index)
                 }

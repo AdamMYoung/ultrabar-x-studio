@@ -37,7 +37,8 @@ def export_scene(scene: Scene) -> str:
     return json.dumps(document, indent=2, sort_keys=True)
 
 
-def _actions_used(scene: Scene) -> list[str]:
+def actions_used(scene: Scene) -> list[str]:
+    """Ids of every action the scene runs or binds."""
     ids = [r.action_id for r in scene.enter]
     for value in scene.overrides.values():
         if hasattr(value, "action_id"):
@@ -75,5 +76,5 @@ def import_scene(text: str, known_actions: Iterable[str] | None = None) -> Impor
     if known_actions is None:
         return ImportResult(scene)
     known = set(known_actions)
-    missing = tuple(sorted({a for a in _actions_used(scene) if a not in known}))
+    missing = tuple(sorted({a for a in actions_used(scene) if a not in known}))
     return ImportResult(scene, missing)

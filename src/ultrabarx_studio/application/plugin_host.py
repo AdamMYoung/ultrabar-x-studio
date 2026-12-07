@@ -17,6 +17,7 @@ from ultrabarx_studio.domain.models import CoreCommand, DeviceInfo, Module
 from ultrabarx_studio.domain.ports import (
     ActionHandler,
     EventBus,
+    Integration,
     MetricSource,
     PlatformServices,
     SecretStore,
@@ -204,6 +205,11 @@ class PluginHost:
         disabled = self.disabled_ids()
         disabled.discard(plugin_id) if enabled else disabled.add(plugin_id)
         self._host.settings.set("plugins", "disabled", sorted(disabled))
+
+    def integration(self, plugin_id: str) -> Integration | None:
+        """The running plugin as an integration, if it is one."""
+        plugin = self._running.get(plugin_id)
+        return plugin if isinstance(plugin, Integration) else None
 
     @property
     def running(self) -> list[str]:

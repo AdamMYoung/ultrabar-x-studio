@@ -62,42 +62,47 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/BindingsPage.qml" line="59"/>
+        <location filename="../qml/BindingsPage.qml" line="60"/>
+        <source>%1  →  %2 (reconnect needed)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/BindingsPage.qml" line="61"/>
         <source>%1  →  %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/BindingsPage.qml" line="72"/>
+        <location filename="../qml/BindingsPage.qml" line="74"/>
         <source>Choose a control</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/BindingsPage.qml" line="79"/>
+        <location filename="../qml/BindingsPage.qml" line="81"/>
         <source>Action</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/BindingsPage.qml" line="86"/>
+        <location filename="../qml/BindingsPage.qml" line="88"/>
         <source>key=value key2=value2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/BindingsPage.qml" line="87"/>
+        <location filename="../qml/BindingsPage.qml" line="89"/>
         <source>Parameters</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/BindingsPage.qml" line="108"/>
+        <location filename="../qml/BindingsPage.qml" line="110"/>
         <source>Save</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/BindingsPage.qml" line="113"/>
+        <location filename="../qml/BindingsPage.qml" line="115"/>
         <source>Test</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/BindingsPage.qml" line="118"/>
+        <location filename="../qml/BindingsPage.qml" line="120"/>
         <source>Remove</source>
         <translation type="unfinished"></translation>
     </message>
@@ -144,6 +149,71 @@
     </message>
 </context>
 <context>
+    <name>IntegrationsPage</name>
+    <message>
+        <location filename="../qml/IntegrationsPage.qml" line="30"/>
+        <source>Integrations</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/IntegrationsPage.qml" line="42"/>
+        <source>%1  ·  %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/IntegrationsPage.qml" line="76"/>
+        <source>Reconnect</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/IntegrationsPage.qml" line="76"/>
+        <source>Save and test</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/IntegrationsPage.qml" line="80"/>
+        <source>Disconnect anyway</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/IntegrationsPage.qml" line="80"/>
+        <source>Disconnect</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/IntegrationsPage.qml" line="92"/>
+        <source>Scenes or bindings listed below will stop working.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/IntegrationsPage.qml" line="97"/>
+        <source>Used by</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/IntegrationsPage.qml" line="102"/>
+        <source>Nothing yet</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/IntegrationsPage.qml" line="107"/>
+        <source>Allowed to control</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/IntegrationsPage.qml" line="109"/>
+        <location filename="../qml/IntegrationsPage.qml" line="109"/>
+        <location filename="../qml/IntegrationsPage.qml" line="110"/>
+        <source>Search</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/IntegrationsPage.qml" line="120"/>
+        <source>%1 (%2)</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>Main</name>
     <message>
         <location filename="../qml/Main.qml" line="10"/>
@@ -151,33 +221,33 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="94"/>
-        <location filename="../qml/Main.qml" line="101"/>
+        <location filename="../qml/Main.qml" line="96"/>
+        <location filename="../qml/Main.qml" line="103"/>
         <source>Scene</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="107"/>
+        <location filename="../qml/Main.qml" line="109"/>
         <source>High contrast</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="112"/>
+        <location filename="../qml/Main.qml" line="114"/>
         <source>Search  Ctrl+K</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="125"/>
+        <location filename="../qml/Main.qml" line="127"/>
         <source>Previewing a scene. It will revert on its own.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="126"/>
+        <location filename="../qml/Main.qml" line="128"/>
         <source>Keep</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="127"/>
+        <location filename="../qml/Main.qml" line="129"/>
         <source>Revert</source>
         <translation type="unfinished"></translation>
     </message>
@@ -236,82 +306,87 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/ScenesPage.qml" line="37"/>
+        <location filename="../qml/ScenesPage.qml" line="38"/>
+        <source>%1 (reconnect needed)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/ScenesPage.qml" line="43"/>
         <source>manual only</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/ScenesPage.qml" line="37"/>
+        <location filename="../qml/ScenesPage.qml" line="43"/>
         <source>  · hold %1 min</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/ScenesPage.qml" line="38"/>
+        <location filename="../qml/ScenesPage.qml" line="44"/>
         <source>Up</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/ScenesPage.qml" line="38"/>
+        <location filename="../qml/ScenesPage.qml" line="44"/>
         <source>Raise priority of %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/ScenesPage.qml" line="39"/>
+        <location filename="../qml/ScenesPage.qml" line="45"/>
         <source>Down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/ScenesPage.qml" line="39"/>
+        <location filename="../qml/ScenesPage.qml" line="45"/>
         <source>Lower priority of %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/ScenesPage.qml" line="40"/>
+        <location filename="../qml/ScenesPage.qml" line="46"/>
         <source>Preview</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/ScenesPage.qml" line="41"/>
+        <location filename="../qml/ScenesPage.qml" line="47"/>
         <source>Copy</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/ScenesPage.qml" line="42"/>
+        <location filename="../qml/ScenesPage.qml" line="48"/>
         <source>Delete</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/ScenesPage.qml" line="51"/>
+        <location filename="../qml/ScenesPage.qml" line="57"/>
         <source>%1: Overridden</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/ScenesPage.qml" line="51"/>
+        <location filename="../qml/ScenesPage.qml" line="57"/>
         <source>%1: Inherited</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/ScenesPage.qml" line="60"/>
+        <location filename="../qml/ScenesPage.qml" line="66"/>
         <source>Trigger simulator</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/ScenesPage.qml" line="62"/>
+        <location filename="../qml/ScenesPage.qml" line="68"/>
         <source>Trigger kind</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/ScenesPage.qml" line="63"/>
+        <location filename="../qml/ScenesPage.qml" line="69"/>
         <source>value</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/ScenesPage.qml" line="63"/>
+        <location filename="../qml/ScenesPage.qml" line="69"/>
         <source>Trigger value</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/ScenesPage.qml" line="64"/>
+        <location filename="../qml/ScenesPage.qml" line="70"/>
         <source>Simulate</source>
         <translation type="unfinished"></translation>
     </message>
@@ -319,139 +394,182 @@
 <context>
     <name>StudioViewModel</name>
     <message>
-        <location filename="../viewmodel.py" line="56"/>
-        <location filename="../viewmodel.py" line="507"/>
+        <location filename="../viewmodel.py" line="70"/>
+        <location filename="../viewmodel.py" line="644"/>
+        <location filename="../viewmodel.py" line="665"/>
         <source>Not connected</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="123"/>
+        <location filename="../viewmodel.py" line="139"/>
         <source>Base</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="204"/>
+        <location filename="../viewmodel.py" line="244"/>
+        <source>Not in this build</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../viewmodel.py" line="281"/>
         <source>Go to {}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="208"/>
+        <location filename="../viewmodel.py" line="285"/>
         <source>Scene: {}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="257"/>
+        <location filename="../viewmodel.py" line="334"/>
         <source>Could not switch scene: {}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="285"/>
+        <location filename="../viewmodel.py" line="362"/>
         <source>{} copy</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="292"/>
+        <location filename="../viewmodel.py" line="369"/>
         <source>New scene</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="317"/>
+        <location filename="../viewmodel.py" line="394"/>
         <source>Development checkout: update it with git.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="319"/>
+        <location filename="../viewmodel.py" line="396"/>
         <source>Checking...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="323"/>
+        <location filename="../viewmodel.py" line="400"/>
         <source>Could not check: {}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="325"/>
+        <location filename="../viewmodel.py" line="402"/>
         <source>You are up to date.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="327"/>
-        <location filename="../viewmodel.py" line="493"/>
+        <location filename="../viewmodel.py" line="404"/>
+        <location filename="../viewmodel.py" line="651"/>
         <source>{} is available.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="368"/>
+        <location filename="../viewmodel.py" line="445"/>
+        <location filename="../viewmodel.py" line="525"/>
         <source>Could not save: {}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="370"/>
+        <location filename="../viewmodel.py" line="447"/>
         <source>Saved.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="377"/>
+        <location filename="../viewmodel.py" line="454"/>
         <source>Removed.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="393"/>
+        <location filename="../viewmodel.py" line="470"/>
         <source>Press or turn a control on the device...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="407"/>
+        <location filename="../viewmodel.py" line="484"/>
         <source>Nothing was pressed. Pick a control from the list.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="409"/>
+        <location filename="../viewmodel.py" line="486"/>
         <source>That control is not in the list.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="411"/>
+        <location filename="../viewmodel.py" line="488"/>
         <source>Control selected.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="425"/>
+        <location filename="../viewmodel.py" line="502"/>
+        <location filename="../viewmodel.py" line="531"/>
         <source>Test failed: {}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="427"/>
+        <location filename="../viewmodel.py" line="504"/>
         <source>Test ran.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="441"/>
+        <location filename="../viewmodel.py" line="527"/>
+        <source>Testing...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../viewmodel.py" line="531"/>
+        <source>Connected.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../viewmodel.py" line="543"/>
+        <source>Disconnected.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../viewmodel.py" line="559"/>
+        <source>Search failed: {}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../viewmodel.py" line="592"/>
         <source>Failed: {}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="443"/>
+        <location filename="../viewmodel.py" line="594"/>
         <source>Ran {}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="456"/>
+        <location filename="../viewmodel.py" line="607"/>
         <source>No devices found</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="461"/>
+        <location filename="../viewmodel.py" line="612"/>
         <source>Could not connect: {}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="469"/>
+        <location filename="../viewmodel.py" line="620"/>
         <source>Could not disconnect: {}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../viewmodel.py" line="501"/>
+        <location filename="../viewmodel.py" line="641"/>
+        <source>Needs attention</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../viewmodel.py" line="643"/>
+        <source>Connected</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../viewmodel.py" line="644"/>
+        <source>Connecting</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../viewmodel.py" line="659"/>
         <source>Connected to {}</source>
         <translation type="unfinished"></translation>
     </message>

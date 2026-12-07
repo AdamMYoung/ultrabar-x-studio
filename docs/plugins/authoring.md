@@ -68,3 +68,7 @@ Each plugin's `start` is bounded by a timeout (default 10 s); a plugin that hang
 ## Parameter suggestions
 
 An action may define `async def suggest(self, param: str) -> list[str]` to offer values in the Bindings editor. Return an empty list for parameters you have no suggestions for. Failures are logged and treated as no suggestions. `ParamSpec.choices` take precedence.
+
+## Integrations
+
+To appear on the Integrations page, a plugin implements the `Integration` protocol from `domain.ports`: `setup_fields`, `integration_status`, `configure_fields`, `test_connection`, `disconnect_service`, `resources`, `allowed` and `set_allowed`. Set `needs_attention` only when the user has to act.

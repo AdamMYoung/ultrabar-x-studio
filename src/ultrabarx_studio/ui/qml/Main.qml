@@ -32,6 +32,8 @@ ApplicationWindow {
             Shortcut { sequence: "Ctrl+" + (index + 1); onActivated: window.page = index }
         }
     }
+    // Integration health changes on its own; re-read it now and then.
+    Timer { interval: 3000; running: true; repeat: true; onTriggered: studio.refreshIntegrations() }
     CommandBar {
         id: commandBar
         onChosen: (kind, id) => {
@@ -138,6 +140,7 @@ ApplicationWindow {
             ActionsPage {}
             BindingsPage {}
             ScenesPage {}
+            IntegrationsPage {}
             PluginsPage {}
             UpdatesPage {}
         }

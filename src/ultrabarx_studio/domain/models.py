@@ -198,3 +198,22 @@ def controls_for(kind: ModuleKind) -> dict[str, tuple[InputKind, ...]]:
     if capabilities.has_knob:
         controls["knob"] = _KNOB_GESTURES
     return controls
+
+
+@dataclass(frozen=True, slots=True)
+class IntegrationStatus:
+    """Health of a connection to an outside service."""
+
+    configured: bool = False
+    connected: bool = False
+    needs_attention: bool = False
+    """The user must act (for example the token was rejected); retrying will not help."""
+    message: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class Resource:
+    """Something an integration can control, offered for the allow-list."""
+
+    id: str
+    name: str

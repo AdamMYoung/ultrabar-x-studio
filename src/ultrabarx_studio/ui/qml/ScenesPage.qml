@@ -33,7 +33,13 @@ Item {
                     anchors.fill: parent
                     anchors.margins: 12
                     RowLayout {
-                        Text { text: modelData.name; color: Theme.text; font.pixelSize: 16; Layout.fillWidth: true }
+                        Text {
+                            text: studio.attentionScenes.indexOf(modelData.name) >= 0
+                                  ? qsTr("%1 (reconnect needed)").arg(modelData.name) : modelData.name
+                            color: Theme.text
+                            font.pixelSize: 16
+                            Layout.fillWidth: true
+                        }
                         Text { text: (modelData.triggers || qsTr("manual only")) + (modelData.hold > 0 ? qsTr("  · hold %1 min").arg(modelData.hold) : ""); color: Theme.textMuted }
                         Button { text: qsTr("Up"); onClicked: studio.moveScene(modelData.id, -1); Accessible.name: qsTr("Raise priority of %1").arg(modelData.name) }
                         Button { text: qsTr("Down"); onClicked: studio.moveScene(modelData.id, 1); Accessible.name: qsTr("Lower priority of %1").arg(modelData.name) }

@@ -61,6 +61,7 @@ class StateStream:
         self.states: dict[str, str] = {}
         self.connected = False
         self.error = ""
+        self.auth_rejected = False
         self._task: asyncio.Task[None] | None = None
 
     def start(self) -> None:
@@ -85,6 +86,7 @@ class StateStream:
                 attempt = 0
             except AuthRejectedError as exc:
                 self.error = str(exc)
+                self.auth_rejected = True
                 self.connected = False
                 return
             except (OSError, websockets.WebSocketException, ValueError) as exc:

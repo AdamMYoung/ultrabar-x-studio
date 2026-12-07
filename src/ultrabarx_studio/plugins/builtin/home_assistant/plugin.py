@@ -6,7 +6,7 @@ import asyncio
 from typing import Any
 
 from ultrabarx_studio.domain.errors import ActionError
-from ultrabarx_studio.domain.models import ParamSpec
+from ultrabarx_studio.domain.models import IntegrationStatus, ParamSpec, Resource
 from ultrabarx_studio.plugins.api import Capability, Plugin, PluginContext, PluginManifest
 from ultrabarx_studio.plugins.builtin.home_assistant.client import (
     Entity,
@@ -110,6 +110,11 @@ class HomeAssistantPlugin(Plugin):
         capabilities=frozenset({Capability.ACTIONS, Capability.NETWORK_LAN, Capability.SECRETS}),
     )
 
+    setup_fields = (
+        ParamSpec("url", "Address", help="For example http://homeassistant.local:8123"),
+        ParamSpec("token", "Long-lived access token", secret=True),
+    )
+
     def __init__(self) -> None:
         """Create an unconfigured plugin."""
         self._ctx: PluginContext | None = None
@@ -171,6 +176,44 @@ class HomeAssistantPlugin(Plugin):
             "error": stream.error if stream else "",
             "entities": len(stream.states) if stream else 0,
         }
+
+    def integration_status(self) -> IntegrationStatus:
+        """Health in the shape every integration shares."""
+        stream = self._stream
+        return IntegrationStatus(
+            configured=self._configuration() is not None,
+            connected=bool(stream and stream.connected),
+            needs_attention=bool(stream and stream.auth_rejected),
+            message=stream.error if stream else "",
+        )
+
+    def configure_fields(self, values: dict[str, str]) -> None:
+        """Save address and token from the setup form."""
+        url, token = values.get("url", "").strip(), values.get("token", "").strip()
+        if not url.startswith(("http://", "https://")) or not token:
+            raise ActionError("Enter an http(s) address and an access token.")
+        self.configure(url, token)
+
+    async def test_connection(self) -> str:
+        """Ask Home Assistant for its entities."""
+        try:
+            await self.client().entities()
+        except Exception as exc:
+            return str(exc) or type(exc).__name__
+        return ""
+
+    def disconnect_service(self) -> None:
+        """Remove the saved address and token."""
+        if self._ctx is None:
+            raise ActionError("Home Assistant plugin has not been started.")
+        self._ctx.settings.set("url", "")
+        self._ctx.secrets.delete(_TOKEN_KEY)
+        self._client = None
+        self._start_stream(restart=True)
+
+    async def resources(self, query: str = "") -> list[Resource]:
+        """Entities offered for the allow-list."""
+        return [Resource(e.entity_id, e.name) for e in await self.search_entities(query)]
 
     def states(self) -> dict[str, str]:
         """Latest known entity states (empty until connected)."""

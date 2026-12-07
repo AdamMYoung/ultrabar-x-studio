@@ -13,6 +13,7 @@ from PySide6.QtCore import QT_TRANSLATE_NOOP, Property, QObject, Signal, Slot
 
 from ultrabarx_studio import __version__
 from ultrabarx_studio.app import Studio
+from ultrabarx_studio.application.integration_usage import usage_of
 from ultrabarx_studio.domain.events import (
     DeviceConnected,
     DeviceDisconnected,
@@ -26,15 +27,28 @@ from ultrabarx_studio.domain.models import (
     InputEvent,
     InputKind,
     InstallChannel,
+    IntegrationStatus,
     Module,
     controls_for,
 )
 from ultrabarx_studio.domain.scenes import LAYER_FIELDS, Scene
 from ultrabarx_studio.ui.params import parse_params
 
+PLANNED = ("Philips Hue", "Sonos", "Spotify", "OBS Studio")
+"""Services Studio does not support yet; listed so nobody assumes it does."""
+
 PAGES = tuple(
     QT_TRANSLATE_NOOP("StudioViewModel", name)
-    for name in ("Device", "Metrics", "Actions", "Bindings", "Scenes", "Plugins", "Updates")
+    for name in (
+        "Device",
+        "Metrics",
+        "Actions",
+        "Bindings",
+        "Scenes",
+        "Integrations",
+        "Plugins",
+        "Updates",
+    )
 )
 """Page names in navigation order; Main.qml reads them from here."""
 
@@ -62,6 +76,8 @@ class StudioViewModel(QObject):
         self._simulation = ""
         self._binding_status = ""
         self._captured = -1
+        self._integration_status = ""
+        self._resources: list[dict[str, Any]] = []
         self._capturing = False
         self._suggestions: dict[str, list[str]] = {}
         self._kinds: dict[str, Module] = {}
@@ -191,6 +207,67 @@ class StudioViewModel(QObject):
     def capturing(self) -> bool:
         """True while waiting for the user to press or turn something."""
         return self._capturing
+
+    @Property("QVariantList", notify=changed)  # type: ignore[arg-type]
+    def integrations(self) -> list[dict[str, Any]]:
+        """Catalogue: running integrations with health and usage, then unsupported services."""
+        rows = []
+        for status in self._studio.plugins.statuses():
+            integration = self._studio.plugins.integration(status.id)
+            if integration is None:
+                continue
+            health = integration.integration_status()
+            usage = usage_of(status.id, self._studio.scenes, self._studio.controls)
+            rows.append(
+                {
+                    "id": status.id,
+                    "name": status.name,
+                    "available": True,
+                    "state": self._state_text(health),
+                    "attention": health.needs_attention,
+                    "configured": health.configured,
+                    "message": health.message,
+                    "fields": [
+                        {"name": f.name, "label": f.label, "secret": f.secret, "help": f.help}
+                        for f in integration.setup_fields
+                    ],
+                    "usedByScenes": list(usage.scenes),
+                    "usedByBindings": list(usage.bindings),
+                    "allowed": sorted(integration.allowed()),
+                }
+            )
+        rows += [
+            {
+                "id": "",
+                "name": name,
+                "available": False,
+                "state": self.tr("Not in this build"),
+                "attention": False,
+            }
+            for name in PLANNED
+        ]
+        return rows
+
+    @Property("QVariantList", notify=changed)  # type: ignore[arg-type]
+    def attentionActions(self) -> list[str]:
+        """Ids of actions whose integration needs the user to reconnect."""
+        broken = [r["id"] for r in self.integrations if r["attention"]]
+        return [a["id"] for a in self._actions if a["id"].split(".")[0] in broken]
+
+    @Property("QVariantList", notify=changed)  # type: ignore[arg-type]
+    def attentionScenes(self) -> list[str]:
+        """Names of scenes that depend on an integration needing attention."""
+        return [n for r in self.integrations if r["attention"] for n in r["usedByScenes"]]
+
+    @Property(str, notify=changed)  # type: ignore[arg-type]
+    def integrationStatus(self) -> str:
+        """Outcome of the last integration step."""
+        return self._integration_status
+
+    @Property("QVariantList", notify=changed)  # type: ignore[arg-type]
+    def resources(self) -> list[dict[str, Any]]:
+        """Search results for the allow-list as ``{id, name, allowed}``."""
+        return self._resources
 
     @Property(bool, notify=changed)  # type: ignore[arg-type]
     def previewing(self) -> bool:
@@ -427,6 +504,80 @@ class StudioViewModel(QObject):
             self._binding_status = self.tr("Test ran.")
         self.changed.emit()
 
+    @Slot()
+    def refreshIntegrations(self) -> None:
+        """Re-read integration health (it changes on its own)."""
+        self.changed.emit()
+
+    @Slot(str, "QVariantMap")
+    def connectIntegration(self, plugin_id: str, values: dict[str, Any]) -> None:
+        """Save the setup form and test the connection."""
+        self._spawn(self.connect_integration(plugin_id, values))
+
+    async def connect_integration(self, plugin_id: str, values: dict[str, Any]) -> None:
+        """Awaitable form of :meth:`connectIntegration`."""
+        integration = self._studio.plugins.integration(plugin_id)
+        if integration is None:
+            return
+        try:
+            integration.configure_fields({k: str(v) for k, v in values.items()})
+        except Exception as exc:
+            self._integration_status = self.tr("Could not save: {}").format(exc)
+        else:
+            self._integration_status = self.tr("Testing...")
+            self.changed.emit()
+            problem = await integration.test_connection()
+            self._integration_status = (
+                self.tr("Test failed: {}").format(problem) if problem else self.tr("Connected.")
+            )
+        self.changed.emit()
+
+    @Slot(str)
+    def disconnectIntegration(self, plugin_id: str) -> None:
+        """Forget an integration's credentials."""
+        integration = self._studio.plugins.integration(plugin_id)
+        if integration is None:
+            return
+        integration.disconnect_service()
+        self._resources = []
+        self._integration_status = self.tr("Disconnected.")
+        self.changed.emit()
+
+    @Slot(str, str)
+    def searchResources(self, plugin_id: str, query: str) -> None:
+        """Look up things that can be allowed."""
+        self._spawn(self.search_resources(plugin_id, query))
+
+    async def search_resources(self, plugin_id: str, query: str) -> None:
+        """Awaitable form of :meth:`searchResources`."""
+        integration = self._studio.plugins.integration(plugin_id)
+        if integration is None:
+            return
+        try:
+            found = await integration.resources(query)
+        except Exception as exc:
+            self._integration_status = self.tr("Search failed: {}").format(exc)
+            self._resources = []
+        else:
+            allowed = integration.allowed()
+            self._resources = [
+                {"id": r.id, "name": r.name, "allowed": r.id in allowed} for r in found
+            ]
+        self.changed.emit()
+
+    @Slot(str, str, bool)
+    def allowResource(self, plugin_id: str, resource_id: str, allowed: bool) -> None:
+        """Add or remove one thing on the allow-list."""
+        integration = self._studio.plugins.integration(plugin_id)
+        if integration is None:
+            return
+        current = integration.allowed()
+        integration.set_allowed(current | {resource_id} if allowed else current - {resource_id})
+        self._resources = [
+            {**r, "allowed": allowed} if r["id"] == resource_id else r for r in self._resources
+        ]
+        self.changed.emit()
+
     @Slot(str, str)
     def runAction(self, action_id: str, params_text: str) -> None:
         """Run an action with ``key=value`` parameters typed by the user."""
@@ -485,6 +636,13 @@ class StudioViewModel(QObject):
         self.changed.emit()
 
     # --- event handlers -----------------------------------------------------------------------
+    def _state_text(self, health: IntegrationStatus) -> str:
+        if health.needs_attention:
+            return self.tr("Needs attention")
+        if health.connected:
+            return self.tr("Connected")
+        return self.tr("Connecting") if health.configured else self.tr("Not connected")
+
     def _set_status(self, text: str) -> None:
         self._status = text
         self.changed.emit()

@@ -61,8 +61,8 @@ def test_every_built_in_parameter_starts_usable(forms, studio):
     for action in studio.action_registry.all():
         for row in forms.fields(action.id, ""):
             assert row["label"] != row["name"], action.id
-    assert one(forms, "pc.set_volume")["value"] == "50"
-    assert one(forms, "pc.volume_up")["value"] == "5"
+    assert [f["value"] for f in forms.fields("pc.set_volume", "")] == ["50", "default"]
+    assert [f["value"] for f in forms.fields("pc.volume_up", "")] == ["5", "default"]
     assert one(forms, "pc.delay")["value"] == "1"
     url = one(forms, "pc.open_url")
     assert url["labels"][0] == "YouTube" and url["other"]
@@ -137,7 +137,7 @@ async def test_forms_on_the_pages_save_what_is_picked(studio, qtbot):
             QApplication.processEvents()
         picker.setProperty("currentIndex", ids.index("pc.set_volume"))
         QApplication.processEvents()
-        assert parse_params(form.text()) == {"percent": "50"}
+        assert parse_params(form.text()) == {"percent": "50", "device": "default"}
         picker.setProperty("currentIndex", ids.index("pc.launch_program"))
         QApplication.processEvents()
         await forms.load("pc.launch_program")

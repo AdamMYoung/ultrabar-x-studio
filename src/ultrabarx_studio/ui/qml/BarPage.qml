@@ -315,24 +315,61 @@ Item {
                     ComboBox {
                         id: dialJob
                         objectName: "dialJob"
-                        readonly property var modes: ["", "volume", "scenes"]
+                        readonly property var jobs: page.item.jobs || []
                         Layout.fillWidth: true
-                        model: [qsTr("Does nothing"), qsTr("Changes the PC volume"), qsTr("Switches scenes")]
-                        currentIndex: modes.indexOf(page.item.dial)
+                        model: jobs.map(j => j.name)
+                        currentIndex: jobs.findIndex(j => j.id === page.item.dial)
                         displayText: page.item.dial === "custom" ? qsTr("Your own actions") : currentText
                         Accessible.name: qsTr("What the dial does")
-                        onActivated: index => barModel.setDial(modes[index], page.item.step || 5)
+                        onActivated: index => barModel.setDial(jobs[index].id, page.item.step || 5)
+                    }
+                    // Which output, microphone or light the dial acts on.
+                    ColumnLayout {
+                        id: dialTargets
+                        Layout.fillHeight: false
+                        visible: (page.item.targetParam || "") !== ""
+                        Layout.fillWidth: true
+                        property int revision: 0
+                        readonly property string wanted: page.item.targetAction || ""
+                        readonly property var field: {
+                            revision
+                            if (!wanted) return null
+                            return forms.fields(wanted, "").find(f => f.name === page.item.targetParam) || null
+                        }
+                        readonly property bool listed: field !== null && field.type === "list"
+                        onWantedChanged: if (wanted) forms.request(wanted)
+                        Connections {
+                            target: forms
+                            function onSuggested(id) { dialTargets.revision++ }
+                        }
+                        ComboBox {
+                            objectName: "dialTarget"
+                            visible: dialTargets.listed
+                            Layout.fillWidth: true
+                            model: dialTargets.listed ? dialTargets.field.labels : []
+                            currentIndex: dialTargets.listed ? dialTargets.field.options.indexOf(page.item.target) : -1
+                            displayText: currentIndex >= 0 ? currentText : qsTr("Choose")
+                            Accessible.name: qsTr("What the dial acts on")
+                            onActivated: index => barModel.setDial(page.item.dial, page.item.step, dialTargets.field.options[index])
+                        }
+                        UText {
+                            visible: page.item.targetParam === "entity_id" && !dialTargets.listed
+                            Layout.fillWidth: true
+                            wrapMode: Text.Wrap
+                            role: "muted"
+                            text: qsTr("Allow a light on the Integrations page first.")
+                        }
                     }
                     RowLayout {
-                        visible: page.item.dial === "volume"
+                        visible: (page.item.targetParam || "") !== ""
                         UText { role: "muted"; text: qsTr("Each click changes by") }
                         ComboBox {
                             objectName: "dialStep"
-                            readonly property var steps: [1, 2, 5, 10]
+                            readonly property var steps: [1, 2, 5, 10, 20]
                             model: steps.map(s => qsTr("%1%").arg(s))
                             currentIndex: steps.indexOf(page.item.step)
-                            Accessible.name: qsTr("Volume step")
-                            onActivated: index => barModel.setDial("volume", steps[index])
+                            Accessible.name: qsTr("Step size")
+                            onActivated: index => barModel.setDial(page.item.dial, steps[index], page.item.target)
                         }
                     }
                     UText {

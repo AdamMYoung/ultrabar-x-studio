@@ -42,11 +42,44 @@ from ultrabarx_studio.ui.params import parse_params
 LOG_LENGTH = 20
 
 
-DIAL_PAIRS = {
-    "volume": ("pc.volume_up", "pc.volume_down"),
-    "scenes": ("scene.next", "scene.previous"),
+DIAL_JOBS = {
+    "volume": ("pc.volume_up", "pc.volume_down", "device"),
+    "microphone": ("pc.mic_volume_up", "pc.mic_volume_down", "device"),
+    "brightness": ("home_assistant.adjust_level", "home_assistant.adjust_level", "entity_id"),
+    "scenes": ("scene.next", "scene.previous", ""),
 }
-"""Ready-made jobs for a dial: ``(clockwise, anticlockwise)``."""
+"""Ready-made jobs for a dial: clockwise action, anticlockwise action, what it needs to act on."""
+
+
+def dial_requests(mode: str, step: int, target: str) -> tuple[ActionRequest, ActionRequest]:
+    """The clockwise and anticlockwise requests of a ready-made job."""
+    cw, ccw, _ = DIAL_JOBS[mode]
+    if mode == "brightness":
+        return (
+            ActionRequest(cw, {"entity_id": target, "step": str(step)}),
+            ActionRequest(ccw, {"entity_id": target, "step": str(-step)}),
+        )
+    params = {"step": str(step)} if mode != "scenes" else {}
+    if mode != "scenes" and target not in ("", "default"):
+        params["device"] = target
+    return ActionRequest(cw, dict(params)), ActionRequest(ccw, dict(params))
+
+
+def dial_mode(cw: ActionRequest | None, ccw: ActionRequest | None) -> str:
+    """Which job two bindings make up: a :data:`DIAL_JOBS` key, ``""`` or ``custom``."""
+    if cw is None or ccw is None:
+        return "" if cw is ccw else "custom"
+    for mode, (up, down, needs) in DIAL_JOBS.items():
+        if (cw.action_id, ccw.action_id) != (up, down):
+            continue
+        step = cw.params.get("step", "5")
+        if not step.isdecimal() and needs:
+            break
+        expected = dial_requests(mode, int(step) if needs else 0, cw.params.get(needs, ""))
+        if mode != "scenes" and expected[1].params != ccw.params:
+            break  # the two directions differ: the user's own setup
+        return mode
+    return "custom"
 
 
 class BarViewModel(QObject):
@@ -78,6 +111,7 @@ class BarViewModel(QObject):
         self._activity: list[dict[str, Any]] = []
         self._selection: tuple[str, str, int] = ("", "", 0)  # kind, module serial, index
         self._error = ""
+        self._pending_dial = ""
         self._shown: tuple[Any, Any] = (None, None)
         self._now = now
         self._minute = QTimer(self)
@@ -241,14 +275,7 @@ class BarViewModel(QObject):
         module = next((m for m in self._modules if m.serial == serial), None)
         name = module_name(module.kind) if module else serial
         if kind == "knob":
-            cw, _ = self._turns(serial)
-            step = (cw.params.get("step") if cw else None) or "5"
-            return {
-                **row,
-                "title": self.tr("{} dial").format(name),
-                "dial": self._dial_mode(serial),
-                "step": int(step) if step.isdecimal() else 5,
-            }
+            return {**row, "title": self.tr("{} dial").format(name), **self._dial_row(serial)}
         request = self._request_for(layer, serial, f"key{index + 1}")
         if module is not None and module.kind is ModuleKind.DOT_KEY:
             dot = (self.tr("tall key"), self.tr("bottom key"), self.tr("top key"))
@@ -268,6 +295,7 @@ class BarViewModel(QObject):
     def select(self, kind: str, serial: str, index: int) -> None:
         """Choose a ``slot``, ``key`` or ``knob`` to edit."""
         self._selection, self._error = (kind, serial, index), ""
+        self._pending_dial = ""
         self.refresh()
 
     @Slot(str)
@@ -353,21 +381,46 @@ class BarViewModel(QObject):
         return cw, ccw
 
     def _dial_mode(self, serial: str) -> str:
-        """``volume``, ``scenes``, ``""`` (nothing) or ``custom``."""
-        cw, ccw = self._turns(serial)
-        if cw is None and ccw is None:
-            return ""
-        ids = (cw.action_id if cw else "", ccw.action_id if ccw else "")
-        for mode, pair in DIAL_PAIRS.items():
-            if ids == pair:
-                return mode
-        return "custom"
+        return dial_mode(*self._turns(serial))
+
+    def _dial_jobs(self) -> list[str]:
+        """The jobs whose actions are available."""
+        available = {a.id for a in self._studio.action_registry.all()}
+        return [m for m, (up, down, _) in DIAL_JOBS.items() if {up, down} <= available]
+
+    def _dial_row(self, serial: str) -> dict[str, Any]:
+        names = {
+            "volume": self.tr("Changes the PC volume"),
+            "microphone": self.tr("Changes the microphone level"),
+            "brightness": self.tr("Dims a light"),
+            "scenes": self.tr("Switches scenes"),
+        }
+        cw, _ = self._turns(serial)
+        mode = self._pending_dial or self._dial_mode(serial)
+        needs = DIAL_JOBS[mode][2] if mode in DIAL_JOBS else ""
+        saved = cw.params if cw and not self._pending_dial else {}
+        step = saved.get("step", "")
+        return {
+            "dial": mode,
+            "jobs": [{"id": "", "name": self.tr("Does nothing")}]
+            + [{"id": m, "name": names[m]} for m in self._dial_jobs()],
+            "step": int(step) if step.isdecimal() else 5,
+            "targetParam": needs,
+            "targetAction": DIAL_JOBS[mode][0] if needs else "",
+            "target": saved.get(needs, "default" if needs == "device" else ""),
+        }
 
     @Slot(str, int)
-    def setDial(self, mode: str, step: int) -> None:
+    @Slot(str, int, str)
+    def setDial(self, mode: str, step: int, target: str = "") -> None:
         """Give the selected dial a job, binding both directions (``""`` clears them)."""
         kind, serial, _ = self._selection
-        if kind != "knob" or (mode and mode not in DIAL_PAIRS):
+        if kind != "knob" or (mode and mode not in DIAL_JOBS):
+            return
+        self._pending_dial = ""
+        if mode and DIAL_JOBS[mode][2] == "entity_id" and not target:
+            self._pending_dial = mode  # nothing to bind until a light is picked
+            self.refresh()
             return
 
         def apply() -> None:
@@ -378,8 +431,7 @@ class BarViewModel(QObject):
                 for event in events:
                     self._studio.controls.unbind(event)
                 return
-            params = {"step": str(step)} if mode == "volume" else {}
-            requests = [ActionRequest(action, dict(params)) for action in DIAL_PAIRS[mode]]
+            requests = dial_requests(mode, step, target)
             for request in requests:  # check both before changing either
                 self._studio.action_registry.get(request.action_id)
                 self._studio.action_registry.validate(request)
@@ -394,7 +446,12 @@ class BarViewModel(QObject):
         return next((request for request in found if request is not None), None)
 
     def _dial_text(self, serial: str) -> str:
-        names = {"volume": self.tr("Volume"), "scenes": self.tr("Scenes")}
+        names = {
+            "volume": self.tr("Volume"),
+            "microphone": self.tr("Microphone"),
+            "brightness": self.tr("Brightness"),
+            "scenes": self.tr("Scenes"),
+        }
         return names.get(self._dial_mode(serial)) or self._title(self._turn_request(serial))
 
     def _title(self, request: ActionRequest | None) -> str:

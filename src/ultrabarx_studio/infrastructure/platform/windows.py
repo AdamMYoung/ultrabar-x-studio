@@ -30,14 +30,16 @@ class WindowsPlatform(SubprocessPlatform):
         interface = speakers.Activate(IAudioEndpointVolume._iid_, CLSCTX_ALL, None)
         return cast(interface, POINTER(IAudioEndpointVolume))
 
-    async def set_volume(self, percent: int) -> None:
+    async def set_volume(self, percent: int, device: str = "", *, mic: bool = False) -> None:
         """Set master volume (0-100)."""
+        self._default_only(device, mic, no_mic=True)
         await asyncio.to_thread(
             lambda: self._endpoint().SetMasterVolumeLevelScalar(percent / 100, None)
         )
 
-    async def change_volume(self, step: int) -> None:
+    async def change_volume(self, step: int, device: str = "", *, mic: bool = False) -> None:
         """Step master volume."""
+        self._default_only(device, mic, no_mic=True)
 
         def change() -> None:
             endpoint = self._endpoint()
@@ -46,8 +48,9 @@ class WindowsPlatform(SubprocessPlatform):
 
         await asyncio.to_thread(change)
 
-    async def toggle_mute(self) -> None:
+    async def toggle_mute(self, device: str = "", *, mic: bool = False) -> None:
         """Toggle master mute."""
+        self._default_only(device, mic, no_mic=True)
 
         def toggle() -> None:
             endpoint = self._endpoint()

@@ -13,6 +13,7 @@ from ultrabarx_studio.domain.models import (
     SCENE_ACTIONS,
     ActionRequest,
     InputEvent,
+    InputKind,
     ParamSpec,
 )
 from ultrabarx_studio.domain.ports import ActionHandler, EventBus, SettingsStore
@@ -29,6 +30,9 @@ def binding_key(event: InputEvent) -> str:
 
 def _switches(request: ActionRequest | None) -> bool:
     return request is not None and request.action_id.startswith(SCENE_ACTIONS)
+
+
+TURN_TIMEOUT = 5.0
 
 
 class ActionRegistry:
@@ -105,6 +109,9 @@ class ControlService:
         self._registry = registry
         self._settings = settings
         self._capture: asyncio.Future[InputEvent | None] | None = None
+        self._turning: set[tuple[str, str]] = set()
+        self._waiting: dict[tuple[str, str], InputEvent] = {}
+        self._tasks: set[asyncio.Task[None]] = set()
         self._bus = bus
         self._override: Callable[[InputEvent], ActionRequest | None] = lambda _: None
         bus.subscribe(InputReceived, self._on_input)
@@ -216,6 +223,38 @@ class ControlService:
             self._capture.set_result(received.event)
             return  # the gesture was only meant to pick the control
         event = received.event
+        if event.kind in (InputKind.TURN_CW, InputKind.TURN_CCW):
+            self._turn(event)
+            return
+        await self._handle(event)
+
+    def _turn(self, event: InputEvent) -> None:
+        """Run a dial turn without holding up input; a spin must not build up a backlog.
+
+        While a dial's action is running only its newest turn waits; older ones are dropped.
+        """
+        dial = (event.module_serial, event.control)
+        if dial in self._turning:
+            self._waiting[dial] = event
+            return
+        self._turning.add(dial)
+        # Eager, so a quick action has already happened when this returns.
+        task = asyncio.eager_task_factory(asyncio.get_running_loop(), self._work(dial, event))
+        self._tasks.add(task)
+        task.add_done_callback(self._tasks.discard)
+
+    async def _work(self, dial: tuple[str, str], event: InputEvent | None) -> None:
+        try:
+            while event is not None:
+                try:
+                    await asyncio.wait_for(self._handle(event), TURN_TIMEOUT)
+                except TimeoutError:
+                    _log.error("turn_action_timeout", module=dial[0])
+                event = self._waiting.pop(dial, None)
+        finally:
+            self._turning.discard(dial)
+
+    async def _handle(self, event: InputEvent) -> None:
         request = self.resolve(event)
         if request is None:
             await self._bus.publish(GestureHandled(event))

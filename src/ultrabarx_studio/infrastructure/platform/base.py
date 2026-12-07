@@ -38,15 +38,27 @@ class SubprocessPlatform:
     def _find_applications(self) -> dict[str, str]:
         return {}
 
-    async def set_volume(self, percent: int) -> None:
+    async def audio_devices(self, *, mic: bool = False) -> list[tuple[str, str]]:
+        """Devices cannot be chosen here."""
+        return []
+
+    @staticmethod
+    def _default_only(device: str, mic: bool = False, *, no_mic: bool = False) -> None:
+        """Refuse what this system cannot do rather than change the wrong thing."""
+        if device:
+            raise ActionError("Choosing an audio device is not supported on this system.")
+        if mic and no_mic:
+            raise ActionError("This microphone control is not supported on this system.")
+
+    async def set_volume(self, percent: int, device: str = "", *, mic: bool = False) -> None:
         """Unsupported on this platform."""
         raise ActionError("Volume control is not supported on this platform.")
 
-    async def toggle_mute(self) -> None:
+    async def toggle_mute(self, device: str = "", *, mic: bool = False) -> None:
         """Unsupported on this platform."""
         raise ActionError("Mute is not supported on this platform.")
 
-    async def change_volume(self, step: int) -> None:
+    async def change_volume(self, step: int, device: str = "", *, mic: bool = False) -> None:
         """Unsupported on this platform."""
         raise ActionError("Volume control is not supported on this platform.")
 

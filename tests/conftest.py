@@ -32,6 +32,10 @@ class MemorySecrets:
         self.data.pop((namespace, key), None)
 
 
+def _extra(device, mic):
+    return (*([device] if device else []), *(["mic"] if mic else []))
+
+
 class FakePlatform:
     def __init__(self) -> None:
         self.calls: list[tuple] = []
@@ -42,17 +46,20 @@ class FakePlatform:
     async def launch_program(self, command, args):
         self.calls.append(("launch", command, args))
 
-    async def set_volume(self, percent):
-        self.calls.append(("volume", percent))
+    async def set_volume(self, percent, device="", *, mic=False):
+        self.calls.append(("volume", percent, *_extra(device, mic)))
 
-    async def toggle_mute(self):
-        self.calls.append(("mute",))
+    async def toggle_mute(self, device="", *, mic=False):
+        self.calls.append(("mute", *_extra(device, mic)))
+
+    async def audio_devices(self, *, mic=False):
+        return [("mic1", "Desk mic")] if mic else [("hdmi", "Monitor speakers")]
 
     async def applications(self):
         return [("Editor", "editor --new"), ("Web", "web")]
 
-    async def change_volume(self, step):
-        self.calls.append(("step", step))
+    async def change_volume(self, step, device="", *, mic=False):
+        self.calls.append(("step", step, *_extra(device, mic)))
 
 
 @pytest.fixture

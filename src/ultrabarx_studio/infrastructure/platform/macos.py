@@ -20,17 +20,22 @@ class MacPlatform(SubprocessPlatform):
             for app in folder.glob("*.app")
         }
 
-    async def set_volume(self, percent: int) -> None:
-        """Set output volume."""
-        await self._run("osascript", "-e", f"set volume output volume {int(percent)}")
+    async def set_volume(self, percent: int, device: str = "", *, mic: bool = False) -> None:
+        """Set output or input volume of the default device."""
+        self._default_only(device)
+        which = "input" if mic else "output"
+        await self._run("osascript", "-e", f"set volume {which} volume {int(percent)}")
 
-    async def change_volume(self, step: int) -> None:
-        """Step output volume (macOS keeps it within range)."""
-        current = "(output volume of (get volume settings))"
-        await self._run("osascript", "-e", f"set volume output volume ({current} + {int(step)})")
+    async def change_volume(self, step: int, device: str = "", *, mic: bool = False) -> None:
+        """Step the volume (macOS keeps it within range)."""
+        self._default_only(device)
+        which = "input" if mic else "output"
+        current = f"({which} volume of (get volume settings))"
+        await self._run("osascript", "-e", f"set volume {which} volume ({current} + {int(step)})")
 
-    async def toggle_mute(self) -> None:
-        """Toggle output mute."""
+    async def toggle_mute(self, device: str = "", *, mic: bool = False) -> None:
+        """Toggle output mute; macOS has no input mute."""
+        self._default_only(device, mic, no_mic=True)
         await self._run(
             "osascript",
             "-e",

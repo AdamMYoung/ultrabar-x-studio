@@ -197,7 +197,9 @@ A Core slot holds a metric key or a built-in widget id (`domain/widgets.py`: `cl
 
 ## Dial jobs
 
-Selecting a dial on the Bar page binds both directions at once (`ui/bar.py: DIAL_PAIRS`): PC volume (`pc.volume_up` / `pc.volume_down`) or scenes. `PlatformServices.change_volume` steps the default output within 0-100 %; one dial report is one step.
+Selecting a dial on the Bar page binds both directions at once (`ui/bar.py: DIAL_JOBS`): output volume, microphone level, a Home Assistant light, or scenes. Audio goes through `PlatformServices` (`device` empty for the default, `mic` for input): Linux can choose devices (`pactl`), macOS and Windows use the default only and refuse what they cannot do. Steps stay within 0-100 %.
+
+One dial report is one step. Turns do not hold up other input: while a dial's action runs, only its newest turn waits (`ControlService._turn`), so a spin cannot build a backlog.
 
 ## Action forms
 

@@ -23,6 +23,16 @@ SITES = {
 }
 
 
+DEFAULT_DEVICE = "default"
+OUTPUT = ParamSpec("device", "Output", required=False, kind="choice", default=DEFAULT_DEVICE)
+MICROPHONE = ParamSpec(
+    "device", "Microphone", required=False, kind="choice", default=DEFAULT_DEVICE
+)
+STEP = ParamSpec(
+    "step", "Step (%)", required=False, kind="number", default=str(DEFAULT_STEP), minimum=1
+)
+
+
 class OpenUrl:
     """Open a URL in the default browser."""
 
@@ -77,16 +87,41 @@ class LaunchProgram:
         await self._platform.launch_program(parts[0], parts[1:])
 
 
-class SetVolume:
-    """Set master volume."""
+class _Audio:
+    """An action on an output or, with ``mic``, a microphone."""
 
-    id = "pc.set_volume"
-    title = "Set volume"
-    params = (ParamSpec("percent", "Volume (%)", kind="number", default="50"),)
+    mic = False
 
     def __init__(self, platform: PlatformServices) -> None:
         """Bind to the OS services."""
         self._platform = platform
+        self._names: dict[str, str] = {}
+
+    async def suggest(self, param: str) -> list[str]:
+        """The default device and every device that can be chosen."""
+        if param != "device":
+            return []
+        self._names = dict(await self._platform.audio_devices(mic=self.mic))
+        return [DEFAULT_DEVICE, *self._names]
+
+    def label(self, param: str, value: str) -> str:
+        """A device's name."""
+        if param == "device" and value == DEFAULT_DEVICE:
+            return "System default"
+        return self._names.get(value, value)
+
+    @staticmethod
+    def _device(params: dict[str, str]) -> str:
+        chosen = params.get("device", "")
+        return "" if chosen == DEFAULT_DEVICE else chosen
+
+
+class SetVolume(_Audio):
+    """Set master volume."""
+
+    id = "pc.set_volume"
+    title = "Set volume"
+    params = (ParamSpec("percent", "Volume (%)", kind="number", default="50"), OUTPUT)
 
     async def run(self, params: dict[str, str]) -> None:
         """Set volume to ``params['percent']`` (0-100)."""
@@ -96,27 +131,14 @@ class SetVolume:
             raise ActionError("Volume must be a whole number.") from None
         if not 0 <= percent <= 100:
             raise ActionError("Volume must be between 0 and 100.")
-        await self._platform.set_volume(percent)
+        await self._platform.set_volume(percent, self._device(params))
 
 
-class _StepVolume:
+class _StepVolume(_Audio):
     """Move the volume one step; bind one to each direction of a dial."""
 
-    params = (
-        ParamSpec(
-            "step",
-            "Step (%)",
-            required=False,
-            kind="number",
-            default=str(DEFAULT_STEP),
-            minimum=1,
-        ),
-    )
+    params: tuple[ParamSpec, ...] = (STEP, OUTPUT)
     direction = 1
-
-    def __init__(self, platform: PlatformServices) -> None:
-        """Bind to the OS services."""
-        self._platform = platform
 
     async def run(self, params: dict[str, str]) -> None:
         """Change the volume by ``params['step']`` percent (default 5)."""
@@ -126,7 +148,9 @@ class _StepVolume:
             raise ActionError("The step must be a whole number.") from None
         if not 1 <= step <= 100:
             raise ActionError("The step must be between 1 and 100.")
-        await self._platform.change_volume(self.direction * step)
+        await self._platform.change_volume(
+            self.direction * step, self._device(params), mic=self.mic
+        )
 
 
 class VolumeUp(_StepVolume):
@@ -144,19 +168,42 @@ class VolumeDown(_StepVolume):
     direction = -1
 
 
-class ToggleMute:
+class MicVolumeUp(_StepVolume):
+    """Turn the microphone up."""
+
+    id = "pc.mic_volume_up"
+    title = "Microphone up"
+    params = (STEP, MICROPHONE)
+    mic = True
+
+
+class MicVolumeDown(MicVolumeUp):
+    """Turn the microphone down."""
+
+    id = "pc.mic_volume_down"
+    title = "Microphone down"
+    direction = -1
+
+
+class ToggleMute(_Audio):
     """Toggle master mute."""
 
     id = "pc.toggle_mute"
     title = "Mute / unmute"
-
-    def __init__(self, platform: PlatformServices) -> None:
-        """Bind to the OS services."""
-        self._platform = platform
+    params: tuple[ParamSpec, ...] = (OUTPUT,)
 
     async def run(self, params: dict[str, str]) -> None:
         """Toggle mute."""
-        await self._platform.toggle_mute()
+        await self._platform.toggle_mute(self._device(params), mic=self.mic)
+
+
+class ToggleMicMute(ToggleMute):
+    """Toggle the microphone."""
+
+    id = "pc.toggle_mic_mute"
+    title = "Mute / unmute microphone"
+    params = (MICROPHONE,)
+    mic = True
 
 
 class Delay:
@@ -225,7 +272,8 @@ class PcActionsPlugin(Plugin):
     async def start(self, ctx: PluginContext) -> None:
         """Register every action."""
         handlers: dict[str, Any] = {}
-        for cls in (OpenUrl, LaunchProgram, SetVolume, VolumeUp, VolumeDown, ToggleMute):
+        classes = (OpenUrl, LaunchProgram, SetVolume, VolumeUp, VolumeDown, ToggleMute)
+        for cls in (*classes, MicVolumeUp, MicVolumeDown, ToggleMicMute):
             handler = cls(ctx.platform)
             handlers[handler.id] = handler
         handlers[Delay.id] = Delay()

@@ -140,11 +140,19 @@ class PlatformServices(Protocol):
         """Start a program detached from Studio."""
         ...
 
-    async def set_volume(self, percent: int) -> None:
+    async def audio_devices(self, *, mic: bool = False) -> list[tuple[str, str]]:
+        """Outputs (or microphones) as ``(id, name)``; empty if they cannot be chosen.
+
+        Everywhere below, ``device`` is such an id (empty for the default) and ``mic``
+        picks the microphone instead of the output.
+        """
+        ...
+
+    async def set_volume(self, percent: int, device: str = "", *, mic: bool = False) -> None:
         """Set master volume, 0-100."""
         ...
 
-    async def toggle_mute(self) -> None:
+    async def toggle_mute(self, device: str = "", *, mic: bool = False) -> None:
         """Toggle master mute."""
         ...
 
@@ -152,7 +160,7 @@ class PlatformServices(Protocol):
         """Installed programs as ``(name, command)``, sorted by name; empty if unknown."""
         ...
 
-    async def change_volume(self, step: int) -> None:
+    async def change_volume(self, step: int, device: str = "", *, mic: bool = False) -> None:
         """Raise (positive) or lower master volume by ``step`` percent, staying within 0-100."""
         ...
 

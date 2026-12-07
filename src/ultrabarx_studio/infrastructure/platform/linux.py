@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import configparser
+import json
 import os
 import re
 import shlex
@@ -46,6 +47,14 @@ def desktop_entry(path: Path) -> tuple[str, str] | None:
         return None
 
 
+def _target(device: str, mic: bool) -> tuple[str, str]:
+    """``pactl``'s word for the kind of device, and which one."""
+    if device.startswith("-"):  # would be read as an option
+        raise ActionError("Not an audio device name.")
+    kind = "source" if mic else "sink"
+    return kind, device or f"@DEFAULT_{kind.upper()}@"
+
+
 class LinuxPlatform(SubprocessPlatform):
     """Volume control through ``pactl``; programs from the desktop menu entries."""
 
@@ -61,21 +70,37 @@ class LinuxPlatform(SubprocessPlatform):
                     found.setdefault(*entry)
         return found
 
-    async def set_volume(self, percent: int) -> None:
-        """Set the default sink volume."""
-        await self._run("pactl", "set-sink-volume", "@DEFAULT_SINK@", f"{percent}%")
+    async def audio_devices(self, *, mic: bool = False) -> list[tuple[str, str]]:
+        """What PipeWire/PulseAudio lists, without the monitors of outputs."""
+        kind = "sources" if mic else "sinks"
+        try:
+            listed = json.loads(await self._run("pactl", "--format=json", "list", kind))
+            return [
+                (str(d["name"]), str(d.get("description") or d["name"]))
+                for d in listed
+                if not str(d["name"]).endswith(".monitor")
+            ]
+        except (ActionError, ValueError, KeyError, TypeError):
+            return []
 
-    async def change_volume(self, step: int) -> None:
-        """Step the default sink volume; ``pactl``'s own steps would go past 100 %."""
-        report = await self._run("pactl", "get-sink-volume", "@DEFAULT_SINK@")
+    async def set_volume(self, percent: int, device: str = "", *, mic: bool = False) -> None:
+        """Set a volume, the default output unless told otherwise."""
+        kind, target = _target(device, mic)
+        await self._run("pactl", f"set-{kind}-volume", target, f"{percent}%")
+
+    async def change_volume(self, step: int, device: str = "", *, mic: bool = False) -> None:
+        """Step a volume; ``pactl``'s own steps would go past 100 %."""
+        kind, target = _target(device, mic)
+        report = await self._run("pactl", f"get-{kind}-volume", target)
         found = re.search(r"(\d+)%", report or "")
         if found is None:
             raise ActionError("Could not read the current volume.")
         current = int(found[1])
         if step > 0 and current >= 100:
             return  # already louder than full: turning up must not make it quieter
-        await self.set_volume(max(0, min(100, current + step)))
+        await self.set_volume(max(0, min(100, current + step)), device, mic=mic)
 
-    async def toggle_mute(self) -> None:
-        """Toggle the default sink mute."""
-        await self._run("pactl", "set-sink-mute", "@DEFAULT_SINK@", "toggle")
+    async def toggle_mute(self, device: str = "", *, mic: bool = False) -> None:
+        """Mute or unmute."""
+        kind, target = _target(device, mic)
+        await self._run("pactl", f"set-{kind}-mute", target, "toggle")

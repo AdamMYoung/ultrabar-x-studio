@@ -190,3 +190,7 @@ Module identities are remembered per Core (`module_memory.py`: bus address to se
 ## Slot widgets
 
 A Core slot holds a metric key or a built-in widget id (`domain/widgets.py`: `clock.time`, `clock.datetime`). `ui/clock.py` formats them with the system locale unless Settings forces 12 or 24 hours (`ui.clock_hours`); `BarViewModel` refreshes the preview at each minute boundary. Like readings, they appear only in Studio's preview: nothing is drawn on the Core.
+
+## Scene actions
+
+`application/scene_actions.py` registers `scene.activate`, `scene.next`, `scene.previous` and `scene.base` at start-up (built in, not a plugin). A scene's start actions cannot switch again from within a switch. `ControlService.resolve` decides what a gesture runs: a Base key that switches scenes is only replaced by a scene that gives it another scene action. Actions may offer `label(param, value)` and `describe(params)` so pickers and previews show names.

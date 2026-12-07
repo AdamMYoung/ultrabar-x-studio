@@ -187,3 +187,15 @@ async def test_readings_are_named_and_listed_by_name(studio, bar):
     bar.select("slot", "", 0)
     assert bar.inspector["choiceNames"][1] == "Case bfan/b"
     assert bar.inspector["choices"][-1] == "gpu0.temperature"  # keys are stored
+
+
+async def test_a_scene_cannot_take_over_the_key_that_switches_scenes(studio, bar):
+    bar.select("key", DOT, 0)
+    bar.setAction("scene.next", "")
+    studio.scenes.add(Scene("work", "Work"))
+    await studio.scenes.activate("work")
+    bar.setAction("pc.toggle_mute", "")
+    assert "only give it" in bar.inspector["error"]
+    assert bar.inspector["action"] == "scene.next"
+    bar.setAction("scene.activate", "scene=work")
+    assert bar.inspector["error"] == "" and bar.modules[0]["keys"][0] == "Switch to Work"

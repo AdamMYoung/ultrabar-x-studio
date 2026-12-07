@@ -17,6 +17,7 @@ from ultrabarx_studio.domain.events import (
     ModulesChanged,
 )
 from ultrabarx_studio.domain.models import (
+    SCENE_ACTIONS,
     ActionRequest,
     InputEvent,
     InputKind,
@@ -249,6 +250,19 @@ class BarViewModel(QObject):
                 else:
                     self._studio.controls.bind(event, request)
             else:
+                bound = self._studio.controls.binding_for(_press(serial, f"key{index + 1}"))
+                if (
+                    bound is not None
+                    and request is not None
+                    and bound.action_id.startswith(SCENE_ACTIONS)
+                    and not request.action_id.startswith(SCENE_ACTIONS)
+                ):
+                    raise ValueError(
+                        self.tr(
+                            "This key switches scenes in the Base, so a scene can only give it "
+                            "another scene action."
+                        )
+                    )
                 scenes.set_field("keys", with_key(scenes.effective(), serial, index, request))
 
         self._apply(apply)
@@ -279,7 +293,7 @@ class BarViewModel(QObject):
 
     def _request_for(self, layer: Layer, serial: str, control: str) -> ActionRequest | None:
         event = _press(serial, control)
-        return self._studio.scenes.request_for(event) or self._studio.controls.binding_for(event)
+        return self._studio.controls.resolve(event)
 
     def _turn_request(self, serial: str) -> ActionRequest | None:
         events = (InputEvent(serial, "knob", k) for k in (InputKind.TURN_CW, InputKind.TURN_CCW))
@@ -290,7 +304,7 @@ class BarViewModel(QObject):
         if request is None:
             return ""
         try:
-            return self._studio.action_registry.get(request.action_id).title
+            return self._studio.action_registry.describe(request)
         except Exception:  # its plugin is not loaded
             return request.action_id
 

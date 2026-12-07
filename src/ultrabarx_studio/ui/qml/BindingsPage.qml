@@ -170,23 +170,7 @@ Item {
                     placeholderText: qsTr("key=value key2=value2")
                     Accessible.name: qsTr("Parameters")
                 }
-                Repeater {
-                    model: Object.keys(studio.suggestions)
-                    delegate: RowLayout {
-                        required property string modelData
-                        UText { role: "muted"; text: modelData }
-                        ComboBox {
-                            Layout.fillWidth: true
-                            model: studio.suggestions[modelData] || []
-                            Accessible.name: modelData
-                            onActivated: {
-                                const others = params.text.split(" ").filter(p => p && !p.startsWith(modelData + "="))
-                                others.push(modelData + "=" + currentText)
-                                params.text = others.join(" ")
-                            }
-                        }
-                    }
-                }
+                ParamSuggestions { Layout.fillWidth: true; field: params }
                 RowLayout {
                     Button {
                         objectName: "saveBinding"

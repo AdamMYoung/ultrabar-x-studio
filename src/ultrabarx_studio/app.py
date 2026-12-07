@@ -13,6 +13,7 @@ from ultrabarx_studio.application.device_manager import DeviceManager
 from ultrabarx_studio.application.event_bus import InProcessEventBus
 from ultrabarx_studio.application.metrics_service import MetricRegistry, MetricsService
 from ultrabarx_studio.application.plugin_host import HostServices, PluginHost
+from ultrabarx_studio.application.scene_actions import scene_actions
 from ultrabarx_studio.application.scene_service import SceneService
 from ultrabarx_studio.application.trigger_engine import TriggerEngine
 from ultrabarx_studio.application.update_service import UpdateService
@@ -146,6 +147,8 @@ def build_studio(
     metrics = MetricsService(metric_registry, bus)
     scenes = SceneService(bus, settings, controls.run)
     controls.use_override(scenes.request_for)
+    for handler in scene_actions(scenes):
+        action_registry.register(handler)
     triggers = TriggerEngine(bus, scenes, SystemClock())
     # Front-ends ask for real hardware; the default is the stand-in so nothing touches the
     # network by accident.

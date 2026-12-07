@@ -4,6 +4,9 @@ import QtQuick.Layouts
 
 Item {
     id: page
+    // The pickers must match the selected key, not whatever was chosen last.
+    property string picked: (item.kind === "key" ? item.serial + "/" + item.index + "/" + item.action : "")
+    onPickedChanged: if (picked !== "") studio.loadSuggestions(item.action)
     signal navigate(string key)
     property bool hint: false
     signal hintDismissed()
@@ -303,6 +306,7 @@ Item {
                         currentIndex: studio.actions.findIndex(a => a.id === page.item.action)
                         displayText: currentIndex >= 0 ? currentText : qsTr("Choose an action")
                         Accessible.name: qsTr("Action")
+                        onActivated: studio.loadSuggestions(studio.actions[currentIndex].id)
                     }
                     TextField {
                         id: params
@@ -312,6 +316,7 @@ Item {
                         placeholderText: qsTr("key=value key2=value2")
                         Accessible.name: qsTr("Parameters")
                     }
+                    ParamSuggestions { Layout.fillWidth: true; field: params }
                     RowLayout {
                         Button {
                             objectName: "barSave"

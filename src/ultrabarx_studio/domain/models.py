@@ -121,6 +121,10 @@ class ParamSpec:
     help: str = ""
 
 
+SCENE_ACTIONS = "scene."
+"""Id prefix of the built-in actions that switch scenes."""
+
+
 @dataclass(frozen=True, slots=True)
 class ActionRequest:
     """A request to run a registered action with parameters."""

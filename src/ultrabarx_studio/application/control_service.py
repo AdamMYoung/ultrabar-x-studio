@@ -9,7 +9,12 @@ import structlog
 
 from ultrabarx_studio.domain.errors import ActionError
 from ultrabarx_studio.domain.events import GestureHandled, InputReceived
-from ultrabarx_studio.domain.models import ActionRequest, InputEvent, ParamSpec
+from ultrabarx_studio.domain.models import (
+    SCENE_ACTIONS,
+    ActionRequest,
+    InputEvent,
+    ParamSpec,
+)
 from ultrabarx_studio.domain.ports import ActionHandler, EventBus, SettingsStore
 
 _log = structlog.get_logger(__name__)
@@ -20,6 +25,10 @@ _INDEX = "_index"
 def binding_key(event: InputEvent) -> str:
     """Stable settings key for one gesture on one control."""
     return f"{event.module_serial}/{event.control}/{event.kind.value}"
+
+
+def _switches(request: ActionRequest | None) -> bool:
+    return request is not None and request.action_id.startswith(SCENE_ACTIONS)
 
 
 class ActionRegistry:
@@ -60,6 +69,17 @@ class ActionRegistry:
                 raise ActionError(f"Missing parameter: {spec.name}")
             if value and spec.choices and value not in spec.choices:
                 raise ActionError(f"Invalid value for {spec.name}: {value}")
+
+    def label(self, action_id: str, param: str, value: str) -> str:
+        """What to show for a suggested value, through an optional ``label`` method."""
+        label = getattr(self.get(action_id), "label", None)
+        return value if label is None else str(label(param, value))
+
+    def describe(self, request: ActionRequest) -> str:
+        """What a request does, through an optional ``describe`` method, else its title."""
+        handler = self.get(request.action_id)
+        describe = getattr(handler, "describe", None)
+        return handler.title if describe is None else str(describe(request.params))
 
     async def suggestions(self, action_id: str, param: str) -> list[str]:
         """Values an action proposes for ``param`` via an optional async ``suggest`` method."""
@@ -139,9 +159,20 @@ class ControlService:
             return None
         return ActionRequest(str(raw["action"]), dict(raw.get("params", {})))
 
+    def resolve(self, event: InputEvent) -> ActionRequest | None:
+        """What a gesture runs right now: the active setup's choice, else the saved binding.
+
+        A key that switches scenes keeps doing so unless the setup gives it another scene
+        action, so a scene cannot trap the user by replacing the way out.
+        """
+        override, bound = self._override(event), self.binding_for(event)
+        if override is None or (_switches(bound) and not _switches(override)):
+            return bound
+        return override
+
     def wants(self, event: InputEvent) -> bool:
         """True if this gesture would mean something: it is bound, or one is being captured."""
-        return self.capturing or (self._override(event) or self.binding_for(event)) is not None
+        return self.capturing or self.resolve(event) is not None
 
     def use_override(self, override: Callable[[InputEvent], ActionRequest | None]) -> None:
         """Let ``override`` replace the binding of a gesture (the active scene does this)."""
@@ -185,7 +216,7 @@ class ControlService:
             self._capture.set_result(received.event)
             return  # the gesture was only meant to pick the control
         event = received.event
-        request = self._override(event) or self.binding_for(event)
+        request = self.resolve(event)
         if request is None:
             await self._bus.publish(GestureHandled(event))
             return

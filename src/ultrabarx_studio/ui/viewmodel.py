@@ -15,6 +15,7 @@ from ultrabarx_studio import __version__
 from ultrabarx_studio.app import Studio
 from ultrabarx_studio.application.integration_usage import Usage, usage_of
 from ultrabarx_studio.application.plugin_host import PluginStatus
+from ultrabarx_studio.domain.errors import ActionError
 from ultrabarx_studio.domain.events import (
     ConnectionState,
     ConnectionStateChanged,
@@ -98,6 +99,7 @@ class StudioViewModel(QObject):
         self._resources_state = "idle"
         self._capturing = False
         self._suggestions: dict[str, list[str]] = {}
+        self._suggestion_labels: dict[str, list[str]] = {}
         self._kinds: dict[str, Module] = {}
         self._update_status = ""
         self._tasks: set[asyncio.Future[None]] = set()
@@ -395,13 +397,24 @@ class StudioViewModel(QObject):
                             "params": _format_params(request.params) if request else "",
                             "who": f"{name} · {control}",
                             "gestureText": gesture.value.replace("_", " "),
-                            "title": self._action_title(request.action_id) if request else "",
+                            "title": self._describe(request) if request else "",
                             "replacedBy": self._studio.scenes.get(active).name
-                            if active and self._studio.scenes.request_for(event)
+                            if active and self._replaces(event)
                             else "",
                         }
                     )
         return rows
+
+    def _replaces(self, event: InputEvent) -> bool:
+        """True when the active scene's choice for a gesture is what actually runs."""
+        override = self._studio.scenes.request_for(event)
+        return override is not None and self._studio.controls.resolve(event) == override
+
+    def _describe(self, request: ActionRequest) -> str:
+        try:
+            return self._studio.action_registry.describe(request)
+        except ActionError:  # its plugin is not loaded
+            return request.action_id
 
     def _action_title(self, action_id: str) -> str:
         return next((a["title"] for a in self._actions if a["id"] == action_id), action_id)
@@ -447,6 +460,11 @@ class StudioViewModel(QObject):
     def suggestions(self) -> dict[str, list[str]]:
         """Proposed values per parameter name for the action last asked about."""
         return self._suggestions
+
+    @Property("QVariantMap", notify=changed)  # type: ignore[arg-type]
+    def suggestionLabels(self) -> dict[str, list[str]]:
+        """What to show for each of :attr:`suggestions`, in the same order."""
+        return self._suggestion_labels
 
     @Property(bool, notify=changed)  # type: ignore[arg-type]
     def capturing(self) -> bool:
@@ -701,13 +719,15 @@ class StudioViewModel(QObject):
     async def load_suggestions(self, action_id: str) -> None:
         """Awaitable form of :meth:`loadSuggestions`."""
         found: dict[str, list[str]] = {}
+        labels: dict[str, list[str]] = {}
         registry = self._studio.action_registry
         if action_id:
             for spec in registry.params_for(action_id):
                 values = list(spec.choices) or await registry.suggestions(action_id, spec.name)
                 if values:
                     found[spec.name] = values
-        self._suggestions = found
+                    labels[spec.name] = [registry.label(action_id, spec.name, v) for v in values]
+        self._suggestions, self._suggestion_labels = found, labels
         self.changed.emit()
 
     @Slot(str, str, str, str, str)

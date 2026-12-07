@@ -6,11 +6,12 @@ PyInstaller builds → everything + `SHA256SUMS` attached to the release.
 
 - **Bazzite**: install the Flatpak bundle (`flatpak install ultrabarx-studio.flatpak`) or
   `uv tool install "ultrabarx-studio[gui]"` inside a distrobox.
-- Flatpak bundles Android `adb`; Wi-Fi ADB needs `--share=network` only, no USB/udev rules.
+- Wi-Fi ADB needs `--share=network` only, no USB/udev rules. `adb` itself is **not** bundled yet (ticket K01); nothing uses it until the real device link exists.
 
 ## Building locally
 
-`make build-linux` (Flatpak; needs `flatpak-builder`, on Bazzite `flatpak install flathub org.flatpak.Builder`),
+`make build-linux` (builds the wheel, then the Flatpak into `dist/ultrabarx-studio.flatpak`; needs
+`org.flatpak.Builder`, on Bazzite `flatpak install --user flathub org.flatpak.Builder`; `make build-linux-run` also installs and launches it),
 `make build-mac` and `make build-windows` (PyInstaller; must run on that OS). `make build-native` picks
 the one for your OS. CI does the same per OS on every release.
 
@@ -19,6 +20,8 @@ the one for your OS. CI does the same per OS on every release.
 - **Linux / Flatpak:** volume and mute use `pactl`, which talks to PipeWire/PulseAudio. The Flatpak manifest must grant `--socket=pulseaudio`. Opening websites goes through the desktop portal; launching host programs from inside a sandbox is limited and is documented as unsupported unless the user grants `--talk-name=org.freedesktop.Flatpak`.
 - **macOS:** `osascript`.
 - **Windows:** the Core Audio endpoint through `pycaw`; install with `pip install "ultrabarx-studio[windows]"`. The PyInstaller build includes it.
+
+After changing dependencies run `make flatpak-deps`.
 
 ## Repository settings
 

@@ -15,11 +15,6 @@ setup: install
 flatpak-deps: ## Regenerate packaging/flatpak/python-deps.json from uv.lock
 	uv run python scripts/flatpak_deps.py
 
-flatpak: ## Build and install the Flatpak for this user (needs org.flatpak.Builder)
-	rm -rf dist && uv build
-	flatpak run org.flatpak.Builder --user --install --force-clean build/flatpak \
-		packaging/flatpak/io.github.AdamMYoung.UltraBarXStudio.yml
-
 lint:
 	uv run ruff check $(RUFF_FIX) .
 	uv run ruff format --check .
@@ -74,12 +69,12 @@ run-cli: ## Print one reading of every metric through the CLI
 
 build-linux: ## Build the Flatpak into dist/ (needs flatpak-builder; on Bazzite: `flatpak install flathub org.flatpak.Builder`)
 	@command -v flatpak-builder >/dev/null || command -v flatpak >/dev/null || { echo "flatpak is required"; exit 1; }
-	mkdir -p dist
+	rm -rf dist && uv build --wheel
 	flatpak run org.flatpak.Builder --force-clean --user --install-deps-from=flathub \
-		--repo=dist/flatpak-repo build/flatpak $(FLATPAK_MANIFEST) \
+		--repo=build/flatpak-repo build/flatpak $(FLATPAK_MANIFEST) \
 		|| flatpak-builder --force-clean --user --install-deps-from=flathub \
-		--repo=dist/flatpak-repo build/flatpak $(FLATPAK_MANIFEST)
-	flatpak build-bundle dist/flatpak-repo dist/ultrabarx-studio.flatpak $(FLATPAK_ID)
+		--repo=build/flatpak-repo build/flatpak $(FLATPAK_MANIFEST)
+	flatpak build-bundle build/flatpak-repo dist/ultrabarx-studio.flatpak $(FLATPAK_ID)
 	@echo "Built dist/ultrabarx-studio.flatpak  (install: flatpak install --user dist/ultrabarx-studio.flatpak)"
 
 build-linux-run: build-linux ## Build, install and launch the Flatpak

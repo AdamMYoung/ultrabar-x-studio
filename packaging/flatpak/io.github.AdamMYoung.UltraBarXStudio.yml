@@ -1,5 +1,5 @@
 # Flatpak manifest (Bazzite's primary distribution path).
-# Build the wheel first (`uv build`); `make flatpak` does both. python-deps.json is generated.
+# Build the wheel first (`uv build`); `make build-linux` does both. python-deps.json is generated.
 app-id: io.github.AdamMYoung.UltraBarXStudio
 runtime: org.kde.Platform
 runtime-version: "6.10"

@@ -62,3 +62,7 @@ Known limits
 - Which hardware features work, and which still use the built-in demo device.
 - Windows and macOS builds are not code-signed.
 ```
+
+## ADB
+
+The real device link needs `adb` (Android platform-tools). It is not bundled yet, so people install it themselves; the Flatpak will need to bundle it, since a sandbox cannot run the host's copy.

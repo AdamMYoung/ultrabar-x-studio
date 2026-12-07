@@ -169,3 +169,7 @@ The hardware has a centre key (`key1`) and a dial around it that only turns, so 
 ## Gestures
 
 `domain/gestures.py` turns raw key states and dial amounts into `InputEvent`s with times passed in. A long press is 0.6 s; a double press needs a second press within 0.3 s, and a press is only held back for that window when a double press is bound to the key. A held key not heard from for 1 s is forgotten. Each dial report is one turn gesture whatever its size.
+
+## ADB
+
+`infrastructure/platform/adb_locator.py` finds `adb` (a configured path, a bundled copy, `PATH`, then usual SDK folders); Studio never downloads it. `infrastructure/transport/adb.py` runs it without a local shell, quotes every argument for the device's shell, only talks to private IPv4 addresses, puts a timeout on every command, and kills streamed commands when their block ends (checked on a Core: the remote process ends too).

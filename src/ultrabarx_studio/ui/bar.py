@@ -41,6 +41,13 @@ from ultrabarx_studio.ui.params import parse_params
 LOG_LENGTH = 20
 
 
+DIAL_PAIRS = {
+    "volume": ("pc.volume_up", "pc.volume_down"),
+    "scenes": ("scene.next", "scene.previous"),
+}
+"""Ready-made jobs for a dial: ``(clockwise, anticlockwise)``."""
+
+
 class BarViewModel(QObject):
     """What the bar shows and the one item being edited.
 
@@ -133,7 +140,7 @@ class BarViewModel(QObject):
                     "name": module_name(module.kind),
                     "online": module.online,
                     "keys": keys,
-                    "knob": self._title(self._turn_request(module.serial)) if knob else "",
+                    "knob": self._dial_text(module.serial) if knob else "",
                     "hasKnob": knob,
                 }
             )
@@ -197,8 +204,15 @@ class BarViewModel(QObject):
             }
         module = next((m for m in self._modules if m.serial == serial), None)
         name = module_name(module.kind) if module else serial
-        if kind == "knob":  # turning only: bound per direction on the Automate page
-            return {**row, "title": self.tr("{} dial").format(name)}
+        if kind == "knob":
+            cw, _ = self._turns(serial)
+            step = (cw.params.get("step") if cw else None) or "5"
+            return {
+                **row,
+                "title": self.tr("{} dial").format(name),
+                "dial": self._dial_mode(serial),
+                "step": int(step) if step.isdecimal() else 5,
+            }
         request = self._request_for(layer, serial, f"key{index + 1}")
         if module is not None and module.kind is ModuleKind.DOT_KEY:
             dot = (self.tr("tall key"), self.tr("bottom key"), self.tr("top key"))
@@ -295,10 +309,57 @@ class BarViewModel(QObject):
         event = _press(serial, control)
         return self._studio.controls.resolve(event)
 
+    def _turns(self, serial: str) -> tuple[ActionRequest | None, ActionRequest | None]:
+        cw, ccw = (
+            self._studio.controls.binding_for(InputEvent(serial, "knob", kind))
+            for kind in (InputKind.TURN_CW, InputKind.TURN_CCW)
+        )
+        return cw, ccw
+
+    def _dial_mode(self, serial: str) -> str:
+        """``volume``, ``scenes``, ``""`` (nothing) or ``custom``."""
+        cw, ccw = self._turns(serial)
+        if cw is None and ccw is None:
+            return ""
+        ids = (cw.action_id if cw else "", ccw.action_id if ccw else "")
+        for mode, pair in DIAL_PAIRS.items():
+            if ids == pair:
+                return mode
+        return "custom"
+
+    @Slot(str, int)
+    def setDial(self, mode: str, step: int) -> None:
+        """Give the selected dial a job, binding both directions (``""`` clears them)."""
+        kind, serial, _ = self._selection
+        if kind != "knob" or (mode and mode not in DIAL_PAIRS):
+            return
+
+        def apply() -> None:
+            events = [
+                InputEvent(serial, "knob", k) for k in (InputKind.TURN_CW, InputKind.TURN_CCW)
+            ]
+            if not mode:
+                for event in events:
+                    self._studio.controls.unbind(event)
+                return
+            params = {"step": str(step)} if mode == "volume" else {}
+            requests = [ActionRequest(action, dict(params)) for action in DIAL_PAIRS[mode]]
+            for request in requests:  # check both before changing either
+                self._studio.action_registry.get(request.action_id)
+                self._studio.action_registry.validate(request)
+            for event, request in zip(events, requests, strict=True):
+                self._studio.controls.bind(event, request)
+
+        self._apply(apply)
+
     def _turn_request(self, serial: str) -> ActionRequest | None:
         events = (InputEvent(serial, "knob", k) for k in (InputKind.TURN_CW, InputKind.TURN_CCW))
         found = (self._studio.controls.binding_for(event) for event in events)
         return next((request for request in found if request is not None), None)
+
+    def _dial_text(self, serial: str) -> str:
+        names = {"volume": self.tr("Volume"), "scenes": self.tr("Scenes")}
+        return names.get(self._dial_mode(serial)) or self._title(self._turn_request(serial))
 
     def _title(self, request: ActionRequest | None) -> str:
         if request is None:

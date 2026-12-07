@@ -14,6 +14,7 @@ from ultrabarx_studio.plugins.api import Capability, Plugin, PluginContext, Plug
 
 MAX_DELAY = 60.0
 MAX_STEPS = 20
+DEFAULT_STEP = 5
 
 
 class OpenUrl:
@@ -74,6 +75,42 @@ class SetVolume:
         if not 0 <= percent <= 100:
             raise ActionError("Volume must be between 0 and 100.")
         await self._platform.set_volume(percent)
+
+
+class _StepVolume:
+    """Move the volume one step; bind one to each direction of a dial."""
+
+    params = (ParamSpec("step", "Step in percent", required=False),)
+    direction = 1
+
+    def __init__(self, platform: PlatformServices) -> None:
+        """Bind to the OS services."""
+        self._platform = platform
+
+    async def run(self, params: dict[str, str]) -> None:
+        """Change the volume by ``params['step']`` percent (default 5)."""
+        try:
+            step = int(params.get("step") or DEFAULT_STEP)
+        except ValueError:
+            raise ActionError("The step must be a whole number.") from None
+        if not 1 <= step <= 100:
+            raise ActionError("The step must be between 1 and 100.")
+        await self._platform.change_volume(self.direction * step)
+
+
+class VolumeUp(_StepVolume):
+    """Turn the volume up."""
+
+    id = "pc.volume_up"
+    title = "Volume up"
+
+
+class VolumeDown(_StepVolume):
+    """Turn the volume down."""
+
+    id = "pc.volume_down"
+    title = "Volume down"
+    direction = -1
 
 
 class ToggleMute:
@@ -155,7 +192,7 @@ class PcActionsPlugin(Plugin):
     async def start(self, ctx: PluginContext) -> None:
         """Register every action."""
         handlers: dict[str, Any] = {}
-        for cls in (OpenUrl, LaunchProgram, SetVolume, ToggleMute):
+        for cls in (OpenUrl, LaunchProgram, SetVolume, VolumeUp, VolumeDown, ToggleMute):
             handler = cls(ctx.platform)
             handlers[handler.id] = handler
         handlers[Delay.id] = Delay()

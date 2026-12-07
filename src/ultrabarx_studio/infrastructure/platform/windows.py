@@ -36,6 +36,16 @@ class WindowsPlatform(SubprocessPlatform):
             lambda: self._endpoint().SetMasterVolumeLevelScalar(percent / 100, None)
         )
 
+    async def change_volume(self, step: int) -> None:
+        """Step master volume."""
+
+        def change() -> None:
+            endpoint = self._endpoint()
+            level = endpoint.GetMasterVolumeLevelScalar() + step / 100
+            endpoint.SetMasterVolumeLevelScalar(max(0.0, min(1.0, level)), None)
+
+        await asyncio.to_thread(change)
+
     async def toggle_mute(self) -> None:
         """Toggle master mute."""
 

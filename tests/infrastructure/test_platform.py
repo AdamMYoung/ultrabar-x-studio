@@ -81,3 +81,40 @@ async def test_run_reports_missing_binary_and_failure():
     with pytest.raises(ActionError, match="failed"):
         await base._run("false")
     await base._run("true")
+
+
+class Reporting(Recording):
+    def __init__(self, report):
+        super().__init__()
+        self.report = report
+
+    async def _run(self, *argv):
+        self.argv.append(argv)
+        return self.report
+
+
+REPORT = "Volume: front-left: 3944 / {}% / -73.23 dB,   front-right: 3944 / 6% / -73.23 dB"
+
+
+@pytest.mark.parametrize(
+    ("current", "step", "expected"),
+    [(40, 5, "45%"), (98, 5, "100%"), (3, -5, "0%"), (120, -5, "100%"), (120, 5, None)],
+)
+async def test_linux_volume_steps(current, step, expected):
+    linux = Reporting(REPORT.format(current))
+    await linux.change_volume(step)
+    assert linux.argv[0][1] == "get-sink-volume"
+    assert [a[-1] for a in linux.argv[1:]] == ([expected] if expected else [])
+
+
+async def test_linux_volume_that_cannot_be_read_is_reported():
+    with pytest.raises(ActionError, match="current volume"):
+        await Reporting("nothing useful").change_volume(5)
+
+
+async def test_mac_volume_step():
+    mac = MacPlatform()
+    mac.argv = []
+    mac._run = lambda *a: _rec(mac, a)  # type: ignore[method-assign]
+    await mac.change_volume(-5)
+    assert "+ -5" in mac.argv[0][2]

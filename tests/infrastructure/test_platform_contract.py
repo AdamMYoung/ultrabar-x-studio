@@ -22,6 +22,9 @@ class FakeEndpoint:
     def SetMasterVolumeLevelScalar(self, level, ctx):
         self.level = level
 
+    def GetMasterVolumeLevelScalar(self):
+        return self.level
+
     def GetMute(self):
         return self.muted
 
@@ -86,3 +89,18 @@ async def test_windows_without_pycaw_gives_a_helpful_error(monkeypatch):
         monkeypatch.setitem(sys.modules, module, None)
     with pytest.raises(ActionError, match="windows"):
         await WindowsPlatform().set_volume(10)
+
+
+@pytest.mark.parametrize(
+    ("start", "step", "end"), [(0.4, 5, 0.45), (0.98, 5, 1.0), (0.02, -5, 0.0)]
+)
+async def test_windows_volume_steps_stay_in_range(start, step, end):
+    windows = FakeWindows()
+    windows.endpoint.level = start
+    await windows.change_volume(step)
+    assert windows.endpoint.level == pytest.approx(end)
+
+
+async def test_base_platform_cannot_step_volume():
+    with pytest.raises(ActionError):
+        await SubprocessPlatform().change_volume(5)

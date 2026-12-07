@@ -148,6 +148,10 @@ class PlatformServices(Protocol):
         """Toggle master mute."""
         ...
 
+    async def change_volume(self, step: int) -> None:
+        """Raise (positive) or lower master volume by ``step`` percent, staying within 0-100."""
+        ...
+
 
 @runtime_checkable
 class Clock(Protocol):

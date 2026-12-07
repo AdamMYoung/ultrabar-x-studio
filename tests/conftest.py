@@ -48,6 +48,9 @@ class FakePlatform:
     async def toggle_mute(self):
         self.calls.append(("mute",))
 
+    async def change_volume(self, step):
+        self.calls.append(("step", step))
+
 
 @pytest.fixture
 def bus() -> InProcessEventBus:

@@ -7,6 +7,7 @@ pytest.importorskip("PySide6")
 from PySide6.QtCore import QObject
 
 from ultrabarx_studio.app import build_studio
+from ultrabarx_studio.domain.errors import ActionError
 from ultrabarx_studio.domain.events import InputReceived, MetricsSampled, ModulesChanged
 from ultrabarx_studio.domain.models import (
     ActionRequest,
@@ -199,3 +200,32 @@ async def test_a_scene_cannot_take_over_the_key_that_switches_scenes(studio, bar
     assert bar.inspector["action"] == "scene.next"
     bar.setAction("scene.activate", "scene=work")
     assert bar.inspector["error"] == "" and bar.modules[0]["keys"][0] == "Switch to Work"
+
+
+async def test_one_choice_makes_the_dial_a_volume_wheel(studio, bar, platform):
+    bar.select("knob", KNOB, 0)
+    assert bar.inspector["dial"] == "" and bar.inspector["step"] == 5
+    bar.setDial("volume", 2)
+    assert (bar.inspector["dial"], bar.inspector["step"]) == ("volume", 2)
+    assert bar.modules[1]["knob"] == "Volume"
+    for kind in (InputKind.TURN_CW, InputKind.TURN_CCW):
+        await press(studio, KNOB, "knob", kind)
+    assert platform.calls[-2:] == [("step", 2), ("step", -2)]
+    bar.setDial("scenes", 2)
+    assert bar.inspector["dial"] == "scenes" and bar.modules[1]["knob"] == "Scenes"
+    studio.controls.unbind(InputEvent(KNOB, "knob", InputKind.TURN_CCW))
+    bar.refresh()
+    assert bar.inspector["dial"] == "custom"
+    bar.setDial("nonsense", 2)
+    assert bar.inspector["dial"] == "custom"
+    bar.setDial("", 5)
+    assert bar.inspector["dial"] == ""
+    bar.select("key", DOT, 0)
+    bar.setDial("volume", 5)  # not a dial
+    assert studio.controls.binding_for(InputEvent(DOT, "knob", InputKind.TURN_CW)) is None
+
+
+@pytest.mark.parametrize("step", ["x", "0", "101"])
+async def test_a_bad_volume_step_is_refused(studio, step):
+    with pytest.raises(ActionError):
+        await studio.controls.run(ActionRequest("pc.volume_up", {"step": step}))

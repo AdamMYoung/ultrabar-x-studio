@@ -38,16 +38,21 @@ class SubprocessPlatform:
         """Unsupported on this platform."""
         raise ActionError("Mute is not supported on this platform.")
 
-    async def _run(self, *argv: str) -> None:
+    async def change_volume(self, step: int) -> None:
+        """Unsupported on this platform."""
+        raise ActionError("Volume control is not supported on this platform.")
+
+    async def _run(self, *argv: str) -> str:
         try:
             proc = await asyncio.create_subprocess_exec(
                 *argv,
                 stdin=asyncio.subprocess.DEVNULL,
-                stdout=asyncio.subprocess.DEVNULL,
+                stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
             )
         except OSError as exc:
             raise ActionError(f"{argv[0]} is unavailable: {exc}") from exc
-        _, stderr = await proc.communicate()
+        stdout, stderr = await proc.communicate()
         if proc.returncode:
             raise ActionError(f"{argv[0]} failed: {stderr.decode(errors='replace').strip()}")
+        return stdout.decode(errors="replace")

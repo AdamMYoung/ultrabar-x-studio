@@ -278,15 +278,40 @@ Item {
                     visible: page.item.kind === "knob"
                     Layout.fillWidth: true
                     spacing: 10
+                    SectionLabel { text: qsTr("Turning the dial") }
+                    ComboBox {
+                        id: dialJob
+                        objectName: "dialJob"
+                        readonly property var modes: ["", "volume", "scenes"]
+                        Layout.fillWidth: true
+                        model: [qsTr("Does nothing"), qsTr("Changes the PC volume"), qsTr("Switches scenes")]
+                        currentIndex: modes.indexOf(page.item.dial)
+                        displayText: page.item.dial === "custom" ? qsTr("Your own actions") : currentText
+                        Accessible.name: qsTr("What the dial does")
+                        onActivated: index => barModel.setDial(modes[index], page.item.step || 5)
+                    }
+                    RowLayout {
+                        visible: page.item.dial === "volume"
+                        UText { role: "muted"; text: qsTr("Each click changes by") }
+                        ComboBox {
+                            objectName: "dialStep"
+                            readonly property var steps: [1, 2, 5, 10]
+                            model: steps.map(s => qsTr("%1%").arg(s))
+                            currentIndex: steps.indexOf(page.item.step)
+                            Accessible.name: qsTr("Volume step")
+                            onActivated: index => barModel.setDial("volume", steps[index])
+                        }
+                    }
                     UText {
                         Layout.fillWidth: true
                         role: "muted"
                         wrapMode: Text.Wrap
-                        text: qsTr("Turning clockwise and anticlockwise can each run an action.")
+                        text: qsTr("Clockwise goes up, anticlockwise goes down, in every scene.")
                     }
                     Button {
                         objectName: "dialActions"
-                        text: qsTr("Set turn actions")
+                        flat: true
+                        text: qsTr("Set each direction yourself")
                         onClicked: page.navigate("automate")
                     }
                 }

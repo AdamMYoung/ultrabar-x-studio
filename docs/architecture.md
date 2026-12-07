@@ -194,3 +194,7 @@ A Core slot holds a metric key or a built-in widget id (`domain/widgets.py`: `cl
 ## Scene actions
 
 `application/scene_actions.py` registers `scene.activate`, `scene.next`, `scene.previous` and `scene.base` at start-up (built in, not a plugin). A scene's start actions cannot switch again from within a switch. `ControlService.resolve` decides what a gesture runs: a Base key that switches scenes is only replaced by a scene that gives it another scene action. Actions may offer `label(param, value)` and `describe(params)` so pickers and previews show names.
+
+## Dial jobs
+
+Selecting a dial on the Bar page binds both directions at once (`ui/bar.py: DIAL_PAIRS`): PC volume (`pc.volume_up` / `pc.volume_down`) or scenes. `PlatformServices.change_volume` steps the default output within 0-100 %; one dial report is one step.

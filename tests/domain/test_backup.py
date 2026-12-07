@@ -15,7 +15,7 @@ from ultrabarx_studio.domain.models import ActionRequest
 from ultrabarx_studio.domain.scenes import Layer, Scene
 
 SAMPLE = Backup(
-    Layer(slots=("cpu.usage",), knob_press=ActionRequest("pc.toggle_mute")),
+    Layer(slots=("cpu.usage",), keys={"S": (ActionRequest("pc.toggle_mute"),)}),
     (
         Scene(
             "dev",

@@ -13,8 +13,7 @@ ColumnLayout {
         "slots": qsTr("Core slots"),
         "face": qsTr("VivoCube face"),
         "keys": qsTr("Keys"),
-        "knob_target": qsTr("Knob turns"),
-        "knob_press": qsTr("Knob press")
+        "knob_target": qsTr("Dial turns")
     })
 
     component Panel: UCard {
@@ -74,7 +73,7 @@ ColumnLayout {
             role: "muted"
             font.pixelSize: Theme.textSmall
             wrapMode: Text.Wrap
-            text: qsTr("Key and knob presses take effect now. The face and knob turning are saved but not applied yet.")
+            text: qsTr("Key presses take effect now. The face and dial setting are saved but not applied yet.")
         }
     }
 

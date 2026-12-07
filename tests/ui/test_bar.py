@@ -90,18 +90,31 @@ async def test_a_scene_edit_wins_only_while_the_scene_is_active(studio, bar, mon
     assert not bar.inspector["overridden"] and bar.inspector["action"] == "pc.toggle_mute"
 
 
-async def test_knob_press_and_slots_follow_the_scene(studio, bar):
+async def test_slots_follow_the_scene(studio, bar):
     studio.scenes.add(Scene("dev", "Developer"))
     await studio.scenes.activate("dev")
-    bar.select("knob", KNOB, 0)
-    bar.setAction("pc.toggle_mute", "")
-    assert studio.scenes.get("dev").overrides["knob_press"].action_id == "pc.toggle_mute"
-    assert studio.scenes.base.knob_press is None
     bar.select("slot", "", 2)
     bar.setWidget("memory.usage")
     assert studio.scenes.get("dev").overrides["slots"] == ("", "", "memory.usage")
     bar.resetToBase()
     assert "slots" not in studio.scenes.get("dev").overrides
+
+
+async def test_the_dial_turns_but_cannot_be_pressed(studio, bar):
+    studio.scenes.add(Scene("dev", "Developer"))
+    await studio.scenes.activate("dev")
+    bar.select("knob", KNOB, 0)
+    assert bar.inspector["title"] == "KnobKey dial" and "action" not in bar.inspector
+    assert not bar.inspector["overridden"]
+    bar.setAction("pc.toggle_mute", "")  # nothing to set here
+    bar.resetToBase()
+    assert studio.controls.bindings() == {} and studio.scenes.get("dev").overrides == {}
+
+    assert bar.modules[1]["knob"] == "" and bar.miniature("")["modules"][1]["knob"] is False
+    turn = InputEvent(KNOB, "knob", InputKind.TURN_CCW)
+    studio.controls.bind(turn, ActionRequest("pc.toggle_mute"))
+    assert bar.modules[1]["knob"] == "Mute / unmute"
+    assert bar.miniature("")["modules"][1]["knob"] is True
 
 
 async def test_bad_input_is_explained_and_nothing_changes(studio, bar):

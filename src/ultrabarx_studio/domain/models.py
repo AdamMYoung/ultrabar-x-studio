@@ -185,7 +185,7 @@ class InstallChannel(StrEnum):
 
 
 _BUTTON_GESTURES = (InputKind.PRESS, InputKind.LONG_PRESS, InputKind.DOUBLE_PRESS)
-_KNOB_GESTURES = (InputKind.TURN_CW, InputKind.TURN_CCW, InputKind.PRESS)
+_KNOB_GESTURES = (InputKind.TURN_CW, InputKind.TURN_CCW)  # the dial does not click
 
 
 def controls_for(kind: ModuleKind) -> dict[str, tuple[InputKind, ...]]:

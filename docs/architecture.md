@@ -161,3 +161,7 @@ Diagnostics is an allow-list (versions, OS, channel, connection state, plugin st
 ## Network discovery
 
 `infrastructure/transport/discovery.py` (`UdpDiscovery`) broadcasts on each private IPv4 network and, only if nothing answers, asks at most 254 addresses on at most four networks. Replies are parsed strictly (`docs/protocols.md`). It is reachable with `ubx discover --network`; the desktop app keeps the mock until there is a real transport to connect with (ticket L07).
+
+## KnobKey
+
+The hardware has a centre key (`key1`) and a dial around it that only turns, so `knob` offers the two turn gestures and nothing else. The Bar page sends dial editing to Automate.

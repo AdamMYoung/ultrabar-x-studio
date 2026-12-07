@@ -9,7 +9,6 @@ BASE = Layer(
     face="clock",
     keys={"DOT1": (LAMP, None, None)},
     knob_target="volume",
-    knob_press=ActionRequest("pc.toggle_mute"),
 )
 
 
@@ -60,7 +59,6 @@ def test_layer_and_scene_round_trip_through_json():
     scene = (
         Scene("s", "Dev")
         .with_override("keys", {"DOT1": (None, LAMP, None)})
-        .with_override("knob_press", None)
         .with_override("slots", ("a", "b"))
         .with_override("face", "ring")
         .with_override("knob_target", "none")
@@ -85,16 +83,20 @@ def test_layer_request_only_covers_single_presses_of_known_controls():
 
     act = ActionRequest("a.b")
     keys = with_key(Layer(), "S", 1, act)
-    layer = Layer(keys=keys, knob_press=act)
+    layer = Layer(keys=keys)
     assert keys == {"S": (None, act)}
     assert layer_request(layer, InputEvent("S", "key2", InputKind.PRESS)) == act
-    assert layer_request(layer, InputEvent("S", "knob", InputKind.PRESS)) == act
     for serial, control, kind in (
         ("S", "key1", InputKind.PRESS),
         ("S", "key3", InputKind.PRESS),
         ("X", "key2", InputKind.PRESS),
-        ("S", "dial", InputKind.PRESS),
+        ("S", "knob", InputKind.PRESS),
         ("S", "key2", InputKind.LONG_PRESS),
     ):
         assert layer_request(layer, InputEvent(serial, control, kind)) is None
     assert with_slot(Layer(slots=("a",)), 2, "c") == ("a", "", "c")
+
+
+def test_a_saved_knob_press_from_early_builds_is_dropped():
+    saved = {"id": "s", "name": "S", "overrides": {"knob_press": None, "face": "ring"}}
+    assert Scene.from_json(saved).overrides == {"face": "ring"}

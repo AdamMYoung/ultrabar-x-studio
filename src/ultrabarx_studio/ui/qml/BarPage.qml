@@ -150,7 +150,7 @@ Item {
                                         Layout.preferredWidth: 76
                                         Layout.preferredHeight: 76
                                         detail: module.modelData.knob || "+"
-                                        caption: qsTr("knob")
+                                        caption: qsTr("dial")
                                         selected: page.isSelected("knob", module.modelData.serial, 0)
                                         onClicked: barModel.select("knob", module.modelData.serial, 0)
                                     }
@@ -248,9 +248,27 @@ Item {
                     }
                 }
 
-                // A key or the knob press.
+                // The dial only turns; each direction is bound on the Automate page.
                 ColumnLayout {
-                    visible: page.item.kind === "key" || page.item.kind === "knob"
+                    visible: page.item.kind === "knob"
+                    Layout.fillWidth: true
+                    spacing: 10
+                    UText {
+                        Layout.fillWidth: true
+                        role: "muted"
+                        wrapMode: Text.Wrap
+                        text: qsTr("Turning clockwise and anticlockwise can each run an action.")
+                    }
+                    Button {
+                        objectName: "dialActions"
+                        text: qsTr("Set turn actions")
+                        onClicked: page.navigate("automate")
+                    }
+                }
+
+                // A key.
+                ColumnLayout {
+                    visible: page.item.kind === "key"
                     Layout.fillWidth: true
                     spacing: 10
                     SectionLabel { text: qsTr("When pressed") }
@@ -289,7 +307,7 @@ Item {
                     }
                     Button {
                         flat: true
-                        text: qsTr("Long press, double press and turning")
+                        text: qsTr("Long press and double press")
                         onClicked: page.navigate("automate")
                     }
                 }
@@ -307,8 +325,7 @@ Item {
                     visible: page.item.overridden === true
                     readonly property var labels: ({
                         "slot": qsTr("Use the Base slots"),
-                        "key": qsTr("Use the Base keys"),
-                        "knob": qsTr("Use the Base knob press")
+                        "key": qsTr("Use the Base keys")
                     })
                     text: labels[page.item.kind] || ""
                     onClicked: barModel.resetToBase()

@@ -15,7 +15,7 @@ Item {
     readonly property var stepNames: [qsTr("Find your bar"), qsTr("Starting point"), qsTr("Smart home"), qsTr("Done")]
     readonly property var templates: [
         { "id": "monitoring", "name": qsTr("Monitoring"), "detail": qsTr("CPU and memory in the Core's slots.") },
-        { "id": "focus", "name": qsTr("Focus"), "detail": qsTr("Sets the knob to volume. Saved now; knob turning is not applied yet.") }
+        { "id": "focus", "name": qsTr("Focus"), "detail": qsTr("Sets the dial to volume. Saved now; the dial setting is not applied yet.") }
     ]
 
     function go(next) {

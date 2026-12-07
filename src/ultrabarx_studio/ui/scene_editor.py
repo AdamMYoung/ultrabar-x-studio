@@ -132,17 +132,14 @@ class SceneEditorViewModel(QObject):
 
     @Slot(str, str)
     def setValue(self, field: str, text: str) -> None:
-        """Override ``slots``, ``face``, ``knob_target`` or ``knob_press`` from typed text.
+        """Override ``slots``, ``face`` or ``knob_target`` from typed text.
 
-        Slots are comma separated (an empty place stays empty); a knob press is ``action-id key=value ...`` or empty.
+        Slots are comma separated; an empty place stays empty.
         """
 
         def apply(scene: Scene) -> Scene:
             if field == "slots":
                 return scene.with_override(field, _trimmed(p.strip() for p in text.split(",")))
-            if field == "knob_press":
-                request = self._request(*_split_request(text)) if text.strip() else None
-                return scene.with_override(field, request)
             if field not in ("face", "knob_target"):
                 raise ValueError(self.tr("This setting cannot be typed."))
             return scene.with_override(
@@ -224,22 +221,13 @@ def _required(text: str, message: str) -> str:
     return text.strip()
 
 
-def _split_request(text: str) -> tuple[str, str]:
-    action_id, *rest = shlex.split(text)
-    return action_id, shlex.join(rest)
-
-
-def _request_text(request: ActionRequest | None) -> str:
-    if request is None:
-        return ""
+def _request_text(request: ActionRequest) -> str:
     return shlex.join([request.action_id, *(f"{k}={v}" for k, v in request.params.items())])
 
 
 def _field_text(layer: Layer, field: str) -> str:
     if field == "slots":
         return ", ".join(_trimmed(layer.slots))
-    if field == "knob_press":
-        return _request_text(layer.knob_press)
     if field == "keys":
         return str(sum(1 for row in layer.keys.values() for r in row if r is not None))
     return str(getattr(layer, field))

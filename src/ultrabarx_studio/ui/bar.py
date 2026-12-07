@@ -114,9 +114,7 @@ class BarViewModel(QObject):
                     "name": module_name(module.kind),
                     "online": module.online,
                     "keys": keys,
-                    "knob": self._title(self._request_for(layer, module.serial, "knob"))
-                    if knob
-                    else "",
+                    "knob": self._title(self._turn_request(module.serial)) if knob else "",
                     "hasKnob": knob,
                 }
             )
@@ -141,7 +139,7 @@ class BarViewModel(QObject):
                         filled(m.serial, f"key{n}") for n in range(1, m.capabilities.buttons + 1)
                     ],
                     "hasKnob": m.capabilities.has_knob,
-                    "knob": m.capabilities.has_knob and filled(m.serial, "knob"),
+                    "knob": m.capabilities.has_knob and self._turn_request(m.serial) is not None,
                 }
                 for m in self._modules
             ],
@@ -156,13 +154,14 @@ class BarViewModel(QObject):
             return {}
         scene = self._studio.scenes.active_id
         layer = self._studio.scenes.effective()
-        field = {"slot": "slots", "key": "keys", "knob": "knob_press"}[kind]
+        field = {"slot": "slots", "key": "keys"}.get(kind)
         row: dict[str, Any] = {
             "kind": kind,
             "serial": serial,
             "index": index,
             "scene": self.context["name"] if scene else "",
             "overridden": scene is not None
+            and field is not None
             and self._studio.scenes.get(scene).overrides_field(field),
             "error": self._error,
         }
@@ -175,18 +174,14 @@ class BarViewModel(QObject):
                 "widget": widget,
                 "choices": ["", *choices],
             }
-        control = "knob" if kind == "knob" else f"key{index + 1}"
-        request = self._request_for(layer, serial, control)
         module = next((m for m in self._modules if m.serial == serial), None)
         name = module_name(module.kind) if module else serial
-        title = (
-            self.tr("{} knob press").format(name)
-            if kind == "knob"
-            else self.tr("{} key {}").format(name, index + 1)
-        )
+        if kind == "knob":  # turning only: bound per direction on the Automate page
+            return {**row, "title": self.tr("{} dial").format(name)}
+        request = self._request_for(layer, serial, f"key{index + 1}")
         return {
             **row,
-            "title": title,
+            "title": self.tr("{} key {}").format(name, index + 1),
             "action": request.action_id if request else "",
             "params": shlex.join(f"{k}={v}" for k, v in request.params.items()) if request else "",
         }
@@ -208,9 +203,9 @@ class BarViewModel(QObject):
 
     @Slot(str, str)
     def setAction(self, action_id: str, params_text: str) -> None:
-        """Give the selected key or knob press an action (empty id removes it)."""
+        """Give the selected key an action (empty id removes it)."""
         kind, serial, index = self._selection
-        if kind not in ("key", "knob"):
+        if kind != "key":
             return
 
         def apply() -> None:
@@ -221,13 +216,11 @@ class BarViewModel(QObject):
                 self._studio.action_registry.validate(request)
             scenes = self._studio.scenes
             if scenes.active_id is None:  # the Base's presses are the ordinary bindings
-                event = _press(serial, "knob" if kind == "knob" else f"key{index + 1}")
+                event = _press(serial, f"key{index + 1}")
                 if request is None:
                     self._studio.controls.unbind(event)
                 else:
                     self._studio.controls.bind(event, request)
-            elif kind == "knob":
-                scenes.set_field("knob_press", request)
             else:
                 scenes.set_field("keys", with_key(scenes.effective(), serial, index, request))
 
@@ -236,7 +229,7 @@ class BarViewModel(QObject):
     @Slot()
     def resetToBase(self) -> None:
         """Let the active scene follow the Base again for the selected kind of setting."""
-        field = {"slot": "slots", "key": "keys", "knob": "knob_press"}.get(self._selection[0])
+        field = {"slot": "slots", "key": "keys"}.get(self._selection[0])
         if field:
             self._apply(lambda: self._studio.scenes.reset_field(field))
 
@@ -260,6 +253,11 @@ class BarViewModel(QObject):
     def _request_for(self, layer: Layer, serial: str, control: str) -> ActionRequest | None:
         event = _press(serial, control)
         return self._studio.scenes.request_for(event) or self._studio.controls.binding_for(event)
+
+    def _turn_request(self, serial: str) -> ActionRequest | None:
+        events = (InputEvent(serial, "knob", k) for k in (InputKind.TURN_CW, InputKind.TURN_CCW))
+        found = (self._studio.controls.binding_for(event) for event in events)
+        return next((request for request in found if request is not None), None)
 
     def _title(self, request: ActionRequest | None) -> str:
         if request is None:

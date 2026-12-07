@@ -41,8 +41,7 @@ class Backup:
         found = list(self.bindings.values())
         layers = [self.base.to_json()] + [s.to_json()["overrides"] for s in self.scenes]
         for layer in layers:
-            rows = [r for row in layer.get("keys", {}).values() for r in row]
-            for raw in [*rows, layer.get("knob_press")]:
+            for raw in [r for row in layer.get("keys", {}).values() for r in row]:
                 if raw is not None:
                     found.append(ActionRequest(raw["action"], dict(raw["params"])))
         found += [r for s in self.scenes for r in s.enter]

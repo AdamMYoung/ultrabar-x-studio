@@ -7,7 +7,7 @@ from typing import Any
 
 from ultrabarx_studio.domain.models import ActionRequest, InputEvent, InputKind
 
-LAYER_FIELDS = ("slots", "face", "keys", "knob_target", "knob_press")
+LAYER_FIELDS = ("slots", "face", "keys", "knob_target")
 """Every setting a scene may override; also the order they appear in the UI."""
 
 
@@ -37,7 +37,6 @@ class Layer:
     """Module serial -> action bound to each key."""
     knob_target: str = "none"
     """What turning the knob controls (an id such as ``volume``)."""
-    knob_press: ActionRequest | None = None
 
     def to_json(self) -> dict[str, Any]:
         """Plain-JSON form."""
@@ -46,7 +45,6 @@ class Layer:
             "face": self.face,
             "keys": {k: [_request_to_json(r) for r in v] for k, v in self.keys.items()},
             "knob_target": self.knob_target,
-            "knob_press": _request_to_json(self.knob_press),
         }
 
     @classmethod
@@ -67,8 +65,6 @@ def _decode(data: dict[str, Any]) -> dict[str, Any]:
         }
     if "knob_target" in data:
         out["knob_target"] = str(data["knob_target"])
-    if "knob_press" in data:
-        out["knob_press"] = _request_from_json(data["knob_press"])
     return out
 
 
@@ -150,7 +146,8 @@ class Scene:
     @classmethod
     def from_json(cls, data: dict[str, Any]) -> Scene:
         """Inverse of :meth:`to_json`; unknown fields are rejected."""
-        raw = data.get("overrides", {})
+        # Early development builds saved a "knob press", which the hardware does not have.
+        raw = {k: v for k, v in data.get("overrides", {}).items() if k != "knob_press"}
         for name in raw:
             _check_field(name)
         enter = tuple(
@@ -196,12 +193,10 @@ def with_key(
 def layer_request(layer: Layer, event: InputEvent) -> ActionRequest | None:
     """The action a layer gives a gesture, or ``None`` to use the ordinary binding.
 
-    Layers only cover single presses: of ``keyN`` and of the knob.
+    Layers only cover single presses of ``keyN``.
     """
     if event.kind is not InputKind.PRESS:
         return None
-    if event.control == "knob":
-        return layer.knob_press
     number = event.control.removeprefix("key")
     if not number.isdigit():
         return None

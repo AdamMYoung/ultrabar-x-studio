@@ -63,12 +63,6 @@ async def test_override_edit_and_reset_follow_the_base(loaded):
     assert "cannot be empty" in editor.error
     editor.setValue("slots", "a, b ,")
     assert field(editor, "slots")["value"] == "a, b"
-    editor.setValue("knob_press", "pc.set_volume percent=20")
-    assert field(editor, "knob_press")["value"] == "pc.set_volume percent=20"
-    editor.setValue("knob_press", "nope.action")
-    assert "Unknown action" in editor.error
-    editor.setValue("knob_press", "")
-    assert studio.scenes.get("dev").overrides["knob_press"] is None
     editor.setValue("keys", "x")
     assert "cannot be typed" in editor.error
     assert field(editor, "keys")["value"] == "0" and field(editor, "keys")["editable"] is False

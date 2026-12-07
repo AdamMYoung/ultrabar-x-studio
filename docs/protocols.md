@@ -73,15 +73,17 @@ Input data for a key is `00 00 00 <key> <state>`: key counts from 0; state is 1 
 2 still held (about every 265 ms), 0 released. Input data for a knob turn is
 `00 00 <amount> 00`, the amount a signed big-endian 16-bit number (multiples of 10 observed).
 The two look alike, so the sub-device decides: on a DotKey sub-device 1 is its keys; on a
-KnobKey sub-device 1 is the knob and sub-device 2 a button.
+KnobKey sub-device 1 is the dial and sub-device 2 the centre key. The dial does not click.
+Clockwise turns report positive amounts. A DotKey has two small keys on its left, one above the
+other, and a larger key on its right.
 
 ## Open questions
 
 - Message framing, pairing and token flow on 7431.
 - Which join-data bytes give the module's kind, and how to learn the serial of a module that
   has already joined.
-- Which physical key each DotKey index is, which way a positive knob turn goes, and whether a
-  KnobKey's knob press and key report separately.
+- Which DotKey index is which key. One recording suggests 2 top left, 1 bottom left, 0 the
+  large key; to be confirmed by the owner.
 - Why one KnobKey kept asking to join (error code 2) while still sending input.
 - Whether the 7431 certificate is the same on every Core. If it is, pinning proves little about
   which device answered, and its private key must be assumed extractable.

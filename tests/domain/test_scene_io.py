@@ -16,7 +16,7 @@ LAMP = ActionRequest("ha.toggle", {"entity_id": "light.a"})
 SCENE = Scene(
     "dev",
     "Dev",
-    {"face": "ring", "keys": {"DOT1": (LAMP, None)}, "knob_press": ActionRequest("pc.mute")},
+    {"face": "ring", "keys": {"DOT1": (LAMP, None)}},
     enter=(ActionRequest("pc.open_url", {"url": "https://x"}),),
     triggers=(Trigger("app", "code"),),
     hold_minutes=5,

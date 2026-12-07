@@ -195,7 +195,7 @@
     </message>
     <message>
         <location filename="../qml/BarPage.qml" line="153"/>
-        <source>knob</source>
+        <source>dial</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -254,58 +254,63 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/BarPage.qml" line="256"/>
-        <source>When pressed</source>
+        <location filename="../qml/BarPage.qml" line="260"/>
+        <source>Turning clockwise and anticlockwise can each run an action.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../qml/BarPage.qml" line="264"/>
+        <source>Set turn actions</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/BarPage.qml" line="274"/>
+        <source>When pressed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/BarPage.qml" line="282"/>
         <source>Choose an action</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/BarPage.qml" line="265"/>
+        <location filename="../qml/BarPage.qml" line="283"/>
         <source>Action</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/BarPage.qml" line="272"/>
+        <location filename="../qml/BarPage.qml" line="290"/>
         <source>key=value key2=value2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/BarPage.qml" line="273"/>
+        <location filename="../qml/BarPage.qml" line="291"/>
         <source>Parameters</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/BarPage.qml" line="279"/>
+        <location filename="../qml/BarPage.qml" line="297"/>
         <source>Save</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/BarPage.qml" line="285"/>
+        <location filename="../qml/BarPage.qml" line="303"/>
         <source>Clear</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/BarPage.qml" line="292"/>
-        <source>Long press, double press and turning</source>
+        <location filename="../qml/BarPage.qml" line="310"/>
+        <source>Long press and double press</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/BarPage.qml" line="309"/>
+        <location filename="../qml/BarPage.qml" line="327"/>
         <source>Use the Base slots</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/BarPage.qml" line="310"/>
+        <location filename="../qml/BarPage.qml" line="328"/>
         <source>Use the Base keys</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/BarPage.qml" line="311"/>
-        <source>Use the Base knob press</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -325,27 +330,27 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../bar.py" line="174"/>
+        <location filename="../bar.py" line="173"/>
         <source>Core slot {}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../bar.py" line="183"/>
-        <source>{} knob press</source>
+        <location filename="../bar.py" line="180"/>
+        <source>{} dial</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../bar.py" line="185"/>
+        <location filename="../bar.py" line="184"/>
         <source>{} key {}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../bar.py" line="291"/>
+        <location filename="../bar.py" line="289"/>
         <source>nothing bound</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../bar.py" line="293"/>
+        <location filename="../bar.py" line="291"/>
         <source>{} failed: {}</source>
         <translation type="unfinished"></translation>
     </message>
@@ -567,7 +572,7 @@
     </message>
     <message>
         <location filename="../qml/FirstRun.qml" line="18"/>
-        <source>Sets the knob to volume. Saved now; knob turning is not applied yet.</source>
+        <source>Sets the dial to volume. Saved now; the dial setting is not applied yet.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1028,17 +1033,17 @@
 <context>
     <name>SceneEditor</name>
     <message>
-        <location filename="../qml/SceneEditor.qml" line="103"/>
+        <location filename="../qml/SceneEditor.qml" line="102"/>
         <source>Hold (minutes)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/SceneEditor.qml" line="108"/>
+        <location filename="../qml/SceneEditor.qml" line="107"/>
         <source>Hold minutes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/SceneEditor.qml" line="46"/>
+        <location filename="../qml/SceneEditor.qml" line="45"/>
         <source>Settings</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1058,88 +1063,83 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/SceneEditor.qml" line="16"/>
-        <source>Knob turns</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/SceneEditor.qml" line="17"/>
-        <source>Knob press</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/SceneEditor.qml" line="67"/>
+        <location filename="../qml/SceneEditor.qml" line="66"/>
         <source>Reset</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/SceneEditor.qml" line="67"/>
+        <location filename="../qml/SceneEditor.qml" line="66"/>
         <source>Override</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/SceneEditor.qml" line="77"/>
-        <source>Key and knob presses take effect now. The face and knob turning are saved but not applied yet.</source>
+        <location filename="../qml/SceneEditor.qml" line="16"/>
+        <source>Dial turns</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/SceneEditor.qml" line="82"/>
+        <location filename="../qml/SceneEditor.qml" line="76"/>
+        <source>Key presses take effect now. The face and dial setting are saved but not applied yet.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/SceneEditor.qml" line="81"/>
         <source>Triggers</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/SceneEditor.qml" line="90"/>
+        <location filename="../qml/SceneEditor.qml" line="89"/>
         <source>%1: %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/SceneEditor.qml" line="94"/>
-        <location filename="../qml/SceneEditor.qml" line="122"/>
+        <location filename="../qml/SceneEditor.qml" line="93"/>
+        <location filename="../qml/SceneEditor.qml" line="121"/>
         <source>Remove</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/SceneEditor.qml" line="98"/>
+        <location filename="../qml/SceneEditor.qml" line="97"/>
         <source>Trigger kind</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/SceneEditor.qml" line="99"/>
+        <location filename="../qml/SceneEditor.qml" line="98"/>
         <source>value</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/SceneEditor.qml" line="99"/>
+        <location filename="../qml/SceneEditor.qml" line="98"/>
         <source>Trigger value</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/SceneEditor.qml" line="100"/>
+        <location filename="../qml/SceneEditor.qml" line="99"/>
         <source>Add trigger</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/SceneEditor.qml" line="115"/>
+        <location filename="../qml/SceneEditor.qml" line="114"/>
         <source>Run when the scene starts</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/SceneEditor.qml" line="126"/>
+        <location filename="../qml/SceneEditor.qml" line="125"/>
         <source>Action</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/SceneEditor.qml" line="127"/>
+        <location filename="../qml/SceneEditor.qml" line="126"/>
         <source>key=value</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/SceneEditor.qml" line="127"/>
+        <location filename="../qml/SceneEditor.qml" line="126"/>
         <source>Parameters</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/SceneEditor.qml" line="129"/>
+        <location filename="../qml/SceneEditor.qml" line="128"/>
         <source>Add</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1147,22 +1147,22 @@
 <context>
     <name>SceneEditorViewModel</name>
     <message>
-        <location filename="../scene_editor.py" line="103"/>
+        <location filename="../scene_editor.py" line="102"/>
         <source>New scene</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../scene_editor.py" line="115"/>
+        <location filename="../scene_editor.py" line="114"/>
         <source>A scene needs a name.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../scene_editor.py" line="147"/>
+        <location filename="../scene_editor.py" line="143"/>
         <source>This setting cannot be typed.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../scene_editor.py" line="149"/>
+        <location filename="../scene_editor.py" line="145"/>
         <source>This setting cannot be empty.</source>
         <translation type="unfinished"></translation>
     </message>

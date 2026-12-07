@@ -5,6 +5,8 @@ import QtQuick.Layouts
 Item {
     id: page
     signal navigate(string key)
+    property bool hint: false
+    signal hintDismissed()
     readonly property var item: barModel.inspector
     property string now: ""
 
@@ -46,6 +48,23 @@ Item {
                 text: barModel.context.scene
                       ? qsTr("Changes apply to this scene only. Everything else follows the Base.")
                       : qsTr("Changes become the Base, which every scene follows unless it overrides it.")
+            }
+
+            Rectangle {
+                objectName: "barHint"
+                visible: page.hint
+                Layout.fillWidth: true
+                Layout.preferredHeight: 48
+                radius: Theme.radius
+                color: Theme.surfaceRaised
+                border.color: Theme.accent
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 14
+                    anchors.rightMargin: 8
+                    UText { Layout.fillWidth: true; elide: Text.ElideRight; text: qsTr("Select anything on the bar to change what it does.") }
+                    Button { text: qsTr("Got it"); onClicked: page.hintDismissed() }
+                }
             }
 
             UCard {
@@ -153,7 +172,8 @@ Item {
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.textSmall
                 text: studio.connected
-                      ? qsTr("Preview of your setup. Studio cannot send the layout to the Core's screens yet.")
+                      ? (studio.demoDevice ? qsTr("Demo device: this build cannot talk to a real Core yet.")
+                                           : qsTr("Preview of your setup. Studio cannot send the layout to the Core's screens yet."))
                       : qsTr("Connect a device to see its modules.")
             }
             Button {

@@ -35,12 +35,13 @@ ApplicationWindow {
     Binding { target: Theme; property: "highContrast"; value: studio.highContrast }
     Binding { target: Theme; property: "reduceMotion"; value: studio.reduceMotion }
 
-    Shortcut { sequences: ["Ctrl+K", "Meta+K"]; onActivated: commandBar.open() }
+    property bool barHint: false
+    Shortcut { sequences: ["Ctrl+K", "Meta+K"]; enabled: studio.onboarded; onActivated: commandBar.open() }
     Repeater {
         model: window.pages
         delegate: Item {
             required property int index
-            Shortcut { sequence: "Ctrl+" + (index + 1); onActivated: window.page = index }
+            Shortcut { sequence: "Ctrl+" + (index + 1); enabled: studio.onboarded; onActivated: window.page = index }
         }
     }
     // Integration health changes on its own; re-read it now and then.
@@ -54,8 +55,24 @@ ApplicationWindow {
         }
     }
 
-    RowLayout {
+    // First-run setup replaces the shell until it is finished.
+    Loader {
+        objectName: "firstRunLoader"
         anchors.fill: parent
+        active: !studio.onboarded
+        sourceComponent: FirstRun {
+            onFinished: {
+                window.show("bar")
+                window.barHint = true
+                studio.finishOnboarding()
+            }
+        }
+    }
+
+    RowLayout {
+        objectName: "shell"
+        anchors.fill: parent
+        visible: studio.onboarded
         spacing: 0
 
         NavRail {
@@ -137,7 +154,7 @@ ApplicationWindow {
                     anchors.fill: parent
                     currentIndex: window.page
 
-                    BarPage { onNavigate: key => window.show(key) }
+                    BarPage { onNavigate: key => window.show(key); hint: window.barHint; onHintDismissed: window.barHint = false }
                     ScenesPage { onNavigate: key => window.show(key) }
                     AutomatePage { id: automate; onNavigate: key => window.show(key) }
                     IntegrationsPage {}

@@ -10,6 +10,7 @@
       An open source companion app for the Sanyron UltraBarX: scenes, key bindings,
       system metrics, Home Assistant control and plugins.
     </p>
+    <p>Early development: it does not talk to real hardware yet and shows a built-in demo device.</p>
     <p>This is an independent community project, not made or endorsed by Sanyron.</p>
   </description>
   <developer id="io.github.adammyoung">

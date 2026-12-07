@@ -143,3 +143,9 @@ Keys and knobs lists every gesture as a row (control, gesture, what it runs, Tes
 ## Library, Monitor, Device and Settings
 
 Cards throughout; the plugin review dialog and the command bar use the app's own surfaces and fade in. Device shows searching, failure and the facts the Core reported (`connecting`, `connectFailed`, `deviceFacts`); the update card shows checking and failure (`updates.checking`, `updates.failed`). Monitor and Library have empty states.
+
+## First run and the demo device
+
+`FirstRun.qml` replaces the shell until `ui.onboarded` is set: find and connect a device (required), add a starting scene (skippable), connect Home Assistant (skippable), then the Bar page with a one-line hint. Settings can run it again. Pairing is not part of it yet (ticket U02). `Studio.demo_device` is true while `app.py` wires the mock transport; `DemoNotice` and the Bar page say so wherever someone could mistake it for hardware.
+
+The window is built before the asyncio loop runs, so QML must not start asynchronous work from `Component.onCompleted`; use a timer that retries, and note the view-model drops work asked for with no running loop. `tests/ui/test_first_run.py` fails on any QML warning while visiting every page.

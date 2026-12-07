@@ -16,6 +16,7 @@ Item {
             spacing: Theme.spacing
 
             UText { role: "title"; text: qsTr("Device") }
+            DemoNotice { Layout.fillWidth: true }
 
             UCard {
                 Layout.fillWidth: true

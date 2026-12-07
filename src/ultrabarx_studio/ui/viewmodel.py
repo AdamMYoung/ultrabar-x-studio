@@ -78,6 +78,8 @@ class StudioViewModel(QObject):
         self._device: DeviceInfo | None = None
         self._connecting = False
         self._connect_failed = False
+        self._found: list[DeviceInfo] = []
+        self._searched = False
         self._checking = False
         self._update_failed = False
         self._reconnecting = False
@@ -123,6 +125,80 @@ class StudioViewModel(QObject):
     def deviceName(self) -> str:
         """Name of the connected Core, or empty."""
         return self._device_name
+
+    @Property(bool, constant=True)  # type: ignore[arg-type]
+    def demoDevice(self) -> bool:
+        """True when the device is the built-in stand-in, not real hardware."""
+        return self._studio.demo_device
+
+    @Property("QVariantList", notify=changed)  # type: ignore[arg-type]
+    def foundDevices(self) -> list[dict[str, str]]:
+        """Cores that answered the last search, as ``{serial, name, address}``."""
+        return [{"serial": d.serial, "name": d.name, "address": d.address} for d in self._found]
+
+    @Property(bool, notify=changed)  # type: ignore[arg-type]
+    def searched(self) -> bool:
+        """True once a search has finished, so an empty list means nothing answered."""
+        return self._searched
+
+    @Slot()
+    def searchDevices(self) -> None:
+        """Look for Cores without connecting to one."""
+        self._spawn(self.search_devices())
+
+    async def search_devices(self) -> None:
+        """Awaitable form of :meth:`searchDevices`."""
+        self._connecting, self._connect_failed, self._searched = True, False, False
+        self._set_status(self.tr("Searching..."))
+        try:
+            self._found = await self._studio.devices.discover()
+        except Exception as exc:
+            _log.exception("discovery_failed")
+            self._found, self._connect_failed = [], True
+            self._set_status(self.tr("Could not search: {}").format(exc))
+        else:
+            self._set_status("" if self._found else self.tr("No devices found"))
+        self._connecting, self._searched = False, True
+        self.changed.emit()
+
+    @Slot(str)
+    def connectTo(self, serial: str) -> None:
+        """Connect to one of the found Cores."""
+        self._spawn(self.connect_to(serial))
+
+    async def connect_to(self, serial: str) -> None:
+        """Awaitable form of :meth:`connectTo`."""
+        device = next((d for d in self._found if d.serial == serial), None)
+        if device is None:
+            return
+        self._connecting, self._connect_failed = True, False
+        self.changed.emit()
+        try:
+            await self._studio.devices.connect(device)
+        except Exception as exc:
+            _log.exception("connect_failed")
+            self._connect_failed = True
+            self._set_status(self.tr("Could not connect: {}").format(exc))
+        self._connecting = False
+        self.changed.emit()
+
+    @Property(bool, notify=changed)  # type: ignore[arg-type]
+    def onboarded(self) -> bool:
+        """True once the first-run setup was finished."""
+        return self._studio.settings.get("ui", "onboarded", False) is True
+
+    @Slot()
+    def finishOnboarding(self) -> None:
+        """Remember that setup is done."""
+        self._studio.settings.set("ui", "onboarded", True)
+        self.changed.emit()
+
+    @Slot()
+    def restartOnboarding(self) -> None:
+        """Show setup again; nothing already configured is lost."""
+        self._studio.settings.set("ui", "onboarded", False)
+        self._found, self._searched = [], False
+        self.changed.emit()
 
     @Property(bool, notify=changed)  # type: ignore[arg-type]
     def connecting(self) -> bool:
@@ -772,7 +848,13 @@ class StudioViewModel(QObject):
         self.changed.emit()
 
     def _spawn(self, coro: Coroutine[Any, Any, None]) -> None:
-        task = asyncio.ensure_future(coro)
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:  # asked before the app's loop started, or after it ended
+            coro.close()
+            _log.warning("no_event_loop", task=coro.__qualname__)
+            return
+        task = loop.create_task(coro)
         self._tasks.add(task)
         task.add_done_callback(self._tasks.discard)
 

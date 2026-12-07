@@ -42,6 +42,7 @@ Item {
                 }
             }
             UpdatesPage { Layout.fillWidth: true }
+            Button { objectName: "runSetupAgain"; text: qsTr("Run setup again"); onClicked: studio.restartOnboarding() }
             Item { Layout.preferredHeight: 28 }
         }
     }

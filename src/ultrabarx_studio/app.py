@@ -60,6 +60,8 @@ class Studio:
     plugins: PluginHost
     action_registry: ActionRegistry
     plugin_classes: list[type[Plugin]]
+    demo_device: bool = False
+    """True when no real device link is wired: the Core shown is the built-in stand-in."""
 
     async def start(self) -> None:
         """Start plugins, then metric polling."""
@@ -106,7 +108,8 @@ def build_studio(
     settings = settings or JsonSettingsStore(root / "settings.json")
     secrets = secrets or default_secret_store(root / "secrets.json")
     # Until the ADB/CoreBridge adapters land (tickets L03-L05) the mock device is the default.
-    devices = DeviceManager(discovery or MockDiscovery(), transport or MockTransport(), bus)
+    transport = transport or MockTransport()
+    devices = DeviceManager(discovery or MockDiscovery(), transport, bus)
     action_registry = ActionRegistry()
     metric_registry = MetricRegistry()
     controls = ControlService(action_registry, settings, bus)
@@ -146,4 +149,5 @@ def build_studio(
         plugins=PluginHost(host, needs_review=_third_party if discovered else lambda _: False),
         action_registry=action_registry,
         plugin_classes=discover_plugins() if plugin_classes is None else plugin_classes,
+        demo_device=isinstance(transport, MockTransport),
     )

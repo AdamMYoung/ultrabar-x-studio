@@ -1,5 +1,6 @@
 """Adapters for finding and installing updates."""
 
+from ultrabarx_studio.infrastructure.updates.assets import installer_asset_name
 from ultrabarx_studio.infrastructure.updates.channel import detect_channel
 from ultrabarx_studio.infrastructure.updates.download import AssetDownloader, parse_checksums
 from ultrabarx_studio.infrastructure.updates.github import REPOSITORY, GitHubReleaseSource
@@ -9,5 +10,6 @@ __all__ = [
     "AssetDownloader",
     "GitHubReleaseSource",
     "detect_channel",
+    "installer_asset_name",
     "parse_checksums",
 ]

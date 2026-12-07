@@ -1,6 +1,6 @@
 # Auto-update from GitHub Releases
 
-**Status:** proposed (A01-A04 implemented: service, GitHub source, channel detection, verified download)
+**Status:** proposed (A01-A04 and A08 implemented)
 
 ## Decision
 

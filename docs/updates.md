@@ -16,3 +16,7 @@ Studio looks for new versions in this repository's GitHub Releases. See
 `InstallChannel` (`flatpak`, `installer`, `pypi`, `dev`) is detected by `infrastructure.updates.detect_channel`: `FLATPAK_ID` or `/.flatpak-info`, then `sys.frozen`, then a `src/` checkout with a `pyproject.toml`, otherwise PyPI. The channel decides whether Studio may install by itself (installers only) and which upgrade hint to show. Development checkouts never check or prompt.
 
 `infrastructure.updates.AssetDownloader.download(release, name)` accepts only `https://github.com/<repo>/releases/download/...` assets, follows redirects only to GitHub's own download hosts, streams into a private temporary folder with a size limit (600 MiB), publishes `UpdateDownloadProgress`, and returns the file only if its SHA-256 matches the release's `SHA256SUMS` (matched by file name; a name listed with two different digests never verifies). Any failure or cancellation removes the folder. It never executes anything.
+
+## Release asset names
+
+`deploy.yml` publishes `SHA256SUMS`, `UltraBarXStudio-windows-x64.exe`, `UltraBarXStudio-macos-arm64`, `ultrabarx-studio.flatpak` and the Python distributions. `scripts/check_release_assets.py` runs before upload and fails the release if a required file is missing, an installer is named differently, two files share a name or a file is not listed in `SHA256SUMS`. `infrastructure.updates.installer_asset_name()` returns the matching name for this computer; there is no installer for Intel Macs or Windows on ARM.

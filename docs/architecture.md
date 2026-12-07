@@ -198,3 +198,7 @@ A Core slot holds a metric key or a built-in widget id (`domain/widgets.py`: `cl
 ## Dial jobs
 
 Selecting a dial on the Bar page binds both directions at once (`ui/bar.py: DIAL_PAIRS`): PC volume (`pc.volume_up` / `pc.volume_down`) or scenes. `PlatformServices.change_volume` steps the default output within 0-100 %; one dial report is one step.
+
+## Module order
+
+`domain/layout.py` orders the Core and modules left to right from `layout.order`; the Bar page moves the selected module and flashes a module when it is used. The order is not part of backups.

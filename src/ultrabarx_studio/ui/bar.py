@@ -16,6 +16,7 @@ from ultrabarx_studio.domain.events import (
     MetricsSampled,
     ModulesChanged,
 )
+from ultrabarx_studio.domain.layout import CORE, arrange, move
 from ultrabarx_studio.domain.models import (
     SCENE_ACTIONS,
     ActionRequest,
@@ -58,6 +59,8 @@ class BarViewModel(QObject):
     previewChanged = Signal()
     inspectorChanged = Signal()
     activityChanged = Signal()
+    touched = Signal(str)
+    """A module's control was used: its serial."""
 
     def __init__(
         self,
@@ -90,7 +93,7 @@ class BarViewModel(QObject):
     @Slot()
     def refresh(self) -> None:
         """Re-read the setup, emitting only what actually differs (keeps half-typed text)."""
-        preview = (self.context, self.slots, self.modules)
+        preview = (self.context, self.slots, self.modules, self.coreIndex)
         inspector = self.inspector
         if preview != self._shown[0]:
             self.previewChanged.emit()
@@ -124,10 +127,10 @@ class BarViewModel(QObject):
 
     @Property("QVariantList", notify=previewChanged)  # type: ignore[arg-type]
     def modules(self) -> list[dict[str, Any]]:
-        """Attached modules: ``{serial, kind, name, online, keys, knob}``."""
+        """Attached modules, left to right: ``{serial, kind, name, online, keys, knob}``."""
         layer = self._studio.scenes.effective()
         rows = []
-        for module in self._modules:
+        for module in self._ordered():
             keys = [
                 self._title(self._request_for(layer, module.serial, f"key{n}"))
                 for n in range(1, module.capabilities.buttons + 1)
@@ -146,6 +149,34 @@ class BarViewModel(QObject):
             )
         return rows
 
+    @Property(int, notify=previewChanged)  # type: ignore[arg-type]
+    def coreIndex(self) -> int:
+        """How many of :attr:`modules` sit to the left of the Core."""
+        return self._arrangement().index(CORE)
+
+    @Slot(int)
+    def moveModule(self, by: int) -> None:
+        """Move the module being edited one place left (-1) or right (+1)."""
+        kind, serial, _ = self._selection
+        if kind not in ("key", "knob") or by not in (-1, 1):
+            return
+        present = [m.serial for m in self._modules]
+        order = move(self._saved_order(), present, serial, by)
+        self._studio.settings.set("layout", "order", order)
+        self.refresh()
+        self._notify()
+
+    def _saved_order(self) -> list[str]:
+        raw = self._studio.settings.get("layout", "order", [])
+        return [str(item) for item in raw] if isinstance(raw, list) else []
+
+    def _arrangement(self) -> list[str]:
+        return arrange(self._saved_order(), [m.serial for m in self._modules])
+
+    def _ordered(self) -> list[Module]:
+        by_serial = {m.serial: m for m in self._modules}
+        return [by_serial[s] for s in self._arrangement() if s != CORE]
+
     @Slot(str, result="QVariantMap")
     def miniature(self, scene_id: str) -> dict[str, Any]:
         """Which spots a scene (``""`` for the Base) would fill: ``{slots, modules}``."""
@@ -158,6 +189,7 @@ class BarViewModel(QObject):
 
         slots = layer.slots
         return {
+            "coreIndex": self.coreIndex,
             "slots": [i < len(slots) and bool(slots[i]) for i in range(CORE_SLOTS)],
             "modules": [
                 {
@@ -167,7 +199,7 @@ class BarViewModel(QObject):
                     "hasKnob": m.capabilities.has_knob,
                     "knob": m.capabilities.has_knob and self._turn_request(m.serial) is not None,
                 }
-                for m in self._modules
+                for m in self._ordered()
             ],
         }
 
@@ -191,6 +223,10 @@ class BarViewModel(QObject):
             and self._studio.scenes.get(scene).overrides_field(field),
             "error": self._error,
         }
+        shown = self._arrangement()
+        if kind in ("key", "knob") and serial in shown:
+            row["canMoveLeft"] = shown.index(serial) > 0
+            row["canMoveRight"] = shown.index(serial) < len(shown) - 1
         if kind == "slot":
             widget = layer.slots[index] if index < len(layer.slots) else ""
             keys = {s.key for s in self._samples} | ({widget} - {""}) | set(CLOCK_WIDGETS)
@@ -393,6 +429,7 @@ class BarViewModel(QObject):
 
     def _on_gesture(self, handled: GestureHandled) -> None:
         event = handled.event
+        self.touched.emit(event.module_serial)
         module = next((m for m in self._modules if m.serial == event.module_serial), None)
         name = module_name(module.kind) if module else event.module_serial
         if not handled.action_id:

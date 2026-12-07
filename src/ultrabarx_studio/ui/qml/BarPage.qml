@@ -90,6 +90,12 @@ Item {
                         transformOrigin: Item.TopLeft
                         spacing: 6
 
+                        // Left of the Core, the Core, right of it, as the user arranged them.
+                        Repeater {
+                            model: barModel.modules.slice(0, barModel.coreIndex)
+                            delegate: moduleDelegate
+                        }
+
                         ModuleBody {
                             name: qsTr("Core")
                             bodyWidth: 300
@@ -117,9 +123,15 @@ Item {
                         }
 
                         Repeater {
-                            model: barModel.modules
-                            delegate: ModuleBody {
+                            model: barModel.modules.slice(barModel.coreIndex)
+                            delegate: moduleDelegate
+                        }
+
+                        Component {
+                            id: moduleDelegate
+                            ModuleBody {
                                 id: module
+                                serial: modelData.serial
                                 required property var modelData
                                 // A DotKey is two round keys stacked beside an upright pill of
                                 // the same width, evenly spaced; a KnobKey is a key in a dial.
@@ -256,6 +268,27 @@ Item {
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
                     text: page.item.title || qsTr("Select something on the bar")
+                }
+
+                // Where the selected module sits: the bar cannot tell Studio, so say here.
+                RowLayout {
+                    visible: page.item.canMoveLeft !== undefined
+                    Layout.fillWidth: true
+                    UText { role: "muted"; text: qsTr("Position"); Layout.fillWidth: true }
+                    Button {
+                        objectName: "moveLeft"
+                        text: "◀"
+                        enabled: page.item.canMoveLeft === true
+                        Accessible.name: qsTr("Move module left")
+                        onClicked: barModel.moveModule(-1)
+                    }
+                    Button {
+                        objectName: "moveRight"
+                        text: "▶"
+                        enabled: page.item.canMoveRight === true
+                        Accessible.name: qsTr("Move module right")
+                        onClicked: barModel.moveModule(1)
+                    }
                 }
 
                 // A screen slot.

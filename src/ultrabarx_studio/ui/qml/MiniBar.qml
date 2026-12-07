@@ -26,19 +26,9 @@ Row {
         }
     }
 
-    Housing {
-        Repeater {
-            model: mini.preview.slots
-            delegate: Cell {
-                required property bool modelData
-                width: 28
-                lit: modelData
-            }
-        }
-    }
-    Repeater {
-        model: mini.preview.modules
-        delegate: Housing {
+    Component {
+        id: moduleCells
+        Housing {
             id: module
             required property var modelData
             Repeater {
@@ -54,5 +44,23 @@ Row {
                 lit: module.modelData.knob
             }
         }
+    }
+    Repeater {
+        model: mini.preview.modules.slice(0, mini.preview.coreIndex || 0)
+        delegate: moduleCells
+    }
+    Housing {
+        Repeater {
+            model: mini.preview.slots
+            delegate: Cell {
+                required property bool modelData
+                width: 28
+                lit: modelData
+            }
+        }
+    }
+    Repeater {
+        model: mini.preview.modules.slice(mini.preview.coreIndex || 0)
+        delegate: moduleCells
     }
 }

@@ -86,6 +86,13 @@ Commands `0x10` (just powered up) and `0x09` (joining) start with the 8-byte ser
 has 4 more bytes ending in the bus address. The Core checks joined modules with `0x0A` about
 every 5 seconds.
 
+### Module positions
+
+Nothing seen on the bus, or in the Core's log while modules were reattached, says where a module
+sits: it is a shared bus and join messages carry serial, product id and bus address only. Studio
+therefore lets the user arrange modules (`domain/layout.py`). The existing Windows companion app
+also keeps a user-arranged order rather than reading one from the hardware.
+
 ## Open questions
 
 - Message framing, pairing and token flow on 7431.

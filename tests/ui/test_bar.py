@@ -4,7 +4,8 @@ import pytest
 
 pytest.importorskip("PySide6")
 
-from PySide6.QtCore import QObject
+from PySide6.QtCore import QObject, qInstallMessageHandler
+from PySide6.QtWidgets import QApplication
 
 from ultrabarx_studio.app import build_studio
 from ultrabarx_studio.domain.errors import ActionError
@@ -229,3 +230,50 @@ async def test_one_choice_makes_the_dial_a_volume_wheel(studio, bar, platform):
 async def test_a_bad_volume_step_is_refused(studio, step):
     with pytest.raises(ActionError):
         await studio.controls.run(ActionRequest("pc.volume_up", {"step": step}))
+
+
+async def test_modules_can_be_arranged_and_the_order_is_kept(studio, bar, settings):
+    def order():
+        names = [m["serial"] for m in bar.modules]
+        names.insert(bar.coreIndex, "core")
+        return names
+
+    assert order() == ["core", DOT, KNOB]
+    bar.moveModule(-1)  # nothing selected
+    bar.select("knob", KNOB, 0)
+    assert bar.inspector["canMoveLeft"] and not bar.inspector["canMoveRight"]
+    bar.moveModule(-1)
+    bar.moveModule(-1)
+    assert order() == [KNOB, "core", DOT]
+    assert bar.miniature("")["coreIndex"] == 1 and bar.miniature("")["modules"][0]["hasKnob"]
+    assert BarViewModel(studio, lambda: None).coreIndex == 0  # before any module is known
+    assert settings.get("layout", "order") == [KNOB, "", DOT]
+    settings.set("layout", "order", "nonsense")
+    assert order() == ["core", DOT, KNOB]
+
+
+async def test_using_a_module_says_which_one(studio, bar):
+    used = []
+    bar.touched.connect(used.append)
+    await press(studio, KNOB, "key1")
+    assert used == [KNOB]
+
+
+async def test_the_page_draws_the_chosen_order_without_warnings(studio, qtbot):
+    messages = []
+    qInstallMessageHandler(lambda mode, context, message: messages.append(message))
+    try:
+        studio.settings.set("ui", "onboarded", True)
+        engine, _vm = load_engine(studio)
+        model = engine.rootContext().contextProperty("barModel")
+        await studio.devices.connect((await studio.devices.discover())[0])
+        model.select("knob", KNOB, 0)
+        for by in (-1, -1, 1):
+            model.moveModule(by)
+            QApplication.processEvents()
+        await press(studio, KNOB, "key1")
+        QApplication.processEvents()
+        engine.deleteLater()
+    finally:
+        qInstallMessageHandler(None)
+    assert [m for m in messages if ".qml" in m] == []

@@ -105,7 +105,7 @@ Item {
                                         Layout.fillHeight: true
                                         Layout.preferredWidth: 1
                                         detail: modelData.value || (modelData.widget ? "—" : "+")
-                                        caption: modelData.widget || qsTr("empty")
+                                        caption: modelData.name || qsTr("empty")
                                         selected: page.isSelected("slot", "", index)
                                         onClicked: barModel.select("slot", "", index)
                                     }
@@ -263,11 +263,10 @@ Item {
                     ComboBox {
                         objectName: "slotWidget"
                         Layout.fillWidth: true
-                        model: page.item.choices || []
-                        displayText: currentText || qsTr("Nothing")
+                        model: page.item.choiceNames || []
                         currentIndex: page.item.choices ? page.item.choices.indexOf(page.item.widget) : -1
                         Accessible.name: qsTr("Slot content")
-                        onActivated: barModel.setWidget(currentText)
+                        onActivated: index => barModel.setWidget(page.item.choices[index])
                     }
                 }
 

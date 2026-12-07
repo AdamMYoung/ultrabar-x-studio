@@ -55,6 +55,7 @@ async def test_override_edit_and_reset_follow_the_base(loaded):
         "overridden": False,
         "value": "clock",
         "editable": True,
+        "hint": "",
     }
     editor.override("face")
     editor.setValue("face", "ring")
@@ -151,3 +152,13 @@ async def test_typed_slots_keep_their_positions(loaded):
     editor.setValue("slots", ", memory.usage, ,")
     assert studio.scenes.get("gaps").overrides["slots"] == ("", "memory.usage")
     assert field(editor, "slots")["value"] == ", memory.usage"
+
+
+async def test_slot_keys_are_explained_in_words(loaded):
+    _, editor, _ = loaded
+    editor.create("blank", "Desk")
+    editor.override("slots")
+    editor.setValue("slots", "cpu.usage, , fan.case_front")
+    field = next(f for f in editor.scene["fields"] if f["field"] == "slots")
+    assert field["value"] == "cpu.usage, , fan.case_front"
+    assert field["hint"] == "CPU usage · — · Fan case front"

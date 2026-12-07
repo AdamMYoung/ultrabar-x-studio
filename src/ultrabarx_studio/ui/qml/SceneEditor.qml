@@ -45,26 +45,40 @@ ColumnLayout {
         title: qsTr("Settings")
         Repeater {
             model: editor.scene.fields || []
-            delegate: RowLayout {
+            delegate: ColumnLayout {
+                id: setting
                 required property var modelData
                 Layout.fillWidth: true
-                spacing: 10
-                UText {
-                    text: editor.fieldNames[modelData.field] || modelData.field
-                    color: modelData.overridden ? Theme.accent : Theme.textMuted
-                    Layout.preferredWidth: 110
-                }
-                TextField {
+                spacing: 2
+                RowLayout {
                     Layout.fillWidth: true
-                    text: modelData.value
-                    readOnly: !modelData.overridden || !modelData.editable
-                    Accessible.name: editor.fieldNames[modelData.field] || modelData.field
-                    onEditingFinished: if (!readOnly && text !== modelData.value) sceneEditor.setValue(modelData.field, text)
+                    spacing: 10
+                    UText {
+                        text: editor.fieldNames[modelData.field] || modelData.field
+                        color: modelData.overridden ? Theme.accent : Theme.textMuted
+                        Layout.preferredWidth: 110
+                    }
+                    TextField {
+                        Layout.fillWidth: true
+                        text: modelData.value
+                        readOnly: !modelData.overridden || !modelData.editable
+                        Accessible.name: editor.fieldNames[modelData.field] || modelData.field
+                        onEditingFinished: if (!readOnly && text !== modelData.value) sceneEditor.setValue(modelData.field, text)
+                    }
+                    Button {
+                        Layout.preferredWidth: 96
+                        text: modelData.overridden ? qsTr("Reset") : qsTr("Override")
+                        onClicked: modelData.overridden ? sceneEditor.reset(modelData.field) : sceneEditor.override(modelData.field)
+                    }
                 }
-                Button {
-                    Layout.preferredWidth: 96
-                    text: modelData.overridden ? qsTr("Reset") : qsTr("Override")
-                    onClicked: modelData.overridden ? sceneEditor.reset(modelData.field) : sceneEditor.override(modelData.field)
+                UText {
+                    visible: (setting.modelData.hint || "") !== ""
+                    Layout.fillWidth: true
+                    Layout.leftMargin: 120
+                    role: "muted"
+                    font.pixelSize: Theme.textSmall
+                    wrapMode: Text.Wrap
+                    text: setting.modelData.hint || ""
                 }
             }
         }

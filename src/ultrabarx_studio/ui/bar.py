@@ -32,7 +32,7 @@ from ultrabarx_studio.domain.scenes import (
     with_key,
     with_slot,
 )
-from ultrabarx_studio.ui.names import module_name
+from ultrabarx_studio.ui.names import module_name, reading_name
 from ultrabarx_studio.ui.params import parse_params
 
 LOG_LENGTH = 20
@@ -88,13 +88,14 @@ class BarViewModel(QObject):
 
     @Property("QVariantList", notify=previewChanged)  # type: ignore[arg-type]
     def slots(self) -> list[dict[str, Any]]:
-        """The Core's slots as ``{widget, value}``; ``value`` is the live reading if any."""
+        """The Core's slots as ``{widget, name, value}``; ``value`` is the live reading if any."""
         widgets = self._studio.scenes.effective().slots
         readings = {s.key: f"{s.value:.0f}{s.unit}" for s in self._samples}
         rows = []
         for index in range(CORE_SLOTS):
             widget = widgets[index] if index < len(widgets) else ""
-            rows.append({"widget": widget, "value": readings.get(widget, "")})
+            name = self._reading_name(widget) if widget else ""
+            rows.append({"widget": widget, "name": name, "value": readings.get(widget, "")})
         return rows
 
     @Property("QVariantList", notify=previewChanged)  # type: ignore[arg-type]
@@ -168,12 +169,14 @@ class BarViewModel(QObject):
         }
         if kind == "slot":
             widget = layer.slots[index] if index < len(layer.slots) else ""
-            choices = sorted({s.key for s in self._samples} | ({widget} - {""}))
+            keys = {s.key for s in self._samples} | ({widget} - {""})
+            choices = sorted(keys, key=self._reading_name)
             return {
                 **row,
                 "title": self.tr("Core slot {}").format(index + 1),
                 "widget": widget,
                 "choices": ["", *choices],
+                "choiceNames": [self.tr("Nothing"), *map(self._reading_name, choices)],
             }
         module = next((m for m in self._modules if m.serial == serial), None)
         name = module_name(module.kind) if module else serial
@@ -284,6 +287,10 @@ class BarViewModel(QObject):
         if self._selection[0] in ("key", "knob"):
             self._selection = ("", "", 0)
         self.refresh()
+
+    def _reading_name(self, key: str) -> str:
+        supplied = next((s.name for s in self._samples if s.key == key), "")
+        return reading_name(key, supplied)
 
     def _on_metrics(self, event: MetricsSampled) -> None:
         self._samples = event.samples

@@ -182,3 +182,7 @@ The hardware has a centre key (`key1`) and a dial around it that only turns, so 
 Module identities are remembered per Core (`module_memory.py`: bus address to serial and product id), and a remembered module is listed once its address is heard, which takes a few seconds. If modules are swapped while Studio is not listening and one takes another's address, it is shown wrongly until it is reattached.
 
 `adb` shares one connection per device across the computer, so Studio drops it only when it is dead or when the user's Studio disconnects.
+
+## Reading names
+
+`domain/metric_names.py` names metric keys (built-ins, then what the source supplied with markup removed, then words from the key); `ui/names.py` translates the built-ins. Keys, not names, are stored.

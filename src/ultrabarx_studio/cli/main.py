@@ -11,6 +11,7 @@ import typer
 from ultrabarx_studio import __version__
 from ultrabarx_studio.app import build_studio, network_discovery
 from ultrabarx_studio.domain.errors import TransportError
+from ultrabarx_studio.domain.metric_names import metric_name
 from ultrabarx_studio.domain.models import InstallChannel
 from ultrabarx_studio.plugins.scaffold import create_plugin_project
 
@@ -120,7 +121,8 @@ def metrics() -> None:
         studio = build_studio()
         await studio.plugins.start(studio.plugin_classes)
         for sample in await studio.metrics.sample_once():
-            typer.echo(f"{sample.key}\t{sample.value:.1f}{sample.unit}")
+            name = metric_name(sample.key, sample.name)
+            typer.echo(f"{sample.key}\t{sample.value:.1f}{sample.unit}\t{name}")
         await studio.plugins.stop()
 
     asyncio.run(run())

@@ -49,9 +49,10 @@ async def test_preview_follows_modules_and_live_metrics(studio, bar):
     bar.select("slot", "", 1)
     bar.setWidget("cpu.usage")
     await studio.bus.publish(MetricsSampled((MetricSample("cpu.usage", 41.6, "%"),)))
-    assert bar.slots[1] == {"widget": "cpu.usage", "value": "42%"}
-    assert bar.slots[0] == {"widget": "", "value": ""}
+    assert bar.slots[1] == {"widget": "cpu.usage", "name": "CPU usage", "value": "42%"}
+    assert bar.slots[0] == {"widget": "", "name": "", "value": ""}
     assert bar.inspector["choices"] == ["", "cpu.usage"]
+    assert bar.inspector["choiceNames"] == ["Nothing", "CPU usage"]
 
 
 async def test_base_press_edits_are_bindings(studio, bar):
@@ -172,3 +173,17 @@ async def test_bar_page_is_first_and_editable(qtbot, studio):
         assert root.findChild(QObject, "editingContext").property("text") == "Editing Developer"
     finally:
         engine.deleteLater()
+
+
+async def test_readings_are_named_and_listed_by_name(studio, bar):
+    await studio.bus.publish(
+        MetricsSampled(
+            (
+                MetricSample("gpu0.temperature", 50, "°C"),
+                MetricSample("x.fan", 900, "rpm", name="Case <b>fan</b>"),
+            )
+        )
+    )
+    bar.select("slot", "", 0)
+    assert bar.inspector["choiceNames"] == ["Nothing", "Case bfan/b", "GPU 1 temperature"]
+    assert bar.inspector["choices"] == ["", "x.fan", "gpu0.temperature"]  # keys are stored

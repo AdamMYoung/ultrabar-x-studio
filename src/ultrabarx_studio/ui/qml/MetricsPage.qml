@@ -46,13 +46,13 @@ Item {
                 color: modelData.alert ? Theme.warnSurface : Theme.surface
                 Behavior on color { ColorAnimation { duration: Theme.animationMs } }
                 Accessible.name: modelData.alert
-                                 ? qsTr("%1 %2, above threshold").arg(modelData.key).arg(modelData.value)
-                                 : qsTr("%1 %2").arg(modelData.key).arg(modelData.value)
+                                 ? qsTr("%1 %2, above threshold").arg(modelData.name).arg(modelData.value)
+                                 : qsTr("%1 %2").arg(modelData.name).arg(modelData.value)
                 ColumnLayout {
                     anchors.fill: parent
                     anchors.margins: 14
                     spacing: 4
-                    SectionLabel { text: modelData.key }
+                    SectionLabel { text: modelData.name }
                     UText { role: "title"; font.pixelSize: 24; color: modelData.alert ? Theme.warn : Theme.text; text: modelData.value }
                     Row {
                         Layout.fillWidth: true

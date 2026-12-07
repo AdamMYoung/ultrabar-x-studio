@@ -86,6 +86,8 @@ class MetricSample:
     value: float
     unit: str = ""
     taken_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+    name: str = ""
+    """What to call it on screen; leave empty for a name made from ``key``."""
 
 
 class InputKind(StrEnum):

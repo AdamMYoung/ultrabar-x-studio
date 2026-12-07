@@ -26,7 +26,7 @@ def test_plugins_and_metrics(tmp_path, monkeypatch):
     plugins = runner.invoke(app, ["plugins"])
     assert "ok\tsystem_metrics" in plugins.stdout
     metrics = runner.invoke(app, ["metrics"])
-    assert "cpu.usage" in metrics.stdout
+    assert "cpu.usage" in metrics.stdout and "CPU usage" in metrics.stdout
 
 
 def test_plugins_reports_failures(tmp_path, monkeypatch):

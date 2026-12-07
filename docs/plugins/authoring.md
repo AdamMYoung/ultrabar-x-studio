@@ -74,3 +74,10 @@ An action may define `async def suggest(self, param: str) -> list[str]` to offer
 ## Integrations
 
 To appear on the Integrations page, a plugin implements the `Integration` protocol from `domain.ports`: `setup_fields`, `integration_status`, `configure_fields`, `test_connection`, `disconnect_service`, `resources`, `allowed` and `set_allowed`. Set `needs_attention` only when the user has to act.
+
+## Naming readings
+
+A `MetricSample` may carry a `name` to show on screen, for example
+`MetricSample("fan.case_front", 900, "rpm", name="Front fan")`. Keep `key` stable: saved slots
+refer to it. Without a name, one is made from the key. Names are shown as one short line of
+plain text, and Studio's own readings keep their own names.

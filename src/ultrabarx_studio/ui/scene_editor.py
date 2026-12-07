@@ -20,6 +20,7 @@ from ultrabarx_studio.domain.scenes import (
     resolve,
     validate_trigger,
 )
+from ultrabarx_studio.ui.names import reading_name
 from ultrabarx_studio.ui.params import parse_params
 
 
@@ -80,6 +81,7 @@ class SceneEditorViewModel(QObject):
                     "field": name,
                     "overridden": scene.overrides_field(name),
                     "value": _field_text(layer, name),
+                    "hint": self._slot_names(layer) if name == "slots" else "",
                     "editable": name != "keys",
                 }
                 for name in LAYER_FIELDS
@@ -190,6 +192,14 @@ class SceneEditorViewModel(QObject):
         self._studio.action_registry.get(action_id)
         self._studio.action_registry.validate(request)
         return request
+
+    def _slot_names(self, layer: Layer) -> str:
+        """What the typed keys in the slots mean."""
+        latest = self._studio.metrics.latest
+        return " · ".join(
+            reading_name(key, latest[key].name if key in latest else "") if key else "—"
+            for key in _trimmed(layer.slots)
+        )
 
     def _selected(self) -> Scene | None:
         return next((s for s in self._studio.scenes.scenes if s.id == self._id), None)

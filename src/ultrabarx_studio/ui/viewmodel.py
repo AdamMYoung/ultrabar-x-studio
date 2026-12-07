@@ -37,7 +37,7 @@ from ultrabarx_studio.domain.models import (
     controls_for,
 )
 from ultrabarx_studio.domain.scenes import LAYER_FIELDS, Scene
-from ultrabarx_studio.ui.names import module_name
+from ultrabarx_studio.ui.names import module_name, reading_name
 from ultrabarx_studio.ui.params import parse_params
 
 PLANNED = ("Philips Hue", "Sonos", "Spotify", "OBS Studio")
@@ -1039,6 +1039,7 @@ class StudioViewModel(QObject):
             rows.append(
                 {
                     "key": sample.key,
+                    "name": reading_name(sample.key, sample.name),
                     "value": f"{sample.value:.1f}{sample.unit}",
                     "source": names.get(origin, origin),
                     "slot": slots.index(sample.key) + 1 if sample.key in slots else 0,

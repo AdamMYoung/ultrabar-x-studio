@@ -19,3 +19,7 @@ class PluginError(StudioError):
 
 class ActionError(StudioError):
     """An action could not be run."""
+
+
+class UpdateError(StudioError):
+    """Checking for or installing an update failed."""

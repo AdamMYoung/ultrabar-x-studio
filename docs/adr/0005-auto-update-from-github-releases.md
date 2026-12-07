@@ -1,6 +1,6 @@
 # Auto-update from GitHub Releases
 
-**Status:** proposed
+**Status:** proposed (A01 service and A02 GitHub source implemented)
 
 ## Decision
 

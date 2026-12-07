@@ -2,21 +2,21 @@
 
 from __future__ import annotations
 
-import asyncio
 import sys
 from pathlib import Path
 
-import qasync
 from PySide6.QtCore import QLocale, QTranslator, QUrl
 from PySide6.QtGui import QWindow
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtWidgets import QApplication
 
 from ultrabarx_studio.app import Studio, build_studio
+from ultrabarx_studio.ui.event_loop import run_app
 from ultrabarx_studio.ui.scene_editor import SceneEditorViewModel
 from ultrabarx_studio.ui.tray import TrayController
 from ultrabarx_studio.ui.viewmodel import StudioViewModel
 
+APP_ID = "io.github.AdamMYoung.UltraBarXStudio"
 QML_DIR = Path(__file__).parent / "qml"
 I18N_DIR = Path(__file__).parent / "i18n"
 
@@ -43,10 +43,13 @@ def load_engine(studio: Studio) -> tuple[QQmlApplicationEngine, StudioViewModel]
 
 
 def run() -> None:  # pragma: no cover - needs a real display and event loop
-    """Launch Studio with the Qt Quick UI."""
+    """Launch Studio with the Qt Quick UI (``--self-test`` only checks the installation)."""
+    if "--self-test" in sys.argv:
+        from ultrabarx_studio.ui import selftest
+
+        selftest.run_from(sys.argv)
     app = QApplication(sys.argv)  # the tray menu needs the widgets application
-    loop = qasync.QEventLoop(app)
-    asyncio.set_event_loop(loop)
+    app.setDesktopFileName(APP_ID)  # lets Wayland match the window to its icon
     translator = load_translator(QLocale())
     if translator is not None:
         app.installTranslator(translator)
@@ -66,10 +69,7 @@ def run() -> None:  # pragma: no cover - needs a real display and event loop
         viewmodel.refresh_plugins()
         studio.updates.start()  # this UI has the switch to turn checks off
 
-    with loop:
-        loop.run_until_complete(start())
-        app.aboutToQuit.connect(lambda: asyncio.ensure_future(studio.stop()))
-        loop.run_forever()
+    run_app(app, start, studio.stop)
 
 
 if __name__ == "__main__":  # pragma: no cover - used by start-at-login

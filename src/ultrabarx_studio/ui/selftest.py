@@ -14,6 +14,7 @@ import sys
 import tempfile
 from collections.abc import Callable
 from pathlib import Path
+from typing import NoReturn
 
 from PySide6.QtWidgets import QApplication
 
@@ -59,3 +60,9 @@ def main(report: Path | None = None, build: Callable[..., Studio] = build_studio
     if report is not None:
         report.write_text(text + "\n", encoding="utf-8")
     return 1 if found else 0
+
+
+def run_from(argv: list[str]) -> NoReturn:
+    """Handle ``--self-test [report-file]`` for an entry point and exit."""
+    rest = argv[argv.index("--self-test") + 1 :]
+    sys.exit(main(Path(rest[0]) if rest else None))

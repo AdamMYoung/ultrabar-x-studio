@@ -84,3 +84,10 @@ The Scenes page lists scenes in priority order with trigger summary, hold time a
 Start at login is the `Autostart` port (`Studio.autostart`): an XDG autostart `.desktop` file on Linux, a LaunchAgent plist on macOS and a current-user `Run` registry value on Windows. The entry starts Studio with `--background` (hidden in the tray). The widget-UI builds ignore that flag.
 
 **Flatpak:** a sandboxed app cannot write the host's autostart folder. The supported route is the XDG desktop portal `org.freedesktop.portal.Background.RequestBackground` with `autostart: true` and the command to run; the desktop may ask the user to allow it. Studio does not call the portal yet, so the menu item is disabled in Flatpak builds.
+
+## Accessibility, theming and translation
+
+- Every user string in the Qt Quick UI goes through `qsTr` (QML) or `self.tr` (view-model, tray). `scripts/check_ui_strings.py` enforces this in `make lint` and pre-commit. It skips the legacy widget UI, which is not translatable and goes away with U17.
+- `make translations` refreshes `ui/i18n/ubx_template.ts`. To add a language, copy it to `ubx_<code>.ts`, translate it and compile it with `pyside6-lrelease` to `ubx_<code>.qm`; the launcher loads the file matching the system locale. No translations ship yet.
+- A High contrast switch (setting `ui.high_contrast`) swaps the `Theme` palette. Rail buttons show a focus ring for keyboard users, and the window palette is derived from the theme so standard controls stay readable.
+- Not translated: text that comes from plugins, devices, scene field names, trigger kinds and the trigger-decision explanations produced by the domain layer.

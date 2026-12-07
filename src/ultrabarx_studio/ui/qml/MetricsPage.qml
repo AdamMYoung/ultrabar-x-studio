@@ -7,7 +7,7 @@ Item {
         anchors.fill: parent
         anchors.margins: 28
         spacing: Theme.spacing
-        Text { text: "Metrics"; color: Theme.text; font.pixelSize: 30; font.weight: Font.DemiBold }
+        Text { text: qsTr("Metrics"); color: Theme.text; font.pixelSize: 30; font.weight: Font.DemiBold }
         ListView {
             objectName: "metricList"
             Layout.fillWidth: true

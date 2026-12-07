@@ -73,4 +73,4 @@ jobs:
       - uses: astral-sh/setup-uv@v5
       - run: uv sync --all-extras --frozen
       - run: uv run pre-commit run --all-files --show-diff-on-failure
-        env: { SKIP: ty,import-linter,ruff-check,ruff-format,coverage }
+        env: { SKIP: ty,import-linter,ui-strings,ruff-check,ruff-format,coverage }

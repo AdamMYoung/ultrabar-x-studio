@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 import qasync
-from PySide6.QtCore import QUrl
+from PySide6.QtCore import QLocale, QTranslator, QUrl
 from PySide6.QtGui import QWindow
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtWidgets import QApplication
@@ -17,6 +17,13 @@ from ultrabarx_studio.ui.tray import TrayController
 from ultrabarx_studio.ui.viewmodel import StudioViewModel
 
 QML_DIR = Path(__file__).parent / "qml"
+I18N_DIR = Path(__file__).parent / "i18n"
+
+
+def load_translator(locale: QLocale, directory: Path = I18N_DIR) -> QTranslator | None:
+    """The compiled ``ubx_<language>.qm`` for ``locale``, or ``None`` to stay in English."""
+    translator = QTranslator()
+    return translator if translator.load(locale, "ubx", "_", str(directory)) else None
 
 
 def load_engine(studio: Studio) -> tuple[QQmlApplicationEngine, StudioViewModel]:
@@ -35,6 +42,9 @@ def run() -> None:  # pragma: no cover - needs a real display and event loop
     app = QApplication(sys.argv)  # the tray menu needs the widgets application
     loop = qasync.QEventLoop(app)
     asyncio.set_event_loop(loop)
+    translator = load_translator(QLocale())
+    if translator is not None:
+        app.installTranslator(translator)
     studio = build_studio()
     engine, viewmodel = load_engine(studio)
     if not engine.rootObjects():

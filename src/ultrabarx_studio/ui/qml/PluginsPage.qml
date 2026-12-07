@@ -7,7 +7,7 @@ Item {
         anchors.fill: parent
         anchors.margins: 28
         spacing: Theme.spacing
-        Text { text: "Plugins"; color: Theme.text; font.pixelSize: 30; font.weight: Font.DemiBold }
+        Text { text: qsTr("Plugins"); color: Theme.text; font.pixelSize: 30; font.weight: Font.DemiBold }
         ListView {
             objectName: "pluginList"
             Layout.fillWidth: true
@@ -25,9 +25,9 @@ Item {
                 RowLayout {
                     anchors.fill: parent
                     anchors.margins: 14
-                    Text { text: modelData.name + "  v" + modelData.version; color: Theme.text; Layout.fillWidth: true }
+                    Text { text: qsTr("%1  v%2").arg(modelData.name).arg(modelData.version); color: Theme.text; Layout.fillWidth: true }
                     Text {
-                        text: modelData.running ? "Running" : modelData.detail
+                        text: modelData.running ? qsTr("Running") : modelData.detail
                         color: modelData.running ? Theme.ok : Theme.warn
                     }
                 }

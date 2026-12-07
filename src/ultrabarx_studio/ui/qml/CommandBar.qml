@@ -21,8 +21,8 @@ Popup {
             id: query
             objectName: "commandQuery"
             Layout.fillWidth: true
-            placeholderText: "Type a page, scene or action"
-            Accessible.name: "Command"
+            placeholderText: qsTr("Type a page, scene or action")
+            Accessible.name: qsTr("Command")
             Keys.onDownPressed: list.incrementCurrentIndex()
             Keys.onUpPressed: list.decrementCurrentIndex()
             Keys.onReturnPressed: list.pick()

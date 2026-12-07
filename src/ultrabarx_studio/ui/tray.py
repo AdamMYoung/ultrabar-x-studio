@@ -43,18 +43,18 @@ class TrayController(QObject):
         self._studio = studio
         self._window = window
         self.available = QSystemTrayIcon.isSystemTrayAvailable() if available is None else available
-        self._connection = "Not connected"
+        self._connection = self.tr("Not connected")
         self._update = ""
 
         self.menu = QMenu()
-        self.open_action = QAction("Open", self.menu)
+        self.open_action = QAction(self.tr("Open"), self.menu)
         self.open_action.triggered.connect(self.show_window)
-        self.autostart_action = QAction("Start at login", self.menu)
+        self.autostart_action = QAction(self.tr("Start at login"), self.menu)
         self.autostart_action.setCheckable(True)
         self.autostart_action.setEnabled(studio.autostart.supported)
         self.autostart_action.setChecked(studio.autostart.is_enabled())
         self.autostart_action.toggled.connect(self._set_autostart)
-        self.quit_action = QAction("Quit", self.menu)
+        self.quit_action = QAction(self.tr("Quit"), self.menu)
         self.quit_action.triggered.connect(lambda: quit_app())
         for action in (self.open_action, self.autostart_action, self.quit_action):
             self.menu.addAction(action)
@@ -109,13 +109,13 @@ class TrayController(QObject):
         self.icon.setToolTip("\n".join(line for line in lines if line))
 
     def _on_connected(self, event: DeviceConnected) -> None:
-        self._connection = f"Connected to {event.device.name}"
+        self._connection = self.tr("Connected to {}").format(event.device.name)
         self._refresh()
 
     def _on_disconnected(self, _: DeviceDisconnected) -> None:
-        self._connection = "Not connected"
+        self._connection = self.tr("Not connected")
         self._refresh()
 
     def _on_update(self, event: UpdateAvailable) -> None:
-        self._update = f"Update available: {event.release.version}"
+        self._update = self.tr("Update available: {}").format(event.release.version)
         self._refresh()

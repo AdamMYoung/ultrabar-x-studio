@@ -7,12 +7,12 @@ Item {
         anchors.fill: parent
         anchors.margins: 28
         spacing: Theme.spacing
-        Text { text: "Updates"; color: Theme.text; font.pixelSize: 30; font.weight: Font.DemiBold }
-        Text { text: "Version " + studio.updates.current + " (" + studio.updates.channel + ")"; color: Theme.textMuted }
+        Text { text: qsTr("Updates"); color: Theme.text; font.pixelSize: 30; font.weight: Font.DemiBold }
+        Text { text: qsTr("Version %1 (%2)").arg(studio.updates.current).arg(studio.updates.channel); color: Theme.textMuted }
 
         CheckBox {
             objectName: "automaticUpdates"
-            text: "Check GitHub for new releases automatically"
+            text: qsTr("Check GitHub for new releases automatically")
             checked: studio.updates.automatic
             enabled: !studio.updates.development
             onToggled: studio.setAutomaticUpdates(checked)
@@ -20,13 +20,13 @@ Item {
         }
         CheckBox {
             objectName: "prereleases"
-            text: "Include pre-releases"
+            text: qsTr("Include pre-releases")
             checked: studio.updates.prerelease
             enabled: !studio.updates.development
             onToggled: studio.setPrereleases(checked)
             palette.windowText: Theme.text
         }
-        Button { objectName: "checkUpdates"; text: "Check now"; onClicked: studio.checkForUpdates() }
+        Button { objectName: "checkUpdates"; text: qsTr("Check now"); onClicked: studio.checkForUpdates() }
         Text { objectName: "updateStatus"; text: studio.updates.status; color: Theme.text }
         Text { objectName: "updateHint"; text: studio.updates.hint; color: Theme.accent }
         // Release notes and links come from the network: always show them as plain text.
@@ -42,7 +42,7 @@ Item {
                 readOnly: true
                 wrapMode: TextEdit.Wrap
                 color: Theme.textMuted
-                Accessible.name: "Release notes"
+                Accessible.name: qsTr("Release notes")
             }
         }
     }

@@ -7,12 +7,12 @@ Item {
         anchors.fill: parent
         anchors.margins: 28
         spacing: Theme.spacing
-        Text { text: "Scenes"; color: Theme.text; font.pixelSize: 30; font.weight: Font.DemiBold }
-        Text { text: "Higher scenes win when several triggers match."; color: Theme.textMuted }
+        Text { text: qsTr("Scenes"); color: Theme.text; font.pixelSize: 30; font.weight: Font.DemiBold }
+        Text { text: qsTr("Higher scenes win when several triggers match."); color: Theme.textMuted }
 
         RowLayout {
-            TextField { id: newName; objectName: "newSceneName"; placeholderText: "Name"; Accessible.name: "New scene name" }
-            Button { objectName: "captureButton"; text: "Capture current"; onClicked: { studio.captureScene(newName.text); newName.text = "" } }
+            TextField { id: newName; objectName: "newSceneName"; placeholderText: qsTr("Name"); Accessible.name: qsTr("New scene name") }
+            Button { objectName: "captureButton"; text: qsTr("Capture current"); onClicked: { studio.captureScene(newName.text); newName.text = "" } }
         }
 
         ListView {
@@ -34,12 +34,12 @@ Item {
                     anchors.margins: 12
                     RowLayout {
                         Text { text: modelData.name; color: Theme.text; font.pixelSize: 16; Layout.fillWidth: true }
-                        Text { text: modelData.triggers + (modelData.hold > 0 ? "  · hold " + modelData.hold + " min" : ""); color: Theme.textMuted }
-                        Button { text: "Up"; onClicked: studio.moveScene(modelData.id, -1); Accessible.name: "Raise priority of " + modelData.name }
-                        Button { text: "Down"; onClicked: studio.moveScene(modelData.id, 1); Accessible.name: "Lower priority of " + modelData.name }
-                        Button { text: "Preview"; onClicked: studio.previewScene(modelData.id) }
-                        Button { text: "Copy"; onClicked: studio.duplicateScene(modelData.id) }
-                        Button { text: "Delete"; onClicked: studio.deleteScene(modelData.id) }
+                        Text { text: (modelData.triggers || qsTr("manual only")) + (modelData.hold > 0 ? qsTr("  · hold %1 min").arg(modelData.hold) : ""); color: Theme.textMuted }
+                        Button { text: qsTr("Up"); onClicked: studio.moveScene(modelData.id, -1); Accessible.name: qsTr("Raise priority of %1").arg(modelData.name) }
+                        Button { text: qsTr("Down"); onClicked: studio.moveScene(modelData.id, 1); Accessible.name: qsTr("Lower priority of %1").arg(modelData.name) }
+                        Button { text: qsTr("Preview"); onClicked: studio.previewScene(modelData.id) }
+                        Button { text: qsTr("Copy"); onClicked: studio.duplicateScene(modelData.id) }
+                        Button { text: qsTr("Delete"); onClicked: studio.deleteScene(modelData.id) }
                     }
                     Flow {
                         Layout.fillWidth: true
@@ -48,8 +48,8 @@ Item {
                             model: modelData.fields
                             delegate: Text {
                                 required property var modelData
-                                text: modelData.field + ": " + modelData.state
-                                color: modelData.state === "Overridden" ? Theme.accent : Theme.textMuted
+                                text: (modelData.overridden ? qsTr("%1: Overridden") : qsTr("%1: Inherited")).arg(modelData.field)
+                                color: modelData.overridden ? Theme.accent : Theme.textMuted
                             }
                         }
                     }
@@ -57,11 +57,11 @@ Item {
             }
         }
 
-        Text { text: "Trigger simulator"; color: Theme.text; font.pixelSize: 18 }
+        Text { text: qsTr("Trigger simulator"); color: Theme.text; font.pixelSize: 18 }
         RowLayout {
-            ComboBox { id: kind; objectName: "simKind"; model: ["app", "presence", "time", "ha", "key"]; Accessible.name: "Trigger kind" }
-            TextField { id: value; objectName: "simValue"; placeholderText: "value"; Accessible.name: "Trigger value" }
-            Button { text: "Simulate"; onClicked: studio.simulate(kind.currentText, value.text) }
+            ComboBox { id: kind; objectName: "simKind"; model: ["app", "presence", "time", "ha", "key"]; Accessible.name: qsTr("Trigger kind") }
+            TextField { id: value; objectName: "simValue"; placeholderText: qsTr("value"); Accessible.name: qsTr("Trigger value") }
+            Button { text: qsTr("Simulate"); onClicked: studio.simulate(kind.currentText, value.text) }
         }
         Text { objectName: "simResult"; text: studio.simulation; color: Theme.textMuted; wrapMode: Text.Wrap; Layout.fillWidth: true }
     }

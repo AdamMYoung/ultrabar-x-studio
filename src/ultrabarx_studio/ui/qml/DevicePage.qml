@@ -8,7 +8,7 @@ Item {
         anchors.margins: 28
         spacing: Theme.spacing
 
-        Text { text: "Device"; color: Theme.text; font.pixelSize: 30; font.weight: Font.DemiBold }
+        Text { text: qsTr("Device"); color: Theme.text; font.pixelSize: 30; font.weight: Font.DemiBold }
         Text {
             objectName: "statusText"
             text: studio.status
@@ -19,13 +19,13 @@ Item {
             spacing: 10
             Button {
                 objectName: "connectButton"
-                text: "Connect"
+                text: qsTr("Connect")
                 enabled: !studio.connected
                 onClicked: studio.connectDevice()
             }
             Button {
                 objectName: "disconnectButton"
-                text: "Disconnect"
+                text: qsTr("Disconnect")
                 enabled: studio.connected
                 onClicked: studio.disconnectDevice()
             }
@@ -44,7 +44,7 @@ Item {
                 radius: Theme.radius
                 color: Theme.surface
                 border.color: Theme.border
-                Accessible.name: modelData.name + (modelData.online ? ", online" : ", offline")
+                Accessible.name: (modelData.online ? qsTr("%1, online") : qsTr("%1, offline")).arg(modelData.name)
                 RowLayout {
                     anchors.fill: parent
                     anchors.margins: 14

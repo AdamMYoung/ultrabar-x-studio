@@ -44,6 +44,12 @@ repos:
         language: system
         pass_filenames: false
         types: [python]
+      - id: ui-strings
+        name: translatable UI strings
+        entry: uv run python scripts/check_ui_strings.py
+        language: system
+        pass_filenames: false
+        files: ^src/ultrabarx_studio/ui/
       # Tests + the coverage floors run on push, not on every commit, to keep commits fast.
       - id: coverage
         name: tests + coverage gate

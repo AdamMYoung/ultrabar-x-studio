@@ -8,7 +8,7 @@ from dataclasses import replace
 from typing import Any
 
 import structlog
-from PySide6.QtCore import Property, QObject, Signal, Slot
+from PySide6.QtCore import QT_TRANSLATE_NOOP, Property, QObject, Signal, Slot
 
 from ultrabarx_studio import __version__
 from ultrabarx_studio.app import Studio
@@ -24,7 +24,10 @@ from ultrabarx_studio.domain.models import ActionRequest, InstallChannel, Module
 from ultrabarx_studio.domain.scenes import LAYER_FIELDS, Scene
 from ultrabarx_studio.ui.params import parse_params
 
-PAGES = ("Device", "Metrics", "Actions", "Scenes", "Plugins", "Updates")
+PAGES = tuple(
+    QT_TRANSLATE_NOOP("StudioViewModel", name)
+    for name in ("Device", "Metrics", "Actions", "Scenes", "Plugins", "Updates")
+)
 """Page names in navigation order; Main.qml reads them from here."""
 
 _log = structlog.get_logger(__name__)
@@ -40,7 +43,7 @@ class StudioViewModel(QObject):
         super().__init__()
         self._studio = studio
         self._connected = False
-        self._status = "Not connected"
+        self._status = self.tr("Not connected")
         self._modules: list[dict[str, Any]] = []
         self._metrics: list[dict[str, Any]] = []
         self._plugins: list[dict[str, Any]] = []
@@ -61,7 +64,7 @@ class StudioViewModel(QObject):
     @Property("QVariantList", constant=True)  # type: ignore[arg-type]
     def pages(self) -> list[str]:
         """Page names in navigation order."""
-        return list(PAGES)
+        return [self.tr(name) for name in PAGES]
 
     @Property(bool, notify=changed)  # type: ignore[arg-type]
     def connected(self) -> bool:
@@ -102,7 +105,7 @@ class StudioViewModel(QObject):
     def scenes(self) -> list[dict[str, Any]]:
         """Scenes as ``{id, name, active}`` rows; the Base is first with an empty id."""
         active = self._studio.scenes.active_id
-        rows = [{"id": "", "name": "Base", "active": active is None}]
+        rows = [{"id": "", "name": self.tr("Base"), "active": active is None}]
         rows += [
             {"id": s.id, "name": s.name, "active": s.id == active}
             for s in self._studio.scenes.scenes
@@ -145,12 +148,27 @@ class StudioViewModel(QObject):
     @Property("QVariantList", notify=changed)  # type: ignore[arg-type]
     def commands(self) -> list[dict[str, str]]:
         """Command bar entries: pages, scenes and actions as ``{kind, id, title}``."""
-        rows = [{"kind": "page", "id": str(i), "title": f"Go to {n}"} for i, n in enumerate(PAGES)]
+        rows = [
+            {"kind": "page", "id": str(i), "title": self.tr("Go to {}").format(n)}
+            for i, n in enumerate(self.pages)
+        ]
         rows += [
-            {"kind": "scene", "id": s["id"], "title": f"Scene: {s['name']}"} for s in self.scenes
+            {"kind": "scene", "id": s["id"], "title": self.tr("Scene: {}").format(s["name"])}
+            for s in self.scenes
         ]
         rows += [{"kind": "action", "id": a["id"], "title": a["title"]} for a in self._actions]
         return rows
+
+    @Property(bool, notify=changed)  # type: ignore[arg-type]
+    def highContrast(self) -> bool:
+        """True when the user asked for the high-contrast palette."""
+        return bool(self._studio.settings.get("ui", "high_contrast", False))
+
+    @Slot(bool)
+    def setHighContrast(self, enabled: bool) -> None:
+        """Switch the high-contrast palette on or off."""
+        self._studio.settings.set("ui", "high_contrast", enabled)
+        self.changed.emit()
 
     # --- intents QML calls ----------------------------------------------------------------
     @Slot()
@@ -184,7 +202,7 @@ class StudioViewModel(QObject):
             await self._studio.scenes.activate(scene_id or None)
         except Exception as exc:
             _log.exception("scene_failed")
-            self._set_status(f"Could not switch scene: {exc}")
+            self._set_status(self.tr("Could not switch scene: {}").format(exc))
 
     @Slot(str)
     def previewScene(self, scene_id: str) -> None:
@@ -211,13 +229,15 @@ class StudioViewModel(QObject):
         new_id, n = f"{source.id}-copy", 2
         while new_id in taken:
             new_id, n = f"{source.id}-copy-{n}", n + 1
-        self._studio.scenes.add(replace(source, id=new_id, name=f"{source.name} copy"))
+        self._studio.scenes.add(
+            replace(source, id=new_id, name=self.tr("{} copy").format(source.name))
+        )
         self.changed.emit()
 
     @Slot(str)
     def captureScene(self, name: str) -> None:
         """New scene from what is on the device right now (blank name gets a default)."""
-        name = name.strip() or "New scene"
+        name = name.strip() or self.tr("New scene")
         taken = {s.id for s in self._studio.scenes.scenes}
         base, new_id, n = name.lower().replace(" ", "-"), "", 1
         new_id = base
@@ -242,17 +262,17 @@ class StudioViewModel(QObject):
         """Awaitable form of :meth:`checkForUpdates`."""
         service = self._studio.updates
         if service.channel is InstallChannel.DEV:
-            self._update_status = "Development checkout: update it with git."
+            self._update_status = self.tr("Development checkout: update it with git.")
         else:
-            self._update_status = "Checking..."
+            self._update_status = self.tr("Checking...")
             self.changed.emit()
             release = await service.check(requested=True)
             if service.last_error:
-                self._update_status = f"Could not check: {service.last_error}"
+                self._update_status = self.tr("Could not check: {}").format(service.last_error)
             elif release is None:
-                self._update_status = "You are up to date."
+                self._update_status = self.tr("You are up to date.")
             else:
-                self._update_status = f"{release.version} is available."
+                self._update_status = self.tr("{} is available.").format(release.version)
         self.changed.emit()
 
     @Slot(bool)
@@ -278,9 +298,9 @@ class StudioViewModel(QObject):
             request = ActionRequest(action_id, parse_params(params_text))
             await self._studio.controls.run(request)
         except Exception as exc:
-            self._action_result = f"Failed: {exc}"
+            self._action_result = self.tr("Failed: {}").format(exc)
         else:
-            self._action_result = f"Ran {action_id}"
+            self._action_result = self.tr("Ran {}").format(action_id)
         self.changed.emit()
 
     def _spawn(self, coro: Coroutine[Any, Any, None]) -> None:
@@ -293,12 +313,12 @@ class StudioViewModel(QObject):
         try:
             devices = await self._studio.devices.discover()
             if not devices:
-                self._set_status("No devices found")
+                self._set_status(self.tr("No devices found"))
                 return
             await self._studio.devices.connect(devices[0])
         except Exception as exc:
             _log.exception("connect_failed")
-            self._set_status(f"Could not connect: {exc}")
+            self._set_status(self.tr("Could not connect: {}").format(exc))
 
     async def disconnect_device(self) -> None:
         """Awaitable form of :meth:`disconnectDevice`."""
@@ -306,7 +326,7 @@ class StudioViewModel(QObject):
             await self._studio.devices.disconnect()
         except Exception as exc:
             _log.exception("disconnect_failed")
-            self._set_status(f"Could not disconnect: {exc}")
+            self._set_status(self.tr("Could not disconnect: {}").format(exc))
 
     def refresh_plugins(self) -> None:
         """Re-read plugin statuses (they change only when plugins start or stop)."""
@@ -330,7 +350,7 @@ class StudioViewModel(QObject):
         self.changed.emit()
 
     def _on_update(self, event: UpdateAvailable) -> None:
-        self._update_status = f"{event.release.version} is available."
+        self._update_status = self.tr("{} is available.").format(event.release.version)
         self.changed.emit()
 
     def _on_scene(self, _: SceneChanged) -> None:
@@ -338,12 +358,12 @@ class StudioViewModel(QObject):
 
     def _on_connected(self, event: DeviceConnected) -> None:
         self._connected = True
-        self._set_status(f"Connected to {event.device.name}")
+        self._set_status(self.tr("Connected to {}").format(event.device.name))
 
     def _on_disconnected(self, _: DeviceDisconnected) -> None:
         self._connected = False
         self._modules = []
-        self._set_status("Not connected")
+        self._set_status(self.tr("Not connected"))
 
     def _on_modules(self, event: ModulesChanged) -> None:
         self._modules = [_module_row(m) for m in event.modules]
@@ -367,10 +387,7 @@ def _scene_row(scene: Scene) -> dict[str, Any]:
     return {
         "id": scene.id,
         "name": scene.name,
-        "triggers": triggers or "manual only",
+        "triggers": triggers,
         "hold": scene.hold_minutes,
-        "fields": [
-            {"field": f, "state": "Overridden" if f in scene.overrides else "Inherited"}
-            for f in LAYER_FIELDS
-        ],
+        "fields": [{"field": f, "overridden": f in scene.overrides} for f in LAYER_FIELDS],
     }

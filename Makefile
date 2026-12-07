@@ -17,6 +17,11 @@ lint:
 	uv run ruff format --check .
 	uv run ty check src
 	uv run lint-imports
+	uv run python scripts/check_ui_strings.py
+
+# Refresh the translation template after changing UI strings.
+translations:
+	uv run --extra gui pyside6-lupdate -no-obsolete src/ultrabarx_studio/ui/qml/*.qml src/ultrabarx_studio/ui/viewmodel.py src/ultrabarx_studio/ui/tray.py -ts src/ultrabarx_studio/ui/i18n/ubx_template.ts
 
 fmt:
 	uv run ruff format .

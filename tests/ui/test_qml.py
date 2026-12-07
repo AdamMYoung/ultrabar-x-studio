@@ -10,7 +10,7 @@ from ultrabarx_studio.app import build_studio
 from ultrabarx_studio.domain.events import MetricsSampled
 from ultrabarx_studio.domain.models import InstallChannel, MetricSample, ReleaseInfo
 from ultrabarx_studio.plugins.builtin.system_metrics import SystemMetricsPlugin
-from ultrabarx_studio.ui.qml_app import load_engine
+from ultrabarx_studio.ui.qml_app import load_engine, load_translator
 from ultrabarx_studio.ui.viewmodel import StudioViewModel
 
 
@@ -188,8 +188,8 @@ async def test_scenes_page_editing_and_simulator(qtbot, studio):
         rows = vm.sceneDetails
         assert [r["id"] for r in rows] == ["dev", "game"]
         assert rows[0]["triggers"] == "app: code" and rows[0]["hold"] == 5
-        assert {"field": "face", "state": "Overridden"} in rows[0]["fields"]
-        assert {"field": "keys", "state": "Inherited"} in rows[0]["fields"]
+        assert {"field": "face", "overridden": True} in rows[0]["fields"]
+        assert {"field": "keys", "overridden": False} in rows[0]["fields"]
         assert rows[1]["triggers"] == "app: steam"
         vm.simulate("app", "steam")
         assert "Gamer matches" in vm.simulation
@@ -285,3 +285,23 @@ async def test_update_status_messages(settings, secrets, platform, source, chann
         await asyncio.sleep(0.01)
     assert vm.updates["status"] == status
     await studio.stop()
+
+
+async def test_high_contrast_persists_and_changes_the_palette(qtbot, studio):
+    engine, vm = load_engine(studio)
+    try:
+        window = engine.rootObjects()[0]
+        assert window.property("color").name() == "#0b0c0f"
+        vm.setHighContrast(True)
+        assert vm.highContrast and studio.settings.get("ui", "high_contrast") is True
+        assert window.property("color").name() == "#000000"
+        vm.setHighContrast(False)
+        assert window.property("color").name() == "#0b0c0f"
+    finally:
+        engine.deleteLater()
+
+
+def test_translator_is_optional(tmp_path):
+    from PySide6.QtCore import QLocale
+
+    assert load_translator(QLocale("de_DE"), tmp_path) is None

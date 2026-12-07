@@ -7,6 +7,7 @@ by a CRC-8, and anything that fails either check is dropped.
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 from ultrabarx_studio.domain.gestures import KeyState
@@ -135,14 +136,19 @@ def announcement(message: Message) -> tuple[str, int] | None:
 class ModuleTracker:
     """Which modules are attached, learnt from listening to the bus.
 
-    A module that joined before listening began is not listed until it announces itself again:
-    its replies carry only an address.
+    A module says who it is only when it joins, so what was learnt before (``known``, by
+    address) can be handed back in. Such a module is listed once its address is heard again.
     """
 
-    def __init__(self) -> None:
-        """Start knowing no modules."""
-        self._known: dict[int, tuple[str, int]] = {}
+    def __init__(self, known: Mapping[int, tuple[str, int]] | None = None) -> None:
+        """Start with modules identified earlier, none of them heard from yet."""
+        self._known: dict[int, tuple[str, int]] = dict(known or {})
         self._seen: dict[int, float] = {}
+
+    @property
+    def known(self) -> dict[int, tuple[str, int]]:
+        """``address -> (serial, product id)`` for every module ever identified."""
+        return dict(self._known)
 
     def observe(self, message: Message, now: float) -> None:
         """Take note of a message received at ``now`` (a monotonic time in seconds)."""
@@ -158,12 +164,13 @@ class ModuleTracker:
             self._known[message.address] = found
 
     def modules(self, now: float) -> list[Module]:
-        """Every module identified so far, in address order."""
-        return [self._module(address, now) for address in sorted(self._known)]
+        """Every identified module that has been heard from, in address order."""
+        return [self._module(a, now) for a in sorted(self._known) if a in self._seen]
 
     def module_at(self, address: int, now: float) -> Module | None:
         """The identified module at ``address``, if any."""
-        return self._module(address, now) if address in self._known else None
+        heard = address in self._known and address in self._seen
+        return self._module(address, now) if heard else None
 
     def _module(self, address: int, now: float) -> Module:
         serial, product = self._known[address]

@@ -590,7 +590,7 @@
     </message>
     <message>
         <location filename="../qml/DevicePage.qml" line="96"/>
-        <source>A module missing from this list? Detach it and attach it again so Studio can recognise it.</source>
+        <source>A module missing from this list? Wait a few seconds, then detach it and attach it again so Studio can recognise it.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

@@ -17,8 +17,8 @@ platform-tools) installed, and ADB over Wi-Fi switched on in the Core's develope
 > **Warning:** while ADB over Wi-Fi is on, anyone on your network can take full control of the
 > Core, with no prompt. Use it only on a network you trust and switch it off afterwards.
 
-Studio sends nothing to the Core, so it cannot change what the bar's screens show. A module
-appears once it has been detached and attached again. To try Studio without a bar, start it
+Studio sends nothing to the Core, so it cannot change what the bar's screens show. The first
+time, detach and attach each module so Studio can recognise it; after that it remembers them. To try Studio without a bar, start it
 with `ubx-gui --demo`.
 
 ## Features (MVP)

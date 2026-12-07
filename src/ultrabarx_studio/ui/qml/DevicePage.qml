@@ -93,7 +93,7 @@ Item {
                 visible: studio.connected && !studio.demoDevice
                 role: "muted"
                 wrapMode: Text.Wrap
-                text: qsTr("A module missing from this list? Detach it and attach it again so Studio can recognise it.")
+                text: qsTr("A module missing from this list? Wait a few seconds, then detach it and attach it again so Studio can recognise it.")
             }
             ListView {
                 objectName: "moduleList"

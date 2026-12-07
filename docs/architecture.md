@@ -178,3 +178,7 @@ The hardware has a centre key (`key1`) and a dial around it that only turns, so 
 
 `infrastructure/transport/adb_bus.py` is a `DeviceTransport` over `candump can0`: it identifies modules from their announcements, maps their reports to gestures, marks silent modules offline, and checks a quiet link so a dropped Wi-Fi connection ends the streams and `DeviceManager` reconnects. It never writes to the bus or the Core, so `send` is refused. Modules that joined before Studio started are unknown until reattached.
 `build_studio(real_device=True)` wires it with `UdpDiscovery`; the default stays the mock so tests and tools never touch the network by accident, and `ubx-gui` asks for real hardware unless given `--demo`. The UI remembers the last Core, tries its address before searching (anything on the network can answer a search, and ADB does not prove which device answered), offers a typed address, and shows the ADB risk wherever it offers the link.
+
+Module identities are remembered per Core (`module_memory.py`: bus address to serial and product id), and a remembered module is listed once its address is heard, which takes a few seconds. If modules are swapped while Studio is not listening and one takes another's address, it is shown wrongly until it is reattached.
+
+`adb` shares one connection per device across the computer, so Studio drops it only when it is dead or when the user's Studio disconnects.

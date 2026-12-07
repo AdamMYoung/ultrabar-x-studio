@@ -61,8 +61,8 @@ class AdbLink(Protocol):
 class AdbBusTransport:
     """A ``DeviceTransport`` that turns bus traffic into modules and gestures.
 
-    A module is only listed once it has said who it is, which it does when it is attached or
-    powers up. What has been learnt is kept across reconnects to the same Core.
+    A module says who it is only when it is attached or powers up. What has been learnt is
+    remembered per Core, and such a module is listed as soon as it is heard again.
     """
 
     def __init__(
@@ -70,13 +70,20 @@ class AdbBusTransport:
         link_to: Callable[[str], AdbLink],
         *,
         wants_double: Callable[[InputEvent], bool] = lambda _: False,
+        recall: Callable[[str], dict[int, tuple[str, int]]] = lambda _: {},
+        remember: Callable[[str, dict[int, tuple[str, int]]], None] = lambda _core, _known: None,
         clock: Callable[[], float] = time.monotonic,
         settle: float = 0.5,
         quiet_after: float = QUIET_AFTER,
         tick: float = 1.0,
     ) -> None:
-        """``link_to`` makes an ADB link for an address; times are in seconds."""
+        """``link_to`` makes an ADB link for an address; times are in seconds.
+
+        ``recall`` and ``remember`` keep module identities per Core between runs.
+        """
         self._link_to = link_to
+        self._recall = recall
+        self._remember = remember
         self._clock = clock
         self._settle = settle
         self._quiet_after = quiet_after
@@ -96,10 +103,9 @@ class AdbBusTransport:
         """Connect and start listening."""
         await self.disconnect()
         link = self._link_to(device.address)
-        await link.disconnect()  # a stale connection would be reused although it is dead
-        await link.connect()
+        await self._reach(link)
         if device.serial != self._serial:
-            self._tracker = ModuleTracker()
+            self._tracker = ModuleTracker(self._recall(device.serial))
             self._serial = device.serial
         self._link = link
         self._events, self._changes = asyncio.Queue(), asyncio.Queue()
@@ -113,6 +119,19 @@ class AdbBusTransport:
         self._reported = {m.serial: m for m in self._tracker.modules(self._clock())}
         while not self._changes.empty():
             self._changes.get_nowait()
+
+    async def _reach(self, link: AdbLink) -> None:
+        """Connect, replacing the connection only if the one ``adb`` already has is dead.
+
+        ``adb`` shares one connection between everything on this computer, so dropping it
+        would cut off another Studio, or the user's own ``adb`` session.
+        """
+        await link.connect()
+        try:
+            await link.shell("true")
+        except TransportError:
+            await link.disconnect()
+            await link.connect()
 
     async def disconnect(self) -> None:
         """Stop listening, which also stops ``candump`` on the Core."""
@@ -211,7 +230,10 @@ class AdbBusTransport:
 
     def _take(self, message: Message) -> None:
         now = self._clock()
+        before = self._tracker.known
         self._tracker.observe(message, now)
+        if self._tracker.known != before:
+            self._remember(self._serial, self._tracker.known)
         self._notice_changes(now)
         if message.from_module and not message.is_reply:
             self._publish(self._gestures_from(message, now))

@@ -17,6 +17,7 @@ from ultrabarx_studio.domain.models import (
 )
 from ultrabarx_studio.infrastructure.transport.adb_bus import AdbBusTransport
 from ultrabarx_studio.infrastructure.transport.canbus import crc8
+from ultrabarx_studio.infrastructure.transport.module_memory import ModuleMemory
 
 DEVICE = DeviceInfo("TESTCORE", "192.168.1.20")
 DOT, KNOB = "00000000000000D1", "00000000000000E2"
@@ -54,6 +55,8 @@ class FakeLink:
         self.alive = True
         self.broken_stream = False
         self.listening = False
+        self.drops = 0
+        self.stale = False
         self.say(*joins(0x0D, DOT, 0x10000001), *joins(0x0E, KNOB, 0x10000002))
 
     def say(self, *lines):
@@ -65,11 +68,14 @@ class FakeLink:
             raise TransportError("Could not reach the Core over ADB.")
 
     async def disconnect(self):
-        pass
+        self.drops += 1
+        self.stale = False
 
     async def shell(self, *args):
         self.ran.append(args)
         await self.connect()
+        if self.stale:
+            raise TransportError("device offline")
         return ""
 
     @contextlib.asynccontextmanager
@@ -148,7 +154,7 @@ async def test_each_part_of_each_module_maps_to_its_control():
         *frames(0x0E, bytes([0, 0, 0, 10, 0])),
     )
     assert await next_event(events) == InputEvent(KNOB, "knob", InputKind.TURN_CW)
-    assert link.ran == [("candump", "can0")]  # and nothing else was run on the Core
+    assert link.ran == [("true",), ("candump", "can0")]  # and nothing else was run on the Core
     await transport.disconnect()
     assert not link.listening
 
@@ -232,3 +238,53 @@ async def test_failing_to_reach_or_listen_is_an_error():
     link.alive, link.broken_stream = True, True
     with pytest.raises(TransportError, match="module bus"):
         await build(link).connect(DEVICE)
+
+
+async def test_modules_are_remembered_between_runs_and_listed_once_heard(settings):
+    memory = ModuleMemory(settings)
+    first = build(FakeLink(), recall=memory.recall, remember=memory.remember)
+    await first.connect(DEVICE)
+    await first.disconnect()
+    # A new run: nothing is announced again, the Core only polls and modules reply.
+    link = FakeLink()
+    while not link.lines.empty():
+        link.lines.get_nowait()
+    second = build(link, recall=memory.recall, remember=memory.remember)
+    await second.connect(DEVICE)
+    assert await second.list_modules() == []  # remembered, but not heard from
+    changes, events = second.module_changes(), second.input_events()
+    link.say(*frames(0x0D, b"", command=0x0A, reply=True))
+    module = await next_event(changes)
+    assert (module.serial, module.kind, module.online) == (DOT, ModuleKind.DOT_KEY, True)
+    link.say(*key(0x0D, 1, 1), *key(0x0D, 1, 0))
+    assert await next_event(events) == InputEvent(DOT, "key2", InputKind.PRESS)
+    assert [m.serial for m in await second.list_modules()] == [DOT]
+    await second.disconnect()
+
+
+@pytest.mark.parametrize(
+    "stored",
+    [
+        "nonsense",
+        {"x": [DOT, 1]},
+        {"13": DOT},
+        {"13": ["", 1]},
+        {"13": [DOT, "1"]},
+        {"99999": [DOT, 1]},
+    ],
+)
+def test_damaged_memory_is_ignored(settings, stored):
+    settings.set("modules", "CORE", stored)
+    assert ModuleMemory(settings).recall("CORE") == {}
+
+
+async def test_a_working_adb_connection_is_shared_and_a_dead_one_replaced():
+    link = FakeLink()
+    transport = build(link)
+    await transport.connect(DEVICE)
+    assert link.drops == 0  # something else may be using it
+    await transport.disconnect()
+    link.drops, link.stale = 0, True
+    await transport.connect(DEVICE)
+    assert link.drops == 1
+    await transport.disconnect()

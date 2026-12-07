@@ -40,6 +40,7 @@ from ultrabarx_studio.infrastructure.transport.adb import AdbClient
 from ultrabarx_studio.infrastructure.transport.adb_bus import AdbBusTransport
 from ultrabarx_studio.infrastructure.transport.discovery import UdpDiscovery
 from ultrabarx_studio.infrastructure.transport.mock import MockDiscovery, MockTransport
+from ultrabarx_studio.infrastructure.transport.module_memory import ModuleMemory
 from ultrabarx_studio.infrastructure.updates import (
     GitHubReleaseSource,
     detect_channel,
@@ -113,7 +114,10 @@ def _adb_transport(
             )
         return AdbClient([str(adb)], address)
 
-    return AdbBusTransport(link_to, wants_double=wants_double)
+    memory = ModuleMemory(settings)
+    return AdbBusTransport(
+        link_to, wants_double=wants_double, recall=memory.recall, remember=memory.remember
+    )
 
 
 def build_studio(

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import shlex
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import replace
 from typing import Any
 
@@ -90,13 +90,6 @@ class SceneEditorViewModel(QObject):
             "enter": [_request_text(r) for r in scene.enter],
         }
 
-    @Slot(str, result="QVariantMap")
-    def thumbnail(self, scene_id: str) -> dict[str, Any]:
-        """What the bar would show for a scene (Base plus its overrides)."""
-        scenes = {s.id: s for s in self._studio.scenes.scenes}
-        layer = resolve(self._studio.scenes.base, scenes.get(scene_id))
-        return {"slots": list(layer.slots), "face": layer.face, "knob": layer.knob_target}
-
     @Slot(str)
     def select(self, scene_id: str) -> None:
         """Choose which scene to edit."""
@@ -141,14 +134,12 @@ class SceneEditorViewModel(QObject):
     def setValue(self, field: str, text: str) -> None:
         """Override ``slots``, ``face``, ``knob_target`` or ``knob_press`` from typed text.
 
-        Slots are comma separated; a knob press is ``action-id key=value ...`` or empty.
+        Slots are comma separated (an empty place stays empty); a knob press is ``action-id key=value ...`` or empty.
         """
 
         def apply(scene: Scene) -> Scene:
             if field == "slots":
-                return scene.with_override(
-                    field, tuple(p.strip() for p in text.split(",") if p.strip())
-                )
+                return scene.with_override(field, _trimmed(p.strip() for p in text.split(",")))
             if field == "knob_press":
                 request = self._request(*_split_request(text)) if text.strip() else None
                 return scene.with_override(field, request)
@@ -219,6 +210,14 @@ class SceneEditorViewModel(QObject):
         self._notify()
 
 
+def _trimmed(slots: Iterable[str]) -> tuple[str, ...]:
+    """Drop empty places at the end only: a gap earlier on keeps later slots in position."""
+    found = list(slots)
+    while found and not found[-1]:
+        found.pop()
+    return tuple(found)
+
+
 def _required(text: str, message: str) -> str:
     if not text.strip():
         raise ValueError(message)
@@ -238,7 +237,7 @@ def _request_text(request: ActionRequest | None) -> str:
 
 def _field_text(layer: Layer, field: str) -> str:
     if field == "slots":
-        return ", ".join(layer.slots)
+        return ", ".join(_trimmed(layer.slots))
     if field == "knob_press":
         return _request_text(layer.knob_press)
     if field == "keys":

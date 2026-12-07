@@ -9,6 +9,8 @@ Rectangle {
     implicitHeight: 21
     radius: height / 2
     color: tone === "accent" ? Theme.accent : Theme.surfaceRaised
+    border.width: tone === "accent" ? 0 : 1
+    border.color: Theme.border
     Text {
         id: label
         anchors.centerIn: parent

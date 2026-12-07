@@ -1,8 +1,10 @@
+import asyncio
+
 import pytest
 
 pytest.importorskip("PySide6")
 
-from PySide6.QtCore import QObject
+from PySide6.QtCore import QMetaObject, QObject
 
 from ultrabarx_studio.app import build_studio
 from ultrabarx_studio.domain.models import ActionRequest
@@ -30,7 +32,7 @@ def field(editor, name):
     return next(f for f in editor.scene["fields"] if f["field"] == name)
 
 
-async def test_templates_names_and_thumbnails(loaded):
+async def test_templates_names_and_miniatures(loaded):
     studio, editor, engine = loaded
     assert editor.scene == {} and editor.templates == ["blank", "focus", "monitoring"]
     editor.create("monitoring", "My Scene")
@@ -38,8 +40,9 @@ async def test_templates_names_and_thumbnails(loaded):
     editor.create("unknown", " ")
     assert [s.id for s in studio.scenes.scenes] == ["my-scene", "my-scene-2", "new-scene"]
     assert editor.scene["id"] == "new-scene"
-    assert editor.thumbnail("my-scene")["slots"] == ["cpu.usage", "memory.usage"]
-    assert editor.thumbnail("missing")["slots"] == ["cpu.usage"]
+    bar = engine.rootContext().contextProperty("barModel")
+    assert bar.miniature("my-scene") == {"slots": [True, True, False], "modules": []}
+    assert bar.miniature("")["slots"] == [True, False, False]
     root = engine.rootObjects()[0]
     assert root.findChild(QObject, "templateBox").property("count") == 3
 
@@ -121,3 +124,36 @@ async def test_unrelated_updates_do_not_wipe_what_is_being_typed(loaded):
     studio.scenes.update(studio.scenes.get("dev").renamed("Renamed elsewhere"))
     viewmodel.changed.emit()
     assert name.property("text") == "Renamed elsewhere"
+
+
+async def test_scene_list_selects_creates_and_opens_the_bar(loaded):
+    studio, editor, engine = loaded
+    root = engine.rootObjects()[0]
+    vm = engine.rootContext().contextProperty("studio")
+    new_id = vm.captureScene("Focus")
+    copy_id = vm.duplicateScene(new_id)
+    assert (new_id, copy_id) == ("focus", "focus-copy")
+    editor.select(copy_id)
+    await studio.devices.connect((await studio.devices.discover())[0])
+    bar = engine.rootContext().contextProperty("barModel")
+    assert [m["hasKnob"] for m in bar.miniature(copy_id)["modules"]] == [False, True]
+
+    QMetaObject.invokeMethod(root.findChild(QObject, "editOnBar"), "click")
+    for _ in range(100):
+        if studio.scenes.active_id == copy_id:
+            break
+        await asyncio.sleep(0.01)
+    assert studio.scenes.active_id == copy_id and root.property("page") == 0
+    assert root.findChild(QObject, "activateScene").property("enabled") is False
+
+    QMetaObject.invokeMethod(root.findChild(QObject, "deleteScene"), "click")
+    assert editor.scene == {} and [s.id for s in studio.scenes.scenes] == [new_id]
+
+
+async def test_typed_slots_keep_their_positions(loaded):
+    studio, editor, _ = loaded
+    editor.create("blank", "Gaps")
+    editor.override("slots")
+    editor.setValue("slots", ", memory.usage, ,")
+    assert studio.scenes.get("gaps").overrides["slots"] == ("", "memory.usage")
+    assert field(editor, "slots")["value"] == ", memory.usage"

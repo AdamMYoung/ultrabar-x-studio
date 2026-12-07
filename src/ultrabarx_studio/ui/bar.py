@@ -24,7 +24,14 @@ from ultrabarx_studio.domain.models import (
     Module,
     ModuleKind,
 )
-from ultrabarx_studio.domain.scenes import CORE_SLOTS, Layer, with_key, with_slot
+from ultrabarx_studio.domain.scenes import (
+    CORE_SLOTS,
+    Layer,
+    layer_request,
+    resolve,
+    with_key,
+    with_slot,
+)
 from ultrabarx_studio.ui.params import parse_params
 
 LOG_LENGTH = 20
@@ -114,6 +121,31 @@ class BarViewModel(QObject):
                 }
             )
         return rows
+
+    @Slot(str, result="QVariantMap")
+    def miniature(self, scene_id: str) -> dict[str, Any]:
+        """Which spots a scene (``""`` for the Base) would fill: ``{slots, modules}``."""
+        scene = next((s for s in self._studio.scenes.scenes if s.id == scene_id), None)
+        layer = resolve(self._studio.scenes.base, scene)
+
+        def filled(serial: str, control: str) -> bool:
+            event = _press(serial, control)
+            return bool(layer_request(layer, event) or self._studio.controls.binding_for(event))
+
+        slots = layer.slots
+        return {
+            "slots": [i < len(slots) and bool(slots[i]) for i in range(CORE_SLOTS)],
+            "modules": [
+                {
+                    "keys": [
+                        filled(m.serial, f"key{n}") for n in range(1, m.capabilities.buttons + 1)
+                    ],
+                    "hasKnob": m.capabilities.has_knob,
+                    "knob": m.capabilities.has_knob and filled(m.serial, "knob"),
+                }
+                for m in self._modules
+            ],
+        }
 
     # --- inspector ----------------------------------------------------------------------------
     @Property("QVariantMap", notify=inspectorChanged)  # type: ignore[arg-type]

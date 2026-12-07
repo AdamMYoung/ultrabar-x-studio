@@ -424,8 +424,8 @@ class StudioViewModel(QObject):
         self._studio.scenes.remove(scene_id)
         self.changed.emit()
 
-    @Slot(str)
-    def duplicateScene(self, scene_id: str) -> None:
+    @Slot(str, result=str)
+    def duplicateScene(self, scene_id: str) -> str:
         """Copy a scene under a new id with ``copy`` in its name."""
         source = self._studio.scenes.get(scene_id)
         taken = {s.id for s in self._studio.scenes.scenes}
@@ -436,10 +436,11 @@ class StudioViewModel(QObject):
             replace(source, id=new_id, name=self.tr("{} copy").format(source.name))
         )
         self.changed.emit()
+        return new_id
 
-    @Slot(str)
-    def captureScene(self, name: str) -> None:
-        """New scene from what is on the device right now (blank name gets a default)."""
+    @Slot(str, result=str)
+    def captureScene(self, name: str) -> str:
+        """New scene holding what the current setup changes (blank name gets a default)."""
         name = name.strip() or self.tr("New scene")
         taken = {s.id for s in self._studio.scenes.scenes}
         base, new_id, n = name.lower().replace(" ", "-"), "", 1
@@ -449,6 +450,7 @@ class StudioViewModel(QObject):
             new_id = f"{base}-{n}"
         self._studio.scenes.capture_current(new_id, name)
         self.changed.emit()
+        return new_id
 
     @Slot(str, str)
     def simulate(self, kind: str, value: str) -> None:

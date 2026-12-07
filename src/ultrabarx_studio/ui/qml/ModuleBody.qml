@@ -12,15 +12,10 @@ ColumnLayout {
     opacity: online ? 1 : 0.45
     Behavior on opacity { NumberAnimation { duration: Theme.animationMs } }
 
-    Rectangle {
+    Aluminium {
         Layout.preferredWidth: body.bodyWidth
         Layout.preferredHeight: 128
         radius: 14
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: "#e3e5e9" }
-            GradientStop { position: 0.55; color: "#b6bac1" }
-            GradientStop { position: 1.0; color: "#9a9ea6" }
-        }
         Rectangle {
             id: face
             anchors.fill: parent

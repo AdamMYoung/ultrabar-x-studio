@@ -131,3 +131,7 @@ PyInstaller runs `ui/main.py` as a script, so it must keep its `__main__` guard.
 ## Bar page
 
 `ui/bar.py` (`BarViewModel`, QML name `barModel`) draws the Core's three slots and each attached module, edits one selected item and keeps a short gesture log. Edits go to the active scene, otherwise to the Base: slots are layer fields; a Base key or knob press is an ordinary binding; a scene's key or knob press is a layer override. At run time `SceneService.request_for` (wired into `ControlService.use_override` in `app.py`) lets the active setup replace the binding for single presses; long press, double press and turning always use bindings. `ControlService` publishes `GestureHandled` for the log. The preview is local: Studio cannot yet send a layout to the Core, and the page says so. `face` and `knob_target` are stored but have no editor here because nothing acts on them yet.
+
+## Scenes page
+
+A list (the Base, then scenes in priority order) beside the selected setup. `SceneCard` shows a `MiniBar` thumbnail drawn from `barModel.miniature(sceneId)` with the same `Aluminium` housing as the Bar page, trigger chips and the active badge. The editor is inline (`SceneEditor.qml`), deletion is undone from the header, and "Edit on the bar" activates the setup and opens the Bar page. Creating a scene is capture-the-current-setup or a template.

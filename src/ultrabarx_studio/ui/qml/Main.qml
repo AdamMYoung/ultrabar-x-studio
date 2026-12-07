@@ -138,7 +138,7 @@ ApplicationWindow {
                     currentIndex: window.page
 
                     BarPage { onNavigate: key => window.show(key) }
-                    ScenesPage {}
+                    ScenesPage { onNavigate: key => window.show(key) }
                     AutomatePage { id: automate }
                     IntegrationsPage {}
                     PluginsPage {}

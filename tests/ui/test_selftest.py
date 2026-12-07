@@ -8,7 +8,7 @@ pytest.importorskip("PySide6")
 from ultrabarx_studio.app import build_studio
 from ultrabarx_studio.ui import selftest
 
-SPEC_ENTRY = Path(__file__).parents[2] / "src" / "ultrabarx_studio" / "ui" / "main.py"
+SPEC_ENTRY = Path(__file__).parents[2] / "packaging" / "pyinstaller" / "entry.py"
 
 
 def test_self_test_passes_on_a_working_installation(qapp, secrets, platform, capsys):
@@ -31,7 +31,7 @@ def test_self_test_reports_missing_plugins(qapp, secrets, platform, capsys, tmp_
 
 
 def test_entry_script_runs_the_self_test_when_executed(monkeypatch):
-    """PyInstaller executes ui/main.py as a script, so it must do something as ``__main__``."""
+    """PyInstaller executes entry.py as a script, so it must do something as ``__main__``."""
     seen = []
     monkeypatch.setattr("sys.argv", ["studio", "--self-test", "report.txt"])
     monkeypatch.setattr(selftest, "main", lambda report: seen.append(report) or 3)

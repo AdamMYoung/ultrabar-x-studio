@@ -1,4 +1,4 @@
-"""``--self-test``: prove a packaged build can load its plugins and both interfaces.
+"""``--self-test``: prove a packaged build can load its plugins and interface.
 
 Used by the release workflow against the frozen executable, where missing plugin metadata or Qt
 modules would otherwise only show up on a user's machine. It opens no window. Windowed Windows
@@ -19,7 +19,6 @@ from typing import NoReturn
 from PySide6.QtWidgets import QApplication
 
 from ultrabarx_studio.app import Studio, build_studio, update_verification_problem
-from ultrabarx_studio.ui.main_window import MainWindow
 from ultrabarx_studio.ui.qml_app import load_engine
 
 BUILTIN_PLUGINS = ("home_assistant", "pc_actions", "system_metrics")
@@ -35,7 +34,6 @@ async def problems(studio: Studio) -> list[str]:
             for i in BUILTIN_PLUGINS
             if i not in studio.plugins.running
         ]
-        MainWindow().deleteLater()
         engine, _ = load_engine(studio)
         if not engine.rootObjects():
             found.append("the QML interface did not load")

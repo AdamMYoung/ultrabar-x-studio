@@ -1,4 +1,4 @@
-"""Qt Quick entry point: the QML counterpart of ``ui.main`` (see ADR 0006)."""
+"""Desktop app entry point (Qt Quick, ADR 0006): ``ubx-gui`` and the frozen builds."""
 
 from __future__ import annotations
 
@@ -98,5 +98,5 @@ def run() -> None:  # pragma: no cover - needs a real display and event loop
     run_app(app, start, studio.stop)
 
 
-if __name__ == "__main__":  # pragma: no cover - used by start-at-login
+if __name__ == "__main__":  # pragma: no cover - start-at-login runs ``-m`` this module
     run()

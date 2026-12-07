@@ -46,11 +46,10 @@ def test_python_rules(source, count):
     assert len(checker.check_python(source)) == count
 
 
-def test_main_reports_and_skips_legacy(tmp_path, monkeypatch, capsys):
-    (tmp_path / "pages").mkdir()
-    (tmp_path / "pages" / "old.py").write_text('self._status = "Old"')
-    (tmp_path / "A.qml").write_text('text: "Raw"')
+def test_main_reports_violations_in_any_folder(tmp_path, monkeypatch, capsys):
+    (tmp_path / "more").mkdir()
+    (tmp_path / "more" / "A.qml").write_text('text: "Raw"')
     monkeypatch.setattr("sys.argv", ["x", str(tmp_path)])
     assert checker.main() == 1 and "A.qml:1" in capsys.readouterr().out
-    (tmp_path / "A.qml").unlink()
+    (tmp_path / "more" / "A.qml").unlink()
     assert checker.main() == 0

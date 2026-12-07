@@ -1,4 +1,4 @@
-"""Parsing of user-typed action parameters (shared by the widget and Qt Quick UIs)."""
+"""Parsing of user-typed action parameters."""
 
 from __future__ import annotations
 

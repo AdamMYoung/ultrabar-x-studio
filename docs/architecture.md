@@ -69,7 +69,7 @@ A scene can carry triggers (`app`, `presence`, `time`, `ha`, `key`) and a hold t
 
 ## Qt Quick (QML) UI
 
-ADR 0006 moves the UI to Qt Quick. `ui/viewmodel.py` (`StudioViewModel`) is a `QObject` that subscribes to the event bus and exposes `connected`, `status`, `modules`, `metrics` and `plugins` plus the `connectDevice`/`disconnectDevice` slots; it holds no business logic. `ui/qml/` has the shared `Theme` singleton (design tokens), `Main.qml` (navigation rail) and the Device, Metrics and Plugins pages. `ui/qml_app.py` loads them and `ubx-gui-qml` launches the result. It also exposes the `actions` list, `actionResult` and the `runAction(id, "key=value ...")` slot for the Actions page. The QWidget UI (`ubx-gui`) stays until the remaining pages are ported. The QML files are included in the wheel and in the PyInstaller bundle.
+ADR 0006 moves the UI to Qt Quick. `ui/viewmodel.py` (`StudioViewModel`) is a `QObject` that subscribes to the event bus and exposes `connected`, `status`, `modules`, `metrics` and `plugins` plus the `connectDevice`/`disconnectDevice` slots; it holds no business logic. `ui/qml/` has the shared `Theme` singleton (design tokens), `Main.qml` (navigation rail) and the Device, Metrics and Plugins pages. `ui/qml_app.py` loads them and `ubx-gui` launches the result. It also exposes the `actions` list, `actionResult` and the `runAction(id, "key=value ...")` slot for the Actions page. The earlier widget interface has been removed; `QtWidgets` is still used for the application object and tray menu. The QML files are included in the wheel and in the PyInstaller bundle.
 
 ### Shell: scene switcher and command bar
 
@@ -81,7 +81,7 @@ The scene editor (`ui/scene_editor.py`, `SceneEditor.qml`) changes one scene at 
 
 ## Tray and background mode
 
-`ui/tray.py` (`TrayController`, used by `ubx-gui-qml`) shows connection and update status in the tray tooltip and offers Open, Start at login and Quit. While a system tray exists, closing the window only hides it (setting `ui.close_to_tray`, default on); without a tray, closing quits. Desktops without a tray (stock GNOME without an extension) therefore behave like a normal window.
+`ui/tray.py` (`TrayController`, used by `ubx-gui`) shows connection and update status in the tray tooltip and offers Open, Start at login and Quit. While a system tray exists, closing the window only hides it (setting `ui.close_to_tray`, default on); without a tray, closing quits. Desktops without a tray (stock GNOME without an extension) therefore behave like a normal window.
 
 Start at login is the `Autostart` port (`Studio.autostart`): an XDG autostart `.desktop` file on Linux, a LaunchAgent plist on macOS and a current-user `Run` registry value on Windows. The entry starts Studio with `--background` (hidden in the tray). The widget-UI builds ignore that flag.
 
@@ -89,7 +89,7 @@ Start at login is the `Autostart` port (`Studio.autostart`): an XDG autostart `.
 
 ## Accessibility, theming and translation
 
-- Every user string in the Qt Quick UI goes through `qsTr` (QML) or `self.tr` (view-model, tray). `scripts/check_ui_strings.py` enforces this in `make lint` and pre-commit. It skips the legacy widget UI, which is not translatable and goes away with U17.
+- Every user string in the Qt Quick UI goes through `qsTr` (QML) or `self.tr` (view-model, tray). `scripts/check_ui_strings.py` enforces this in `make lint` and pre-commit.
 - `make translations` refreshes `ui/i18n/ubx_template.ts`. To add a language, copy it to `ubx_<code>.ts`, translate it and compile it with `pyside6-lrelease` to `ubx_<code>.qm`; the launcher loads the file matching the system locale. No translations ship yet.
 - A High contrast switch (setting `ui.high_contrast`) swaps the `Theme` palette. Rail buttons show a focus ring for keyboard users, and the window palette is derived from the theme so standard controls stay readable.
 - Not translated: text that comes from plugins, devices, scene field names, trigger kinds and the trigger-decision explanations produced by the domain layer.
@@ -114,7 +114,7 @@ One tile per metric with its value, a bar history (`MetricsService.history`, las
 
 ## Packaged builds
 
-PyInstaller runs `ui/main.py` as a script, so it must keep its `__main__` guard. `--self-test [report-file]` (`ui/selftest.py`) starts the built-in plugins and loads both interfaces against a throwaway configuration without opening a window. `deploy.yml` runs it on the frozen executable and requires the "self-test passed" report, because a build that does nothing also exits successfully.
+PyInstaller runs `packaging/pyinstaller/entry.py`, which only imports and calls the app: running `qml_app.py` itself as the script would put its `__file__` at the bundle root and lose the QML files. `--self-test [report-file]` (`ui/selftest.py`) starts the built-in plugins and loads the interface against a throwaway configuration without opening a window. `deploy.yml` runs it on the frozen executable and requires the "self-test passed" report, because a build that does nothing also exits successfully.
 
 **Event loop:** both desktop interfaces start through `ui/event_loop.run_app`. Startup runs as a task inside `run_forever`; running it with qasync's `run_until_complete` let background tasks take their first step with no running loop, which broke network work such as the update check.
 

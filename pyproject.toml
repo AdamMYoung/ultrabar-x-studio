@@ -46,8 +46,7 @@ verify = [
 
 [project.scripts]
 ubx = "ultrabarx_studio.cli.main:app"
-ubx-gui = "ultrabarx_studio.ui.main:run"
-ubx-gui-qml = "ultrabarx_studio.ui.qml_app:run"
+ubx-gui = "ultrabarx_studio.ui.qml_app:run"
 
 # Built-in plugins use the exact same entry-point group as third-party plugins.
 [project.entry-points."ultrabarx_studio.plugins"]
@@ -121,9 +120,7 @@ markers = ["slow: takes seconds rather than milliseconds"]
 [tool.coverage.run]
 branch = true
 source = ["ultrabarx_studio"]
-# ui/main.py is only the qasync event-loop bootstrap (needs a real display loop); all behaviour
-# it wires up lives in ui/presenter.py and is tested.
-omit = ["src/ultrabarx_studio/_version.py", "src/ultrabarx_studio/ui/main.py"]
+omit = ["src/ultrabarx_studio/_version.py"]
 
 [tool.coverage.report]
 # Global floor. domain + application are held to a higher bar by scripts/check_core_coverage.py.

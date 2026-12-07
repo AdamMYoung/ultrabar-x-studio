@@ -2,7 +2,7 @@
 Type=Application
 Name=UltraBar X Studio
 Comment=Manage and control the Sanyron UltraBarX
-Exec=ubx-gui-qml
+Exec=ubx-gui
 Icon=io.github.AdamMYoung.UltraBarXStudio
 Terminal=false
 Categories=Utility;

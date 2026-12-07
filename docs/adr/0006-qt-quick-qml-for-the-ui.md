@@ -9,5 +9,5 @@ The UI is built with Qt Quick (QML) on PySide6 instead of QWidget. QML gives flu
 ## Consequences
 
 - Still PySide6 and still confined to `ui/` (import-linter contract unchanged). `Presenter` and the application layer do not change; QML talks to thin `QObject` view-models.
-- The existing QWidget UI stays until each page is ported (ticket U17), then is removed.
+- The QWidget UI stayed until every page was ported, and has now been removed along with `Presenter`.
 - Packaging must bundle the QML modules (Flatpak and PyInstaller).

@@ -8,7 +8,7 @@ datas += [("../../src/ultrabarx_studio/ui/qml", "ultrabarx_studio/ui/qml")]
 datas += collect_data_files("sigstore") + copy_metadata("sigstore")
 
 a = Analysis(
-    ["../../src/ultrabarx_studio/ui/main.py"],
+    ["entry.py"],
     datas=datas,
     hiddenimports=hiddenimports + ["keyring.backends"],
 )

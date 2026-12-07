@@ -3,7 +3,6 @@
 
 QML: ``text``, ``placeholderText``, ``title`` and ``Accessible.name`` must wrap literals in
 ``qsTr``. Python: literals handed to tray menu entries or status fields must use ``self.tr``.
-The legacy widget UI is skipped; it is removed when ticket U17 finishes.
 """
 
 from __future__ import annotations
@@ -14,7 +13,6 @@ import sys
 from pathlib import Path
 
 UI = Path(__file__).resolve().parents[1] / "src" / "ultrabarx_studio" / "ui"
-LEGACY = ("main.py", "main_window.py", "presenter.py", "params.py", "pages")
 
 _PROPERTY = re.compile(r"(?<![\w.])(?:text|placeholderText|title|Accessible\.name)\s*:")
 _TRANSLATED = re.compile(r'qsTr\(\s*"(?:[^"\\]|\\.)*"')
@@ -76,7 +74,7 @@ def problems(root: Path = UI) -> list[str]:
     found = []
     for path in sorted(root.rglob("*")):
         relative = path.relative_to(root)
-        if relative.parts[0] in LEGACY or path.suffix not in (".qml", ".py"):
+        if path.suffix not in (".qml", ".py"):
             continue
         check = check_qml if path.suffix == ".qml" else check_python
         found += [f"{relative}:{n}" for n in check(path.read_text(encoding="utf-8"))]

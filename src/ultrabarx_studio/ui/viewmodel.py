@@ -63,6 +63,9 @@ class StudioViewModel(QObject):
     """What the QML pages bind to; every user intent forwards to an application service."""
 
     changed = Signal()
+    metricsChanged = Signal()
+    """Only the readings moved. Kept apart from :attr:`changed`, which rebuilds open forms."""
+    actionsChanged = Signal()
     captured = Signal(int)
     """A control was touched; the argument is its row in ``bindableControls``."""
 
@@ -86,6 +89,7 @@ class StudioViewModel(QObject):
         self._reconnecting = False
         self._plugins: list[dict[str, Any]] = []
         self._actions: list[dict[str, Any]] = []
+        self._health: list[dict[str, Any]] = []
         self._action_result = ""
         self._simulation = ""
         self._binding_status = ""
@@ -104,6 +108,7 @@ class StudioViewModel(QObject):
         self._update_status = ""
         self._tasks: set[asyncio.Future[None]] = set()
         bus = studio.bus
+        self.changed.connect(self.metricsChanged)  # pins and alert levels redraw tiles
         bus.subscribe(DeviceConnected, self._on_connected)
         bus.subscribe(DeviceDisconnected, self._on_disconnected)
         bus.subscribe(ConnectionStateChanged, self._on_state)
@@ -315,7 +320,7 @@ class StudioViewModel(QObject):
         """Attached modules as ``{name, serial, online}`` rows."""
         return self._modules
 
-    @Property("QVariantList", notify=changed)  # type: ignore[arg-type]
+    @Property("QVariantList", notify=metricsChanged)  # type: ignore[arg-type]
     def metrics(self) -> list[dict[str, Any]]:
         """Latest readings with source plugin, bar slot, history (0..1) and alert flag."""
         return self._metrics
@@ -325,7 +330,7 @@ class StudioViewModel(QObject):
         """Plugins with status, permissions in plain language and what depends on them."""
         return self._plugins
 
-    @Property("QVariantList", notify=changed)  # type: ignore[arg-type]
+    @Property("QVariantList", notify=actionsChanged)  # type: ignore[arg-type]
     def actions(self) -> list[dict[str, Any]]:
         """Runnable actions as ``{id, title, params}`` rows (``params`` lists parameter specs)."""
         return self._actions
@@ -956,7 +961,7 @@ class StudioViewModel(QObject):
     def refresh_plugins(self) -> None:
         """Re-read plugin statuses (they change only when plugins start or stop)."""
         self._plugins = [self._plugin_row(s) for s in self._studio.plugins.statuses()]
-        self._actions = [
+        actions = [
             {
                 "id": a.id,
                 "title": a.title,
@@ -964,6 +969,10 @@ class StudioViewModel(QObject):
             }
             for a in self._studio.action_registry.all()
         ]
+        if actions != self._actions:  # replacing the list would empty every action picker
+            self._actions = actions
+            self.actionsChanged.emit()
+        self._health = self.integrations
         self.changed.emit()
 
     # --- event handlers -----------------------------------------------------------------------
@@ -1045,7 +1054,12 @@ class StudioViewModel(QObject):
     def _on_metrics(self, event: MetricsSampled) -> None:
         self._samples = event.samples
         self._metrics = self._metric_rows()
-        self.changed.emit()
+        self.metricsChanged.emit()
+        # Integrations report their health when asked, so ask along with each reading.
+        health = self.integrations
+        if health != self._health:
+            self._health = health
+            self.changed.emit()
 
     def _metric_rows(self) -> list[dict[str, Any]]:
         names = {s.id: s.name for s in self._studio.plugins.statuses()}

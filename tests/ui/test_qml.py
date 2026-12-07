@@ -861,3 +861,41 @@ async def test_plugin_review_confirm_button_applies_the_choice(qtbot, settings, 
     finally:
         engine.deleteLater()
         await studio.stop()
+
+
+async def test_a_sensor_reading_does_not_empty_the_action_pickers(studio, qtbot):
+    studio.settings.set("ui", "onboarded", True)
+    studio.action_registry.register(_Noop())
+    engine, vm = load_engine(studio)
+    window = engine.rootObjects()[0]
+    vm.refresh_plugins()
+    box = window.findChild(QObject, "actionPicker")
+    box.setProperty("currentIndex", 0)
+    bindings = window.findChild(QObject, "bindingAction")
+    bindings.setProperty("currentIndex", 0)
+    rebuilt, readings = [], []
+    vm.changed.connect(lambda: rebuilt.append(1))
+    vm.metricsChanged.connect(lambda: readings.append(1))
+    await studio.bus.publish(MetricsSampled((MetricSample("cpu.usage", 1.0, "%"),)))
+    assert (rebuilt, len(readings)) == ([], 1)
+    vm.refresh_plugins()  # nothing about the actions changed
+    assert box.property("currentIndex") == 0 and bindings.property("currentIndex") == 0
+    engine.deleteLater()
+
+
+async def test_integration_health_changes_are_still_noticed(studio, monkeypatch):
+    vm = StudioViewModel(studio)
+    rebuilt = []
+    vm.changed.connect(lambda: rebuilt.append(1))
+    monkeypatch.setattr(StudioViewModel, "integrations", property(lambda self: [{"id": "x"}]))
+    for _ in range(2):
+        await studio.bus.publish(MetricsSampled(()))
+    assert rebuilt == [1]
+
+
+class _Noop:
+    id = "test.noop"
+    title = "Do nothing"
+
+    async def run(self, params):
+        """Nothing."""

@@ -75,9 +75,9 @@ Input data for a key is `00 00 00 <key> <state>`: key counts from 0; state is 1 
 `00 00 <amount> 00`, the amount a signed big-endian 16-bit number (multiples of 10 observed).
 The two look alike, so the sub-device decides: on a DotKey sub-device 1 is its keys; on a
 KnobKey sub-device 1 is the dial and sub-device 2 the centre key. The dial does not click.
-Clockwise turns report positive amounts. A DotKey has two small keys on its left, one above the
-other, and a larger key on its right: index 0 is the large key, 1 the bottom small key and 2
-the top small key.
+Clockwise turns report positive amounts. A DotKey has two round keys on its left, one above the
+other, and an upright pill-shaped key of the same width on its right: index 0 is the pill, 1 the bottom round key and 2
+the top round key.
 
 ### Announcements
 

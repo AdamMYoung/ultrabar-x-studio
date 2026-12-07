@@ -118,13 +118,15 @@ Item {
                             delegate: ModuleBody {
                                 id: module
                                 required property var modelData
-                                // A DotKey is two small keys stacked beside a large one; a
-                                // KnobKey is a key in the middle of a dial.
+                                // A DotKey is two round keys stacked beside an upright pill of
+                                // the same width, evenly spaced; a KnobKey is a key in a dial.
                                 readonly property bool dot: modelData.kind === "dot_key"
                                 readonly property bool knob: modelData.hasKnob
                                 name: modelData.name
                                 online: modelData.online
-                                bodyWidth: dot ? 200 : knob ? 140 : modelData.keys.length > 1
+                                readonly property int dotSize: 46
+                                readonly property int dotGap: 8
+                                bodyWidth: dot ? 144 : knob ? 140 : modelData.keys.length > 1
                                            ? 70 * modelData.keys.length + 20 : 128
                                 Layout.alignment: Qt.AlignTop
 
@@ -142,28 +144,32 @@ Item {
                                 }
 
                                 GridLayout {
-                                    anchors.fill: module.knob ? undefined : parent
+                                    readonly property bool fixed: module.knob || module.dot
+                                    anchors.fill: fixed ? undefined : parent
                                     anchors.margins: 8
-                                    anchors.centerIn: module.knob ? parent : undefined
+                                    anchors.centerIn: fixed ? parent : undefined
                                     columns: module.dot ? 2 : Math.max(1, module.modelData.keys.length)
-                                    rowSpacing: 6
-                                    columnSpacing: 6
+                                    rowSpacing: module.dot ? module.dotGap : 6
+                                    columnSpacing: module.dot ? module.dotGap : 6
                                     Repeater {
                                         model: module.modelData.keys
                                         delegate: BarTarget {
                                             required property string modelData
                                             required property int index
                                             // DotKey key order as the hardware numbers it.
-                                            readonly property var dotNames: [qsTr("large"), qsTr("bottom"), qsTr("top")]
+                                            readonly property var dotNames: [qsTr("tall"), qsTr("bottom"), qsTr("top")]
                                             objectName: "key_" + module.modelData.serial + "_" + index
-                                            round: module.knob
+                                            round: module.knob || module.dot
+                                            compact: module.dot
                                             Layout.row: module.dot && index === 1 ? 1 : 0
                                             Layout.column: module.dot ? (index === 0 ? 1 : 0) : index
                                             Layout.rowSpan: module.dot && index === 0 ? 2 : 1
-                                            Layout.fillWidth: !module.knob
-                                            Layout.fillHeight: !module.knob
-                                            Layout.preferredWidth: module.knob ? 58 : module.dot && index === 0 ? 100 : 70
-                                            Layout.preferredHeight: module.knob ? 58 : module.dot && index !== 0 ? 40 : 80
+                                            Layout.fillWidth: !module.knob && !module.dot
+                                            Layout.fillHeight: !module.knob && !module.dot
+                                            Layout.preferredWidth: module.knob ? 58 : module.dot ? module.dotSize : 70
+                                            Layout.preferredHeight: module.knob ? 58 : !module.dot ? 80
+                                                                    : index === 0 ? 2 * module.dotSize + module.dotGap
+                                                                    : module.dotSize
                                             detail: modelData || "+"
                                             caption: module.dot ? dotNames[index]
                                                      : module.knob ? qsTr("key") : qsTr("key %1").arg(index + 1)

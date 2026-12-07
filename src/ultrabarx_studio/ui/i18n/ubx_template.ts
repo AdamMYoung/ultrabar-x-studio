@@ -189,147 +189,147 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/BarPage.qml" line="169"/>
+        <location filename="../qml/BarPage.qml" line="175"/>
         <source>key %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/BarPage.qml" line="139"/>
+        <location filename="../qml/BarPage.qml" line="141"/>
         <source>dial</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/BarPage.qml" line="157"/>
-        <source>large</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/BarPage.qml" line="157"/>
+        <location filename="../qml/BarPage.qml" line="160"/>
         <source>bottom</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/BarPage.qml" line="157"/>
+        <location filename="../qml/BarPage.qml" line="160"/>
         <source>top</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/BarPage.qml" line="169"/>
+        <location filename="../qml/BarPage.qml" line="160"/>
+        <source>tall</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/BarPage.qml" line="175"/>
         <source>key</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/BarPage.qml" line="192"/>
+        <location filename="../qml/BarPage.qml" line="198"/>
         <source>Demo device: this build cannot talk to a real Core yet.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/BarPage.qml" line="193"/>
+        <location filename="../qml/BarPage.qml" line="199"/>
         <source>Preview of your setup. Studio cannot send the layout to the Core&apos;s screens yet.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/BarPage.qml" line="194"/>
+        <location filename="../qml/BarPage.qml" line="200"/>
         <source>Connect a device to see its modules.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/BarPage.qml" line="199"/>
+        <location filename="../qml/BarPage.qml" line="205"/>
         <source>Connect a device</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/BarPage.qml" line="203"/>
+        <location filename="../qml/BarPage.qml" line="209"/>
         <source>Activity</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/BarPage.qml" line="207"/>
+        <location filename="../qml/BarPage.qml" line="213"/>
         <source>Press a key or turn the dial to see what it runs.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/BarPage.qml" line="243"/>
+        <location filename="../qml/BarPage.qml" line="249"/>
         <source>Inspector</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/BarPage.qml" line="249"/>
+        <location filename="../qml/BarPage.qml" line="255"/>
         <source>Select something on the bar</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/BarPage.qml" line="256"/>
+        <location filename="../qml/BarPage.qml" line="262"/>
         <source>Shows</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/BarPage.qml" line="261"/>
+        <location filename="../qml/BarPage.qml" line="267"/>
         <source>Nothing</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/BarPage.qml" line="263"/>
+        <location filename="../qml/BarPage.qml" line="269"/>
         <source>Slot content</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/BarPage.qml" line="277"/>
+        <location filename="../qml/BarPage.qml" line="283"/>
         <source>Turning clockwise and anticlockwise can each run an action.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/BarPage.qml" line="281"/>
+        <location filename="../qml/BarPage.qml" line="287"/>
         <source>Set turn actions</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/BarPage.qml" line="291"/>
+        <location filename="../qml/BarPage.qml" line="297"/>
         <source>When pressed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/BarPage.qml" line="299"/>
+        <location filename="../qml/BarPage.qml" line="305"/>
         <source>Choose an action</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/BarPage.qml" line="300"/>
+        <location filename="../qml/BarPage.qml" line="306"/>
         <source>Action</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/BarPage.qml" line="307"/>
+        <location filename="../qml/BarPage.qml" line="313"/>
         <source>key=value key2=value2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/BarPage.qml" line="308"/>
+        <location filename="../qml/BarPage.qml" line="314"/>
         <source>Parameters</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/BarPage.qml" line="314"/>
+        <location filename="../qml/BarPage.qml" line="320"/>
         <source>Save</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/BarPage.qml" line="320"/>
+        <location filename="../qml/BarPage.qml" line="326"/>
         <source>Clear</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/BarPage.qml" line="327"/>
+        <location filename="../qml/BarPage.qml" line="333"/>
         <source>Long press and double press</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/BarPage.qml" line="344"/>
+        <location filename="../qml/BarPage.qml" line="350"/>
         <source>Use the Base slots</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/BarPage.qml" line="345"/>
+        <location filename="../qml/BarPage.qml" line="351"/>
         <source>Use the Base keys</source>
         <translation type="unfinished"></translation>
     </message>
@@ -337,7 +337,7 @@
 <context>
     <name>BarTarget</name>
     <message>
-        <location filename="../qml/BarTarget.qml" line="12"/>
+        <location filename="../qml/BarTarget.qml" line="13"/>
         <source>%1: %2</source>
         <translation type="unfinished"></translation>
     </message>
@@ -361,17 +361,17 @@
     </message>
     <message>
         <location filename="../bar.py" line="184"/>
-        <source>large key</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../bar.py" line="184"/>
         <source>bottom key</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../bar.py" line="184"/>
         <source>top key</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../bar.py" line="184"/>
+        <source>tall key</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

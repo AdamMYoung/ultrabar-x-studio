@@ -181,7 +181,7 @@ class BarViewModel(QObject):
             return {**row, "title": self.tr("{} dial").format(name)}
         request = self._request_for(layer, serial, f"key{index + 1}")
         if module is not None and module.kind is ModuleKind.DOT_KEY:
-            dot = (self.tr("large key"), self.tr("bottom key"), self.tr("top key"))
+            dot = (self.tr("tall key"), self.tr("bottom key"), self.tr("top key"))
             title = f"{name} {dot[index]}"
         elif module is not None and module.capabilities.has_knob:
             title = self.tr("{} key").format(name)

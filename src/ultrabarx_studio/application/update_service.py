@@ -43,6 +43,8 @@ class UpdateService:
         self._bus = bus
         self._current = current
         self._latest: ReleaseInfo | None = None
+        self.last_error: str | None = None
+        """Why the most recent check failed, or ``None``."""
         self._task: asyncio.Task[None] | None = None
 
     @property
@@ -69,13 +71,27 @@ class UpdateService:
         hours = float(raw) if isinstance(raw, int | float) and raw > 0 else DEFAULT_INTERVAL_HOURS
         return hours * 3600
 
-    async def check(self) -> ReleaseInfo | None:
-        """One check. Returns the newer release (and publishes it) or ``None``."""
-        if not self.enabled:
+    def set_enabled(self, enabled: bool) -> None:
+        """Turn automatic checks on or off."""
+        self._settings.set(NAMESPACE, "check", enabled)
+
+    def set_prerelease(self, enabled: bool) -> None:
+        """Opt in or out of pre-releases."""
+        self._settings.set(NAMESPACE, "prerelease", enabled)
+
+    async def check(self, *, requested: bool = False) -> ReleaseInfo | None:
+        """One check. Returns the newer release (and publishes it) or ``None``.
+
+        ``requested`` means the user asked, so the opt-out of automatic checks does not apply.
+        Development checkouts never check.
+        """
+        if self.channel is InstallChannel.DEV or not (requested or self.enabled):
             return None
+        self.last_error = None
         try:
             releases = await self._source.releases()
-        except Exception:
+        except Exception as exc:
+            self.last_error = str(exc) or type(exc).__name__
             _log.warning("update_check_failed", exc_info=True)
             return None
         running = _parse(self._current)

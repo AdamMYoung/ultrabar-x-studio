@@ -1,6 +1,10 @@
+import pytest
 from typer.testing import CliRunner
 
+from ultrabarx_studio.app import build_studio as real_build
 from ultrabarx_studio.cli.main import app
+from ultrabarx_studio.domain.models import InstallChannel, ReleaseInfo
+from ultrabarx_studio.infrastructure.storage.settings import JsonSettingsStore
 
 runner = CliRunner()
 
@@ -36,3 +40,49 @@ def test_plugins_reports_failures(tmp_path, monkeypatch):
 
     monkeypatch.setattr("ultrabarx_studio.app.discover_plugins", lambda: [Old])
     assert "failed\told" in runner.invoke(app, ["plugins"]).stdout
+
+
+class FakeSource:
+    versions: tuple[str, ...] = ()
+    error: Exception | None = None
+
+    async def releases(self):
+        if self.error:
+            raise self.error
+        return [ReleaseInfo(v, url="https://example/r") for v in self.versions]
+
+
+@pytest.fixture
+def fake_updates(tmp_path, monkeypatch):
+    source = FakeSource()
+    store = JsonSettingsStore(tmp_path / "s.json")
+
+    def build(**kwargs):
+        return real_build(
+            settings=store,
+            secrets=object(),
+            plugin_classes=[],
+            update_source=source,
+            channel=fake_updates_channel[0],
+        )
+
+    fake_updates_channel = [InstallChannel.PYPI]
+    monkeypatch.setattr("ultrabarx_studio.cli.main.build_studio", build)
+    return source, fake_updates_channel, store
+
+
+def test_update_command(fake_updates):
+    source, channel, store = fake_updates
+    assert "is up to date" in runner.invoke(app, ["update"]).output
+    source.versions = ("999.0.0",)
+    out = runner.invoke(app, ["update", "--check"]).output
+    assert "999.0.0 is available" in out and "uv tool upgrade" in out and "example/r" in out
+    assert "off" in runner.invoke(app, ["update", "--no-auto"]).output
+    assert store.get("updates", "check") is False
+    both = runner.invoke(app, ["update", "--auto", "--check"]).output
+    assert "on." in both and "999.0.0" in both
+    source.error = RuntimeError("offline")
+    failed = runner.invoke(app, ["update"])
+    assert failed.exit_code == 1 and "offline" in failed.output
+    channel[0] = InstallChannel.DEV
+    assert "development checkout" in runner.invoke(app, ["update"]).output

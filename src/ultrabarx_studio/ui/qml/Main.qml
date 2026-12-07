@@ -118,6 +118,7 @@ ApplicationWindow {
             ActionsPage {}
             ScenesPage {}
             PluginsPage {}
+            UpdatesPage {}
         }
         }
     }

@@ -1,6 +1,6 @@
 # Auto-update from GitHub Releases
 
-**Status:** proposed (A01-A04 and A08 implemented)
+**Status:** proposed (A01-A04, A07 and A08 implemented; installer handoff and signing outstanding)
 
 ## Decision
 

@@ -8,7 +8,7 @@ from PySide6.QtCore import QObject
 
 from ultrabarx_studio.app import build_studio
 from ultrabarx_studio.domain.events import MetricsSampled
-from ultrabarx_studio.domain.models import MetricSample
+from ultrabarx_studio.domain.models import InstallChannel, MetricSample, ReleaseInfo
 from ultrabarx_studio.plugins.builtin.system_metrics import SystemMetricsPlugin
 from ultrabarx_studio.ui.qml_app import load_engine
 from ultrabarx_studio.ui.viewmodel import StudioViewModel
@@ -135,7 +135,7 @@ async def test_scenes_commands_and_preview_banner(qtbot, studio):
     try:
         vm.refresh_plugins()
         assert [s["name"] for s in vm.scenes] == ["Base", "Developer"] and vm.scenes[0]["active"]
-        assert vm.pages == ["Device", "Metrics", "Actions", "Scenes", "Plugins"]
+        assert vm.pages == ["Device", "Metrics", "Actions", "Scenes", "Plugins", "Updates"]
         kinds = {c["kind"] for c in vm.commands}
         assert {"page", "scene"} <= kinds
         assert "Scene: Developer" in [c["title"] for c in vm.commands]
@@ -216,3 +216,72 @@ async def test_scenes_page_editing_and_simulator(qtbot, studio):
         assert root.findChild(QObject, "sceneList").property("count") == len(vm.sceneDetails)
     finally:
         engine.deleteLater()
+
+
+class Releases:
+    def __init__(self, *versions, error=None):
+        self.versions, self.error = versions, error
+
+    async def releases(self):
+        if self.error:
+            raise self.error
+        return [ReleaseInfo(v, notes="<b>notes</b>", url="https://x") for v in self.versions]
+
+
+@pytest.mark.parametrize(
+    ("channel", "hint"),
+    [
+        (InstallChannel.FLATPAK, "Run: flatpak update"),
+        (InstallChannel.PYPI, "Run: uv tool upgrade ultrabarx-studio"),
+        (InstallChannel.FROZEN_INSTALLER, "Download the new installer from the release page."),
+    ],
+)
+async def test_updates_page_wording_per_channel(qtbot, settings, secrets, platform, channel, hint):
+    studio = build_studio(
+        settings=settings,
+        secrets=secrets,
+        platform=platform,
+        plugin_classes=[],
+        update_source=Releases("999.0.0"),
+        channel=channel,
+    )
+    engine, vm = load_engine(studio)
+    try:
+        await vm.check_for_updates()
+        root = engine.rootObjects()[0]
+        assert root.findChild(QObject, "updateStatus").property("text") == "999.0.0 is available."
+        assert root.findChild(QObject, "updateHint").property("text") == hint
+        assert root.findChild(QObject, "releaseNotes").property("text") == "<b>notes</b>"
+        vm.setAutomaticUpdates(False)
+        vm.setPrereleases(True)
+        assert vm.updates["automatic"] is False and vm.updates["prerelease"] is True
+    finally:
+        engine.deleteLater()
+        await studio.stop()
+
+
+@pytest.mark.parametrize(
+    ("source", "channel", "status"),
+    [
+        (Releases(), InstallChannel.PYPI, "You are up to date."),
+        (Releases(error=RuntimeError("offline")), InstallChannel.PYPI, "Could not check: offline"),
+        (Releases("999.0.0"), InstallChannel.DEV, "Development checkout: update it with git."),
+    ],
+)
+async def test_update_status_messages(settings, secrets, platform, source, channel, status):
+    studio = build_studio(
+        settings=settings,
+        secrets=secrets,
+        platform=platform,
+        plugin_classes=[],
+        update_source=source,
+        channel=channel,
+    )
+    vm = StudioViewModel(studio)
+    vm.checkForUpdates()
+    for _ in range(100):
+        if vm.updates["status"] not in ("", "Checking..."):
+            break
+        await asyncio.sleep(0.01)
+    assert vm.updates["status"] == status
+    await studio.stop()

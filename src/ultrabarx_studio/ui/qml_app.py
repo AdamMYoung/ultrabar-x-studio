@@ -41,6 +41,7 @@ def run() -> None:  # pragma: no cover - needs a real display and event loop
     async def start() -> None:
         await studio.start()
         viewmodel.refresh_plugins()
+        studio.updates.start()  # this UI has the switch to turn checks off
 
     with loop:
         loop.run_until_complete(start())

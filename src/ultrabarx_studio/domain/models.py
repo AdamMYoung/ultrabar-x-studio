@@ -178,7 +178,7 @@ class InstallChannel(StrEnum):
         """What to tell the user when a newer version exists (empty for dev checkouts)."""
         return {
             InstallChannel.FLATPAK: "Run: flatpak update",
-            InstallChannel.FROZEN_INSTALLER: "Studio can download and install this update.",
+            InstallChannel.FROZEN_INSTALLER: "Download the new installer from the release page.",
             InstallChannel.PYPI: "Run: uv tool upgrade ultrabarx-studio",
             InstallChannel.DEV: "",
         }[self]

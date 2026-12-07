@@ -10,6 +10,7 @@ from typing import Any
 import structlog
 from PySide6.QtCore import Property, QObject, Signal, Slot
 
+from ultrabarx_studio import __version__
 from ultrabarx_studio.app import Studio
 from ultrabarx_studio.domain.events import (
     DeviceConnected,
@@ -17,12 +18,13 @@ from ultrabarx_studio.domain.events import (
     MetricsSampled,
     ModulesChanged,
     SceneChanged,
+    UpdateAvailable,
 )
-from ultrabarx_studio.domain.models import ActionRequest, Module
+from ultrabarx_studio.domain.models import ActionRequest, InstallChannel, Module
 from ultrabarx_studio.domain.scenes import LAYER_FIELDS, Scene
 from ultrabarx_studio.ui.params import parse_params
 
-PAGES = ("Device", "Metrics", "Actions", "Scenes", "Plugins")
+PAGES = ("Device", "Metrics", "Actions", "Scenes", "Plugins", "Updates")
 """Page names in navigation order; Main.qml reads them from here."""
 
 _log = structlog.get_logger(__name__)
@@ -45,6 +47,7 @@ class StudioViewModel(QObject):
         self._actions: list[dict[str, Any]] = []
         self._action_result = ""
         self._simulation = ""
+        self._update_status = ""
         self._tasks: set[asyncio.Future[None]] = set()
         bus = studio.bus
         bus.subscribe(DeviceConnected, self._on_connected)
@@ -52,6 +55,7 @@ class StudioViewModel(QObject):
         bus.subscribe(ModulesChanged, self._on_modules)
         bus.subscribe(MetricsSampled, self._on_metrics)
         bus.subscribe(SceneChanged, self._on_scene)
+        bus.subscribe(UpdateAvailable, self._on_update)
 
     # --- properties QML reads ---------------------------------------------------------
     @Property("QVariantList", constant=True)  # type: ignore[arg-type]
@@ -114,6 +118,24 @@ class StudioViewModel(QObject):
     def simulation(self) -> str:
         """Plain-language result of the last trigger simulation."""
         return self._simulation
+
+    @Property("QVariantMap", notify=changed)  # type: ignore[arg-type]
+    def updates(self) -> dict[str, Any]:
+        """Everything the Updates page shows."""
+        service = self._studio.updates
+        release = service.latest
+        return {
+            "current": __version__,
+            "channel": service.channel.value,
+            "development": service.channel is InstallChannel.DEV,
+            "status": self._update_status,
+            "available": release.version if release else "",
+            "notes": release.notes if release else "",
+            "url": release.url if release else "",
+            "hint": service.channel.upgrade_hint if release else "",
+            "automatic": bool(service.enabled),
+            "prerelease": service.prerelease,
+        }
 
     @Property(bool, notify=changed)  # type: ignore[arg-type]
     def previewing(self) -> bool:
@@ -211,6 +233,40 @@ class StudioViewModel(QObject):
         self._simulation = self._studio.triggers.simulate({kind: value}).reason
         self.changed.emit()
 
+    @Slot()
+    def checkForUpdates(self) -> None:
+        """Look for a newer release now."""
+        self._spawn(self.check_for_updates())
+
+    async def check_for_updates(self) -> None:
+        """Awaitable form of :meth:`checkForUpdates`."""
+        service = self._studio.updates
+        if service.channel is InstallChannel.DEV:
+            self._update_status = "Development checkout: update it with git."
+        else:
+            self._update_status = "Checking..."
+            self.changed.emit()
+            release = await service.check(requested=True)
+            if service.last_error:
+                self._update_status = f"Could not check: {service.last_error}"
+            elif release is None:
+                self._update_status = "You are up to date."
+            else:
+                self._update_status = f"{release.version} is available."
+        self.changed.emit()
+
+    @Slot(bool)
+    def setAutomaticUpdates(self, enabled: bool) -> None:
+        """Turn automatic checks on or off."""
+        self._studio.updates.set_enabled(enabled)
+        self.changed.emit()
+
+    @Slot(bool)
+    def setPrereleases(self, enabled: bool) -> None:
+        """Opt in or out of pre-releases."""
+        self._studio.updates.set_prerelease(enabled)
+        self.changed.emit()
+
     @Slot(str, str)
     def runAction(self, action_id: str, params_text: str) -> None:
         """Run an action with ``key=value`` parameters typed by the user."""
@@ -271,6 +327,10 @@ class StudioViewModel(QObject):
     # --- event handlers -----------------------------------------------------------------------
     def _set_status(self, text: str) -> None:
         self._status = text
+        self.changed.emit()
+
+    def _on_update(self, event: UpdateAvailable) -> None:
+        self._update_status = f"{event.release.version} is available."
         self.changed.emit()
 
     def _on_scene(self, _: SceneChanged) -> None:

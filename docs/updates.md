@@ -9,7 +9,7 @@ Studio looks for new versions in this repository's GitHub Releases. See
 
 ## Internals
 
-`domain` defines `ReleaseInfo`, `ReleaseAsset`, the `UpdateAvailable` event and the `UpdateSource` and `UpdateInstaller` ports. `application.UpdateService` checks once on start and then every `updates.interval_hours` (default 24), compares versions with `packaging.version`, hides pre-releases unless `updates.prerelease` is true, does nothing when `updates.check` is false, and logs source failures instead of raising them. It announces each new version once. It is not wired into `build_studio` yet, so Studio makes no update requests until the UI and CLI can show results and turn checks off (A07).
+`domain` defines `ReleaseInfo`, `ReleaseAsset`, the `UpdateAvailable` event and the `UpdateSource` and `UpdateInstaller` ports. `application.UpdateService` checks once on start and then every `updates.interval_hours` (default 24), compares versions with `packaging.version`, hides pre-releases unless `updates.prerelease` is true, does nothing when `updates.check` is false, and logs source failures instead of raising them. It announces each new version once. `Studio.updates` is built by `build_studio` but not started by `Studio.start()`. Only the Qt Quick UI (`ubx-gui-qml`), which has the switch to turn checks off, starts periodic checks. The older widget UI (`ubx-gui`) never checks.
 
 `infrastructure.updates.GitHubReleaseSource` reads `GET https://api.github.com/repos/<repo>/releases` without a token, sends only `ultrabarx-studio/<version>` as User-Agent, follows no redirects, reuses its cache on `304 Not Modified`, skips drafts and raises `UpdateError` for rate limits, other statuses, timeouts and malformed bodies. The cache lasts for the life of the process.
 
@@ -20,3 +20,10 @@ Studio looks for new versions in this repository's GitHub Releases. See
 ## Release asset names
 
 `deploy.yml` publishes `SHA256SUMS`, `UltraBarXStudio-windows-x64.exe`, `UltraBarXStudio-macos-arm64`, `ultrabarx-studio.flatpak` and the Python distributions. `scripts/check_release_assets.py` runs before upload and fails the release if a required file is missing, an installer is named differently, two files share a name or a file is not listed in `SHA256SUMS`. `infrastructure.updates.installer_asset_name()` returns the matching name for this computer; there is no installer for Intel Macs or Windows on ARM.
+
+## Where to see it
+
+- Qt Quick UI, Updates page: current version and channel, automatic checks on/off, pre-releases, Check now, status, upgrade hint and release notes (always rendered as plain text).
+- CLI: `ubx update` (or `ubx update --check`) looks now, even with automatic checks off; `ubx update --no-auto` / `--auto` sets automatic checks.
+
+Installer builds are told to download from the release page until self-install exists (A06). There is no tray badge yet (needs U07).

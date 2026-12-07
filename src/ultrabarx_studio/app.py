@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from ultrabarx_studio import __version__
 from ultrabarx_studio.application.control_service import ActionRegistry, ControlService
 from ultrabarx_studio.application.device_manager import DeviceManager
 from ultrabarx_studio.application.event_bus import InProcessEventBus
@@ -11,6 +12,8 @@ from ultrabarx_studio.application.metrics_service import MetricRegistry, Metrics
 from ultrabarx_studio.application.plugin_host import HostServices, PluginHost
 from ultrabarx_studio.application.scene_service import SceneService
 from ultrabarx_studio.application.trigger_engine import TriggerEngine
+from ultrabarx_studio.application.update_service import UpdateService
+from ultrabarx_studio.domain.models import InstallChannel
 from ultrabarx_studio.domain.ports import (
     DeviceDiscovery,
     DeviceTransport,
@@ -18,6 +21,7 @@ from ultrabarx_studio.domain.ports import (
     PlatformServices,
     SecretStore,
     SettingsStore,
+    UpdateSource,
 )
 from ultrabarx_studio.infrastructure.clock import SystemClock
 from ultrabarx_studio.infrastructure.focus import detect_focus_source
@@ -26,6 +30,7 @@ from ultrabarx_studio.infrastructure.platform import detect_platform
 from ultrabarx_studio.infrastructure.storage.secrets import default_secret_store
 from ultrabarx_studio.infrastructure.storage.settings import JsonSettingsStore
 from ultrabarx_studio.infrastructure.transport.mock import MockDiscovery, MockTransport
+from ultrabarx_studio.infrastructure.updates import GitHubReleaseSource, detect_channel
 from ultrabarx_studio.plugins.api import Plugin
 from ultrabarx_studio.plugins.loader import discover_plugins
 
@@ -40,6 +45,8 @@ class Studio:
     scenes: SceneService
     triggers: TriggerEngine
     focus: FocusSource
+    updates: UpdateService
+    """Not started by :meth:`start`: only a front-end that can show the opt-out starts it."""
     metrics: MetricsService
     plugins: PluginHost
     action_registry: ActionRegistry
@@ -53,6 +60,7 @@ class Studio:
 
     async def stop(self) -> None:
         """Stop everything in reverse order."""
+        await self.updates.stop()
         await self.triggers.stop()
         await self.scenes.stop()
         await self.metrics.stop()
@@ -69,6 +77,8 @@ def build_studio(
     platform: PlatformServices | None = None,
     focus: FocusSource | None = None,
     plugin_classes: list[type[Plugin]] | None = None,
+    update_source: UpdateSource | None = None,
+    channel: InstallChannel | None = None,
 ) -> Studio:
     """Wire the application. Every argument overrides one default adapter (used by tests)."""
     bus = InProcessEventBus()
@@ -98,6 +108,13 @@ def build_studio(
         scenes=scenes,
         triggers=triggers,
         focus=focus or detect_focus_source(),
+        updates=UpdateService(
+            update_source or GitHubReleaseSource(__version__),
+            settings,
+            bus,
+            __version__,
+            channel or detect_channel(),
+        ),
         metrics=metrics,
         plugins=PluginHost(host),
         action_registry=action_registry,

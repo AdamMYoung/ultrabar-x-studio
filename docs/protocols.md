@@ -31,10 +31,10 @@ alternative names), so normal certificate checking cannot apply and a client has
 No client certificate is requested. *Unverified:* the service needs approval on the Core's
 screen before it accepts requests, and it reports the module inventory.
 
-### Messages and pairing (unverified)
+### Messages and pairing (partly verified)
 
-*Learned by reading the networking code of a third-party Windows app; nothing below has been
-seen on a device by this project.*
+*Learned by reading a third-party Windows app. Only what is listed under "Seen on a device"
+has been confirmed by this project.*
 
 Each message is one JSON object on its own line. A request carries `id` (chosen by the sender),
 `act` (a number) and `data`; its reply repeats the `id` with `code` (200 for success) and `data`.
@@ -61,6 +61,19 @@ Two consequences, both to be confirmed:
   to act on the computer. A raw feed of every press, like the module bus gives, is not known.
 
 That app also trusts one fixed certificate, which suggests every Core shares it.
+
+**Seen on a device (2026-12-08).** Pairing, approval on the Core and sign-in succeed.
+Replies carry `id`, `act`, `code`, `data` and a millisecond `timestamp`. The 30730 reply lists
+modules as `serialNo`, `online` and `timestamp`; it listed two on a bar that had three at an
+earlier check (reason unknown). Unprompted, the Core sends 1000000 requests with no `code`:
+`CPU` every few seconds and `MEMORY` less often. Keep-alives are answered. Pressing keys and
+turning dials sent **nothing**; no control was known to be set to a computer action.
+
+**Configuration (unverified).** The same app writes the Core's configuration over this
+service: 30300 for the module configuration and 1108 for layouts and settings (1000 lists
+apps; 30740/30741 read and set the screensaver setting). It *reads* the configuration over
+ADB, and we know no message here that returns it. Writing without first reading could
+destroy the owner's setup, so Studio must not write until it can read and back up.
 
 ## Android debugging (TCP 5555)
 

@@ -81,7 +81,13 @@ destroy an owner's setup: Studio must say so and get consent before replacing it
 The third-party app notes that 1108 does not refresh the Core's home screen and restarts the
 launcher over ADB; whether a Core restart is needed for presses is untested.
 
-Shapes (accepted by a Core, effect unverified):
+On a later connection, **knob turns were reported** as `GET_VOLUME` and `SET_VOLUME` (one step
+per detent, 0-100), so a written layout takes effect for turns. Presses were still not reported,
+the screen showed nothing and no `CPU`/`MEMORY` requests came. Some requests arrived wrapped as
+`{target, data: {integratedId, payload, response}}`, where `payload` is a string that appears
+(from its length) to hold the usual request.
+
+Shapes (accepted by a Core; only the knob turns are confirmed to work):
 
 - 30100 takes `"can"`; each 30102 report has `serialNumber`, `productId` (DotKey 268435457,
   KnobKey 268435458), `interfaceType`, `netId` and `workMode`.

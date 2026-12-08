@@ -75,7 +75,13 @@ apps; 30740/30741 read and set the screensaver setting). It *reads* the configur
 ADB, and we know no message here that returns it. Writing without first reading could
 destroy an owner's setup: Studio must say so and get consent before replacing it.
 
-Shapes (unverified):
+**Writes seen on a device (2026-12-08).** The approval reply carries the token as
+`data.token`. A 60-second 30100 search reported one DotKey and two KnobKeys, `workMode` 1.
+30300 and 1108 were both answered 200, but no press or turn was reported straight afterwards.
+The third-party app notes that 1108 does not refresh the Core's home screen and restarts the
+launcher over ADB; whether a Core restart is needed for presses is untested.
+
+Shapes (accepted by a Core, effect unverified):
 
 - 30100 takes `"can"`; each 30102 report has `serialNumber`, `productId` (DotKey 268435457,
   KnobKey 268435458), `interfaceType`, `netId` and `workMode`.

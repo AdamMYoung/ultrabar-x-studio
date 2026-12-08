@@ -73,7 +73,21 @@ turning dials sent **nothing**; no control was known to be set to a computer act
 service: 30300 for the module configuration and 1108 for layouts and settings (1000 lists
 apps; 30740/30741 read and set the screensaver setting). It *reads* the configuration over
 ADB, and we know no message here that returns it. Writing without first reading could
-destroy the owner's setup, so Studio must not write until it can read and back up.
+destroy an owner's setup: Studio must say so and get consent before replacing it.
+
+Shapes (unverified):
+
+- 30100 takes `"can"`; each 30102 report has `serialNumber`, `productId` (DotKey 268435457,
+  KnobKey 268435458), `interfaceType`, `netId` and `workMode`.
+- 30300 takes the module list: `canGateway.endpoints`, each with `serialNumber`, a string
+  `uid`, `name`, `interfaceType`, `productId` (`DOT_KEY`, `KNOB_KEY`), `netId`, `workMode`.
+- 1108 takes a list of layouts (`id`, `name`, `default`, `showName`, `iconScale`, `widget`,
+  `module`). Each module has `serialNo`, `productId` and `config`. A DotKey's config lists keys
+  (`keyCode` 2, 3 and 0); a KnobKey's has `button` (`keyCode` 0), `clockwise` and
+  `counterclockwise`.
+- A press carries a gesture such as `singleClick` holding `actions`; a computer action has type
+  `PC_CONTROL` and a `payload` naming it, which the Core sends back when pressed. Knob turns
+  are only known to bind to computer volume (`PC_VOLUME`), seen as `GET_VOLUME`/`SET_VOLUME`.
 
 ## Android debugging (TCP 5555)
 

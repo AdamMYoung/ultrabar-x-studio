@@ -87,7 +87,20 @@ the screen showed nothing and no `CPU`/`MEMORY` requests came. Some requests arr
 `{target, data: {integratedId, payload, response}}`, where `payload` is a string that appears
 (from its length) to hold the usual request.
 
-Shapes (accepted by a Core; only the knob turns are confirmed to work):
+**Checked on the Core over ADB (2026-12-08).**
+
+- The module list and layouts are stored as sent. An action with a type the Core does not know
+  loses its type; `PC_CONTROL` is kept.
+- **Saved is not active.** A press made after a write was looked up against the layout the home
+  screen had loaded earlier (inferred from the launcher log), and the screen kept showing the
+  earlier widgets. Restarting the Core is expected to be needed; not yet confirmed.
+- The launcher does receive knob presses; its "no assignment" log line says `dotKey` even for a
+  KnobKey.
+- Our `GET_VOLUME` answers are accepted: the Core logs volume timeouts only while no client is
+  answering. It also sends a `MODULE_STATE` request.
+- A DotKey found by the first search later sent nothing and was not found again (cause unknown).
+
+Shapes (accepted and stored by a Core; only the knob turns are confirmed to work):
 
 - 30100 takes `"can"`; each 30102 report has `serialNumber`, `productId` (DotKey 268435457,
   KnobKey 268435458), `interfaceType`, `netId` and `workMode`.

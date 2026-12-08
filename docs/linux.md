@@ -1,9 +1,12 @@
 # Connecting from Linux
 
-Read the warning under "Connecting your bar" in the README first: ADB over Wi-Fi gives anyone on
-the network full control of the Core.
+The usual connection needs nothing installed: pair from Studio and approve on the Core (see
+"Connecting your bar" in the README). The token is kept in your desktop keyring.
 
-## What you need
+## What ADB needs
+
+Only for the advanced ADB connection. Read the README's warning first: ADB over Wi-Fi gives
+anyone on the network full control of the Core.
 
 - ADB over Wi-Fi switched on in the Core's developer options. Wi-Fi needs no USB cable, udev rule
   or extra group.
@@ -24,7 +27,8 @@ the network full control of the Core.
 | Purpose | Protocol and port |
 |---|---|
 | Search for the Core | UDP to 5319; the reply comes back to a random port on this computer |
-| Listen to the modules | TCP to 5555 on the Core (ADB) |
+| Paired connection | TCP to 7431 on the Core |
+| ADB connection | TCP to 5555 on the Core |
 
 The computer and the Core must be on the same network. Guest Wi-Fi often blocks devices from
 seeing each other.

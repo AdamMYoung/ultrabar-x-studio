@@ -146,7 +146,7 @@ Cards throughout; the plugin review dialog and the command bar use the app's own
 
 ## First run and the demo device
 
-`FirstRun.qml` replaces the shell until `ui.onboarded` is set: find and connect a device (required), add a starting scene (skippable), connect Home Assistant (skippable), then the Bar page with a one-line hint. Settings can run it again. Pairing is not part of it yet (ticket U02). `Studio.demo_device` is true when `app.py` wired the mock transport; `DemoNotice` and the Bar page say so wherever someone could mistake it for hardware.
+`FirstRun.qml` replaces the shell until `ui.onboarded` is set: find and connect a device (required), add a starting scene (skippable), connect Home Assistant (skippable), then the Bar page with a one-line hint. Settings can run it again. `PairingCard` pairs and sets up the bar there and on the Device page. `Studio.demo_device` is true when `app.py` wired the mock transport; `DemoNotice` and the Bar page say so wherever someone could mistake it for hardware.
 
 The window is built before the asyncio loop runs, so QML must not start asynchronous work from `Component.onCompleted`; use a timer that retries, and note the view-model drops work asked for with no running loop. `tests/ui/test_first_run.py` fails on any QML warning while visiting every page.
 
@@ -174,10 +174,23 @@ The hardware has a centre key (`key1`) and a dial around it that only turns, so 
 
 `infrastructure/platform/adb_locator.py` finds `adb` (a configured path, a bundled copy, `PATH`, then usual SDK folders); Studio never downloads it. `infrastructure/transport/adb.py` runs it without a local shell, quotes every argument for the device's shell, only talks to private IPv4 addresses, puts a timeout on every command, and kills streamed commands when their block ends (checked on a Core: the remote process ends too).
 
-## Real device link (listen only)
+## Paired device link (the default)
+
+`infrastructure/transport/corebridge.py` is a `DeviceTransport` and a `BarPairing` over the
+Core's own TLS service (`core_link.py`, `docs/protocols.md`). Pairing stores the token in the
+`SecretStore` and the certificate's fingerprint in settings (`paired_cores.py`); nothing is sent
+to a different certificate. `set_up` **replaces** the Core's module list and layouts
+(`core_layout.py`) so every gesture comes back as a computer action, and the Core must then be
+restarted. Knob turns arrive only as a volume level, so they count as the first KnobKey. The
+link answers the Core's CPU, memory and storage requests from the metrics service.
+
+`Studio.pairing` is set when this link is in use. The setting `device/link` = `adb` selects the
+ADB link below at the next start. The UI must warn and get a confirmation before `set_up`.
+
+## ADB device link (listen only)
 
 `infrastructure/transport/adb_bus.py` is a `DeviceTransport` over `candump can0`: it identifies modules from their announcements, maps their reports to gestures, marks silent modules offline, and checks a quiet link so a dropped Wi-Fi connection ends the streams and `DeviceManager` reconnects. It never writes to the bus or the Core, so `send` is refused. Modules that joined before Studio started are unknown until reattached.
-`build_studio(real_device=True)` wires it with `UdpDiscovery`; the default stays the mock so tests and tools never touch the network by accident, and `ubx-gui` asks for real hardware unless given `--demo`. The UI remembers the last Core, tries its address before searching (anything on the network can answer a search, and ADB does not prove which device answered), offers a typed address, and shows the ADB risk wherever it offers the link.
+`build_studio(real_device=True)` wires the chosen link with `UdpDiscovery`; the default stays the mock so tests and tools never touch the network by accident, and `ubx-gui` asks for real hardware unless given `--demo`. The UI remembers the last Core, tries its address before searching (anything on the network can answer a search, and ADB does not prove which device answered), offers a typed address, and shows the ADB risk wherever it offers that link.
 
 Module identities are remembered per Core (`module_memory.py`: bus address to serial and product id), and a remembered module is listed once its address is heard, which takes a few seconds. If modules are swapped while Studio is not listening and one takes another's address, it is shown wrongly until it is reattached.
 

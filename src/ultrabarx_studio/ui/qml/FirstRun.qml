@@ -128,6 +128,7 @@ Item {
                     }
                     UText { Layout.fillWidth: true; visible: studio.connectFailed; wrapMode: Text.Wrap; color: Theme.danger; text: studio.status }
                     AddressEntry { Layout.fillWidth: true }
+                    PairingCard { Layout.fillWidth: true }
                     Button { text: qsTr("Search again"); enabled: !studio.connecting && !studio.connected; onClicked: studio.searchDevices() }
                 }
 

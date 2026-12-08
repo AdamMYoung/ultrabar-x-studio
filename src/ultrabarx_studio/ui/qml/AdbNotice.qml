@@ -3,7 +3,7 @@ import QtQuick
 // What the real link needs, and the risk that comes with it.
 Rectangle {
     objectName: "adbNotice"
-    visible: !studio.demoDevice
+    visible: pairing.link === "adb"
     implicitHeight: message.implicitHeight + 20
     radius: Theme.radius
     color: Theme.warnSurface

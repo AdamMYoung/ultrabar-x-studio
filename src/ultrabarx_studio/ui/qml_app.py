@@ -15,6 +15,7 @@ from ultrabarx_studio.app import Studio, build_studio
 from ultrabarx_studio.ui.bar import BarViewModel
 from ultrabarx_studio.ui.event_loop import run_app
 from ultrabarx_studio.ui.forms import FormsViewModel
+from ultrabarx_studio.ui.pairing import PairingViewModel
 from ultrabarx_studio.ui.scene_editor import SceneEditorViewModel
 from ultrabarx_studio.ui.settings_model import SettingsViewModel
 from ultrabarx_studio.ui.tray import TrayController
@@ -55,6 +56,9 @@ def load_engine(studio: Studio) -> tuple[QQmlApplicationEngine, StudioViewModel]
     forms = FormsViewModel(studio)
     forms.setParent(engine)
     engine.rootContext().setContextProperty("forms", forms)
+    pairing = PairingViewModel(studio, viewmodel)
+    pairing.setParent(engine)
+    engine.rootContext().setContextProperty("pairing", pairing)
     editor = SceneEditorViewModel(studio, viewmodel.changed.emit)
     editor.setParent(engine)
     viewmodel.changed.connect(editor.refresh)

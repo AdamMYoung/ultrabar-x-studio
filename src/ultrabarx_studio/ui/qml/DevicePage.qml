@@ -70,6 +70,7 @@ Item {
                         }
                     }
                     AddressEntry { Layout.fillWidth: true }
+                    PairingCard { Layout.fillWidth: true }
                     Repeater {
                         model: studio.deviceFacts
                         delegate: RowLayout {
@@ -81,6 +82,23 @@ Item {
                 }
             }
 
+            CheckBox {
+                objectName: "useAdb"
+                visible: !studio.demoDevice
+                text: qsTr("Connect over ADB instead (advanced)")
+                checked: pairing.useAdb
+                onToggled: pairing.setUseAdb(checked)
+            }
+            UText {
+                Layout.fillWidth: true
+                visible: !studio.demoDevice
+                role: "muted"
+                wrapMode: Text.Wrap
+                text: pairing.switchPending
+                      ? qsTr("Close Studio and open it again to switch.")
+                      : qsTr("ADB tells the knobs apart, but leaves your Core open to anyone on your network.")
+            }
+
             SectionLabel { text: qsTr("Modules") }
             UText {
                 visible: studio.modules.length === 0
@@ -90,7 +108,7 @@ Item {
             UText {
                 objectName: "reattachHint"
                 Layout.fillWidth: true
-                visible: studio.connected && !studio.demoDevice
+                visible: studio.connected && pairing.link === "adb"
                 role: "muted"
                 wrapMode: Text.Wrap
                 text: qsTr("A module missing from this list? Wait a few seconds, then detach it and attach it again so Studio can recognise it.")

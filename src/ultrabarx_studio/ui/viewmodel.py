@@ -15,7 +15,7 @@ from ultrabarx_studio import __version__
 from ultrabarx_studio.app import Studio
 from ultrabarx_studio.application.integration_usage import Usage, usage_of
 from ultrabarx_studio.application.plugin_host import PluginStatus
-from ultrabarx_studio.domain.errors import ActionError
+from ultrabarx_studio.domain.errors import ActionError, PairingRequiredError
 from ultrabarx_studio.domain.events import (
     ConnectionState,
     ConnectionStateChanged,
@@ -83,6 +83,8 @@ class StudioViewModel(QObject):
         self._connecting = False
         self._connect_failed = False
         self._found: list[DeviceInfo] = []
+        self.unpaired: DeviceInfo | None = None
+        """The Core that refused the last connection because Studio is not paired with it."""
         self._searched = False
         self._checking = False
         self._update_failed = False
@@ -193,16 +195,24 @@ class StudioViewModel(QObject):
         known = next((d for d in self._found if d.address == address), None)
         await self._connect(known or DeviceInfo(address, address))
 
+    async def connect_known(self, device: DeviceInfo) -> bool:
+        """Connect to a particular Core; True if it worked."""
+        return await self._connect(device)
+
     async def reconnect_last(self) -> None:
         """At startup, go back to the Core used last time, if setup is done."""
         if not self.demoDevice and self.onboarded and self._last_device() is not None:
             await self.connect_device()
 
     async def _connect(self, device: DeviceInfo) -> bool:
-        self._connecting, self._connect_failed = True, False
+        self._connecting, self._connect_failed, self.unpaired = True, False, None
         self.changed.emit()
         try:
             await self._studio.devices.connect(device)
+        except PairingRequiredError as exc:
+            _log.info("pairing_required")
+            self._connect_failed, self.unpaired = True, device
+            self._set_status(self.tr("Could not connect: {}").format(exc))
         except Exception as exc:
             _log.warning("connect_failed", error=str(exc))
             self._connect_failed = True
@@ -899,7 +909,7 @@ class StudioViewModel(QObject):
         a search, so a reply is only followed when the known address no longer works.
         """
         last = self._last_device()
-        if last is not None and await self._connect(last):
+        if last is not None and (await self._connect(last) or self.unpaired is not None):
             return
         await self.search_devices()
         if self._connect_failed:
@@ -911,6 +921,7 @@ class StudioViewModel(QObject):
         if len(moved) == 1:
             await self._connect(moved[0])
             return
+        self.unpaired = None
         self._connect_failed = True
         if self._found:
             self._set_status(self.tr("Choose which Core to connect to."))

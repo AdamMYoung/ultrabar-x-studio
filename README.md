@@ -7,19 +7,26 @@ An open source, cross-platform manager and controller for the **Sanyron UltraBar
 Linux ([Bazzite](https://bazzite.gg) first), macOS and Windows.
 
 > **Status: pre-alpha.** The architecture, plugin API and quality gates are in place;
-> a first, listen-only link to a real bar works but is lightly tested.
+> links to a real bar work but are lightly tested.
 
 ## Connecting your bar
 
-Studio currently listens to the Core over **ADB over Wi-Fi**. You need `adb` (Android SDK
-platform-tools) installed, and ADB over Wi-Fi switched on in the Core's developer options.
+1. Put the Core on the same network as your computer and start Studio.
+2. **Pair:** choose your Core, press Pair, then approve UltraBar X Studio on the Core's screen.
+3. **Set up this bar:** Studio assigns every key and knob to itself, then you power the Core off
+   and on.
 
-> **Warning:** while ADB over Wi-Fi is on, anyone on your network can take full control of the
-> Core, with no prompt. Use it only on a network you trust and switch it off afterwards.
+> **Warning:** setting up replaces the layouts and module list on the Core, and Studio cannot
+> bring back what was there.
 
-Studio sends nothing to the Core, so it cannot change what the bar's screens show. The first
-time, detach and attach each module so Studio can recognise it; after that it remembers them. To try Studio without a bar, start it
-with `ubx-gui --demo`. On Linux, see [connecting from Linux](docs/linux.md).
+Over this connection turning any KnobKey counts as the first one, and only KnobKeys and DotKeys
+are supported. If that matters, choose **Connect over ADB instead** on the Device page and
+restart Studio. ADB needs `adb` (Android SDK platform-tools) and ADB over Wi-Fi switched on in
+the Core's developer options; while it is on, anyone on your network can take full control of
+the Core.
+
+Try Studio without hardware with `ubx-gui --demo`. On Linux, see
+[connecting from Linux](docs/linux.md).
 
 ## Features (MVP)
 

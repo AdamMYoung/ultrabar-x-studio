@@ -100,6 +100,9 @@ the screen showed nothing and no `CPU`/`MEMORY` requests came. Some requests arr
   answering. It also sends a `MODULE_STATE` request.
 - A DotKey found by the first search later sent nothing and was not found again (cause unknown).
 
+Studio implements what follows in `infrastructure/transport/corebridge.py`; its own action
+name (`ultrabarx`) and its DotKey assignments have not yet been tried on a device.
+
 **Presses confirmed without ADB (2026-12-08).** After the Core was restarted with the layout
 already saved, a KnobKey's single, double (`doubleClick`) and long (`longPress`) presses each
 arrived as `PC_CONTROL` with the payload that had been written, so a restart does activate a

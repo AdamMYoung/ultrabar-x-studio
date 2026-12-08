@@ -4,7 +4,7 @@ import pytest
 
 from ultrabarx_studio import __version__
 from ultrabarx_studio.app import build_studio
-from ultrabarx_studio.domain.errors import TransportError
+from ultrabarx_studio.domain.errors import PairingRequiredError, TransportError
 from ultrabarx_studio.domain.models import DeviceInfo
 from ultrabarx_studio.infrastructure.transport.mock import MockTransport
 from ultrabarx_studio.plugins.builtin.pc_actions import PcActionsPlugin
@@ -38,7 +38,12 @@ async def test_real_hardware_is_only_used_when_asked(settings, secrets, platform
     options = {"settings": settings, "secrets": secrets, "platform": platform}
     assert build_studio(**options).demo_device
     studio = build_studio(**options, real_device=True)
-    assert not studio.demo_device
+    assert not studio.demo_device and studio.pairing is not None
+    with pytest.raises(PairingRequiredError):
+        await studio.devices.connect(DeviceInfo("S", "192.168.1.20"))
+    settings.set("device", "link", "adb")
+    studio = build_studio(**options, real_device=True)
+    assert studio.pairing is None
     monkeypatch.setattr("ultrabarx_studio.app.find_adb", lambda configured="": None)
     with pytest.raises(TransportError, match="adb was not found"):
         await studio.devices.connect(DeviceInfo("S", "192.168.1.20"))

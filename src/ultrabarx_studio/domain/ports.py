@@ -62,6 +62,22 @@ class DeviceTransport(Protocol):
 
 
 @runtime_checkable
+class BarPairing(Protocol):
+    """A link that the user has to approve once and that needs the bar prepared for it."""
+
+    async def pair(self, device: DeviceInfo) -> None:
+        """Ask to be trusted and wait for the user to approve on the Core."""
+        ...
+
+    async def set_up(self, device: DeviceInfo) -> list[Module]:
+        """Replace the Core's layouts so its modules report to Studio; returns those found.
+
+        Destructive: only call it once the user has agreed.
+        """
+        ...
+
+
+@runtime_checkable
 class MetricSource(Protocol):
     """Produces metric samples; implemented by plugins."""
 

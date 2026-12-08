@@ -25,7 +25,7 @@ lint:
 
 # Refresh the translation template after changing UI strings.
 translations:
-	uv run --extra gui pyside6-lupdate -no-obsolete src/ultrabarx_studio/ui/qml/*.qml src/ultrabarx_studio/ui/viewmodel.py src/ultrabarx_studio/ui/scene_editor.py src/ultrabarx_studio/ui/bar.py src/ultrabarx_studio/ui/settings_model.py src/ultrabarx_studio/ui/tray.py src/ultrabarx_studio/ui/names.py src/ultrabarx_studio/ui/forms.py -ts src/ultrabarx_studio/ui/i18n/ubx_template.ts
+	uv run --extra gui pyside6-lupdate -no-obsolete src/ultrabarx_studio/ui/qml/*.qml src/ultrabarx_studio/ui/viewmodel.py src/ultrabarx_studio/ui/scene_editor.py src/ultrabarx_studio/ui/bar.py src/ultrabarx_studio/ui/settings_model.py src/ultrabarx_studio/ui/tray.py src/ultrabarx_studio/ui/names.py src/ultrabarx_studio/ui/forms.py src/ultrabarx_studio/ui/pairing.py -ts src/ultrabarx_studio/ui/i18n/ubx_template.ts
 
 fmt:
 	uv run ruff format .

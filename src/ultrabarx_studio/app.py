@@ -21,6 +21,7 @@ from ultrabarx_studio.domain.errors import TransportError
 from ultrabarx_studio.domain.models import InputEvent, InstallChannel
 from ultrabarx_studio.domain.ports import (
     Autostart,
+    BarPairing,
     DeviceDiscovery,
     DeviceTransport,
     FocusSource,
@@ -39,9 +40,12 @@ from ultrabarx_studio.infrastructure.storage.secrets import default_secret_store
 from ultrabarx_studio.infrastructure.storage.settings import JsonSettingsStore
 from ultrabarx_studio.infrastructure.transport.adb import AdbClient
 from ultrabarx_studio.infrastructure.transport.adb_bus import AdbBusTransport
+from ultrabarx_studio.infrastructure.transport.core_link import TlsLink
+from ultrabarx_studio.infrastructure.transport.corebridge import CoreBridgeTransport
 from ultrabarx_studio.infrastructure.transport.discovery import UdpDiscovery
 from ultrabarx_studio.infrastructure.transport.mock import MockDiscovery, MockTransport
 from ultrabarx_studio.infrastructure.transport.module_memory import ModuleMemory
+from ultrabarx_studio.infrastructure.transport.paired_cores import PairedCores
 from ultrabarx_studio.infrastructure.updates import (
     GitHubReleaseSource,
     detect_channel,
@@ -72,6 +76,8 @@ class Studio:
     backups: BackupService
     demo_device: bool = False
     """True when the Core shown is the built-in stand-in rather than a link to real hardware."""
+    pairing: BarPairing | None = None
+    """Set when the link in use has to be approved on the Core."""
 
     async def start(self) -> None:
         """Start plugins, then metric polling."""
@@ -121,6 +127,19 @@ def _adb_transport(
     )
 
 
+_CORE_READINGS = {"CPU": "cpu.usage", "MEMORY": "memory.usage", "STORAGE": "disk.usage"}
+
+
+def _paired_transport(
+    settings: SettingsStore, secrets: SecretStore, metrics: MetricsService
+) -> CoreBridgeTransport:
+    def reading(kind: str) -> float | None:
+        sample = metrics.latest.get(_CORE_READINGS.get(kind, ""))
+        return None if sample is None else sample.value
+
+    return CoreBridgeTransport(TlsLink.open, secrets, PairedCores(settings), reading=reading)
+
+
 def build_studio(
     *,
     discovery: DeviceDiscovery | None = None,
@@ -154,7 +173,13 @@ def build_studio(
     # network by accident.
     if real_device:
         discovery = discovery or UdpDiscovery()
-        transport = transport or _adb_transport(settings, controls.wants)
+        if transport is None:
+            # Pairing is the normal link; ADB reports each knob separately but is riskier.
+            transport = (
+                _adb_transport(settings, controls.wants)
+                if settings.get("device", "link", "paired") == "adb"
+                else _paired_transport(settings, secrets, metrics)
+            )
     transport = transport or MockTransport()
     devices = DeviceManager(discovery or MockDiscovery(), transport, bus)
     host = HostServices(
@@ -191,4 +216,5 @@ def build_studio(
         action_registry=action_registry,
         plugin_classes=discover_plugins() if plugin_classes is None else plugin_classes,
         demo_device=isinstance(transport, MockTransport),
+        pairing=transport if isinstance(transport, BarPairing) else None,
     )

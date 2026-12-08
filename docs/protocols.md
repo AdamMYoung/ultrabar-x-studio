@@ -100,7 +100,14 @@ the screen showed nothing and no `CPU`/`MEMORY` requests came. Some requests arr
   answering. It also sends a `MODULE_STATE` request.
 - A DotKey found by the first search later sent nothing and was not found again (cause unknown).
 
-Shapes (accepted and stored by a Core; only the knob turns are confirmed to work):
+**Presses confirmed without ADB (2026-12-08).** After the Core was restarted with the layout
+already saved, a KnobKey's single, double (`doubleClick`) and long (`longPress`) presses each
+arrived as `PC_CONTROL` with the payload that had been written, so a restart does activate a
+written layout. Turns arrive only as volume levels, and the request is not known to say which
+knob was turned. Not yet tested: DotKey presses, and a payload action name other than the one
+the third-party app uses.
+
+Shapes (confirmed for a KnobKey):
 
 - 30100 takes `"can"`; each 30102 report has `serialNumber`, `productId` (DotKey 268435457,
   KnobKey 268435458), `interfaceType`, `netId` and `workMode`.

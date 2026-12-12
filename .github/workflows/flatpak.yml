@@ -29,7 +29,7 @@ jobs:
       - uses: actions/download-artifact@v4
         if: inputs.wheel-artifact != ''
         with: { name: "${{ inputs.wheel-artifact }}", path: dist/ }
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@v7
         if: inputs.wheel-artifact == ''
       - run: git config --global --add safe.directory "$GITHUB_WORKSPACE" && uv build
         if: inputs.wheel-artifact == ''

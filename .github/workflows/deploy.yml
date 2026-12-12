@@ -21,7 +21,7 @@ jobs:
         with: { fetch-depth: 0 }
       - uses: astral-sh/setup-uv@v5
       - run: uv build
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: dist, path: dist/ }
 
   # A GitHub pre-release is the dry run and goes to TestPyPI; a full release goes to PyPI.
@@ -75,7 +75,7 @@ jobs:
           suffix=""
           if [ -f dist/UltraBarXStudio.exe ]; then suffix=".exe"; fi
           mv "dist/UltraBarXStudio$suffix" "dist/UltraBarXStudio-${{ matrix.name }}-$arch$suffix"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: "${{ matrix.name }}", path: dist/UltraBarXStudio-* }
 
   attach-to-release:
